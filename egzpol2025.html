@@ -2046,9 +2046,47 @@
         }
 
         // --- OCENA ZADAŃ OTWARTYCH PRZEZ GEMINI AI ---
+        async function callGeminiOnce(modelName, apiKey, prompt) {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+                })
+            });
+            if (!response.ok) {
+                let errMsg = `HTTP ${response.status}`;
+                try {
+                    const errBody = await response.json();
+                    if (errBody?.error?.message) errMsg += `: ${errBody.error.message}`;
+                } catch (_) {}
+                return { ok: false, status: response.status, error: errMsg };
+            }
+            const data = await response.json();
+            let text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+            if (!text) {
+                return { ok: false, status: 200, error: 'Pusta odpowiedź modelu AI.' };
+            }
+            let parsed;
+            try {
+                parsed = JSON.parse(text);
+            } catch (_) {
+                const match = text.match(/\{[\s\S]*\}/);
+                if (!match) {
+                    return { ok: false, status: 200, error: 'Niepoprawny format JSON z modelu AI.' };
+                }
+                parsed = JSON.parse(match[0]);
+            }
+            return { ok: true, parsed };
+        }
+
         async function evaluateWithGemini(taskDescription, rubric, studentAnswer, maxPoints, isEssay = false) {
             const apiKey = getStoredGeminiKey();
-            if (apiKey.length <= 10) return null;
+            if (apiKey.length <= 10) {
+                return { error: 'Brak klucza Gemini API w pamięci przeglądarki. Kliknij „Ustaw klucz AI” u góry strony.' };
+            }
             const model = localStorage.getItem('gemini_selected_model') || 'gemini-2.5-flash';
             const cleanModel = model.includes('gemini') ? model : 'gemini-2.5-flash';
 
@@ -2092,21 +2130,20 @@ ODPOWIEDŹ UCZNIA:
 
 ${jsonInstruction}`;
 
-                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent?key=${apiKey}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: prompt }] }],
-                        generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
-                    })
-                });
-                if (!response.ok) return null;
-                const data = await response.json();
-                let text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-                text = text.replace(/```json/g, '').replace(/```/g, '').trim();
-                const parsed = JSON.parse(text);
+                let attempt = await callGeminiOnce(cleanModel, apiKey, prompt);
+                let usedModel = cleanModel;
+                if (!attempt.ok && cleanModel !== 'gemini-2.5-flash') {
+                    attempt = await callGeminiOnce('gemini-2.5-flash', apiKey, prompt);
+                    usedModel = 'gemini-2.5-flash';
+                }
+
+                if (!attempt.ok) {
+                    return { error: `Błąd wywołania Gemini (${usedModel}): ${attempt.error}` };
+                }
+
+                const parsed = attempt.parsed;
                 if (typeof parsed.score === 'number') {
-                    let fb = `🤖 Ocena AI: ${parsed.feedback}`;
+                    let fb = `🤖 Ocena AI (${usedModel}): ${parsed.feedback}`;
                     if (isEssay && parsed.breakdown) {
                         const b = parsed.breakdown;
                         fb += `\n\nSzczegółowa punktacja CKE:\n• Realizacja tematu: ${b.realizacja_tematu ?? '?'}/2 pkt\n• Elementy twórcze/retoryczne: ${b.elementy_tworcze_retoryczne ?? '?'}/5 pkt\n• Kompetencje literackie i kulturowe: ${b.kompetencje_literackie ?? '?'}/2 pkt\n• Kompozycja tekstu: ${b.kompozycja ?? '?'}/2 pkt\n• Styl: ${b.styl ?? '?'}/2 pkt\n• Język: ${b.jezyk ?? '?'}/4 pkt\n• Ortografia: ${b.ortografia ?? '?'}/2 pkt\n• Interpunkcja: ${b.interpunkcja ?? '?'}/1 pkt`;
@@ -2119,10 +2156,11 @@ ${jsonInstruction}`;
                         feedback: fb
                     };
                 }
+                return { error: 'Model AI nie zwrócił poprawnego pola score.' };
             } catch (err) {
                 console.warn('Gemini eval error:', err);
+                return { error: `Błąd połączenia z Gemini API: ${err.message || err}` };
             }
-            return null;
         }
 
         async function gradeOpenPolishTask(taskDesc, rubric, studentAnswer, maxPoints, isEssay = false) {
@@ -2131,11 +2169,11 @@ ${jsonInstruction}`;
                 return { score: 0, feedback: 'Brak odpowiedzi ucznia.' };
             }
             const aiRes = await evaluateWithGemini(taskDesc, rubric, clean, maxPoints, isEssay);
-            if (aiRes) return aiRes;
+            if (aiRes && typeof aiRes.score === 'number') return aiRes;
 
             return {
                 score: 0,
-                feedback: '⚠️ Nie udało się połączyć z Gemini AI (brak klucza API lub błąd połączenia). Ustaw klucz Gemini API u góry strony, aby AI sprawdziło tę odpowiedź.'
+                feedback: `⚠️ ${aiRes?.error || 'Nie udało się połączyć z Gemini AI.'}`
             };
         }
 
