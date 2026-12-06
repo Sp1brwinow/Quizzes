@@ -1896,7 +1896,7 @@
             const banner = document.getElementById('api-banner');
             const text = document.getElementById('api-status-text');
             if (key.length > 10) {
-                const model = localStorage.getItem('gemini_selected_model') || 'gemini-2.5-flash';
+                const model = localStorage.getItem('gemini_selected_model') || 'gemini-3.8-flash';
                 banner.classList.add('connected');
                 text.innerHTML = `✅ <strong>Klucz Gemini AI aktywny</strong> (model: <code>${model}</code>) – zadania otwarte (5–7, 11–12, 15, 18) i wypracowanie (19) oceni egzaminator AI według kryteriów CKE.`;
             } else {
@@ -2087,8 +2087,10 @@
             if (apiKey.length <= 10) {
                 return { error: 'Brak klucza Gemini API w pamięci przeglądarki. Kliknij „Ustaw klucz AI” u góry strony.' };
             }
-            const model = localStorage.getItem('gemini_selected_model') || 'gemini-2.5-flash';
-            const cleanModel = model.includes('gemini') ? model : 'gemini-2.5-flash';
+            const model = localStorage.getItem('gemini_selected_model') || 'gemini-3.8-flash';
+            const cleanModel = model.includes('gemini') ? model : 'gemini-3.8-flash';
+            const fallbackPool = [cleanModel, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']
+                .filter((m, idx, arr) => arr.indexOf(m) === idx);
 
             try {
                 const jsonInstruction = isEssay
@@ -2130,15 +2132,23 @@ ODPOWIEDŹ UCZNIA:
 
 ${jsonInstruction}`;
 
-                let attempt = await callGeminiOnce(cleanModel, apiKey, prompt);
+                let attempt = null;
                 let usedModel = cleanModel;
-                if (!attempt.ok && cleanModel !== 'gemini-2.5-flash') {
-                    attempt = await callGeminiOnce('gemini-2.5-flash', apiKey, prompt);
-                    usedModel = 'gemini-2.5-flash';
+                for (let i = 0; i < fallbackPool.length; i++) {
+                    const candidate = fallbackPool[i];
+                    attempt = await callGeminiOnce(candidate, apiKey, prompt);
+                    usedModel = candidate;
+                    if (attempt.ok) break;
+                    if (attempt.status === 429) {
+                        await new Promise(r => setTimeout(r, 1200));
+                    }
+                    if (attempt.status === 400 || attempt.status === 401 || attempt.status === 403) {
+                        break; // Nieprawidłowy klucz API - nie ma sensu próbować kolejnych modeli
+                    }
                 }
 
-                if (!attempt.ok) {
-                    return { error: `Błąd wywołania Gemini (${usedModel}): ${attempt.error}` };
+                if (!attempt || !attempt.ok) {
+                    return { error: `Błąd wywołania Gemini (${usedModel}): ${attempt ? attempt.error : 'nieznany błąd'}` };
                 }
 
                 const parsed = attempt.parsed;
@@ -2263,45 +2273,46 @@ ${jsonInstruction}`;
                 ? `Wybrany temat: Temat ${t19Topic}\nLiczba wyrazów: ${t19Words}\n\nTreść wypracowania:\n${t19Text}`
                 : '';
 
-            const [r5, r6, r7, r11, r12, r15, r18, r19] = await Promise.all([
-                gradeOpenPolishTask(
-                    'Uzasadnij, że w sytuacji opisanej w przytoczonym fragmencie "Chłopców z Placu Broni" to Nemeczek okazał się silniejszy (mimo że fizycznie był jeden przeciwko dziesięciu i został wrzucony do stawu).',
-                    '1 pkt: poprawne uzasadnienie odwołujące się do siły moralnej/duchowej/odwagi Nemeczka (nie dał się zastraszyć, nie zdradził przyjaciół, jego postawa zawstydziła Gereba i wzbudziła szacunek u wrogów, którzy oddali mu honory). 0 pkt: odpowiedź niepoprawna lub brak odniesienia do fragmentu.',
-                    t5Val, 1
-                ),
-                gradeOpenPolishTask(
-                    'Na podstawie fragmentu "Chłopców z Placu Broni" wyjaśnij, dlaczego Gereb najpierw szczerzył zęby w uśmiechu, a potem śmiech uwiązł mu w gardle.',
-                    '1 pkt: poprawne wyjaśnienie obu etapów – najpierw drwił/kpił z pokonanego, mokrego Nemeczka i czuł przewagę, a potem Nemeczek publicznie nazwał go zdrajcą i spojrzał mu prosto w oczy, przez co Gereb poczuł wstyd/wyrzuty sumienia. 0 pkt: odpowiedź częściowa lub błędna.',
-                    t6Val, 1
-                ),
-                gradeOpenPolishTask(
-                    'Spośród lektur obowiązkowych (innych niż Chłopcy z Placu Broni) wybierz tę, której bohater w sytuacji zagrożenia zachował godną postawę. Podaj tytuł, bohatera i uzasadnienie z przywołaniem sytuacji z lektury.',
-                    '2 pkt: poprawny tytuł lektury obowiązkowej + bohater + trafne uzasadnienie godnej postawy z przywołaniem konkretnej sytuacji zagrożenia z lektury. 1 pkt: spełnienie tylko części wymagań (np. trafna lektura i bohater, ale ogólnikowe uzasadnienie lub brak sytuacji). 0 pkt: brak, lektura spoza listy lub Chłopcy z Placu Broni.',
-                    t7Combined, 2
-                ),
-                gradeOpenPolishTask(
-                    'Zadanie 11: Spośród 6 kart (A: studnia+samolot na pustyni, B: ruiny zamku, C: niedźwiedź w lesie, D: duch w łańcuchach, E: cmentarz nocą, F: król na planecie) wybierz 2 karty pasujące do JEDNEJ lektury obowiązkowej, podaj tytuł i wyjaśnij związek obu kart z treścią utworu.',
-                    '3 pkt: poprawne 2 karty (np. A i F -> Mały Książę; lub D i E -> Opowieść wigilijna) + poprawny tytuł lektury obowiązkowej + trafne wyjaśnienie związku OBU kart z treścią. 2 pkt: poprawne 2 karty i tytuł, ale pełne wyjaśnienie tylko dla jednej karty (lub powierzchowne dla obu). 1 pkt: poprawne 2 karty i tytuł bez wyjaśnienia albo poprawna tylko 1 karta z wyjaśnieniem.',
-                    t11Combined, 3
-                ),
-                gradeOpenPolishTask(
-                    'Zadanie 12: Uzupełnij 4 zdania, aby powstało streszczenie tekstu Anny Vivarelli "Czyim jesteś przyjacielem?".',
-                    '2 pkt: trafne, logiczne i spójne streszczenie obejmujące wszystkie 4 elementy (1. temat: przyjaźń / jej definicja i rodzaje; 2. początek: dlaczego przyjaźń nie jest prosta i interesuje filozofów; 3. kolejne akapity: Empedokles i trzy rodzaje przyjaźni wg Arystotelesa; 4. zakończenie: przyjaźń doskonała jest rzadka). 1 pkt: braki w jednym/dwóch elementach lub drobne nieścisłości. 0 pkt: streszczenie nietrafne lub z ocenami/opiniami zamiast streszczenia.',
-                    t12Combined, 2
-                ),
-                gradeOpenPolishTask(
-                    'Zadanie 15: 15.1. Podaj tytuł lektury obowiązkowej (fragment o oswajaniu). 15.2. Na podstawie całego utworu napisz, co jest niezbędne, aby zyskać przyjaciela i zilustruj przykładem z tego utworu.',
-                    '2 pkt: 15.1 "Mały Książę" (1 pkt) + 15.2 wskazanie warunku zyskania przyjaciela: poświęcenie czasu, cierpliwość, poznawanie się, rytuały / "oswojenie" oraz konkretny przykład z utworu, np. oswajanie Lisa przez Małego Księcia lub relacja z Różą (1 pkt). 1 pkt: tylko jedna część poprawna.',
-                    t15Combined, 2
-                ),
-                gradeOpenPolishTask(
-                    'Zadanie 18: Zredaguj ogłoszenie o spotkaniu uczniów chętnych do udziału w szkolnym przedstawieniu pt. "Przyjaciel na zawsze". Zachęć dwoma argumentami (min. 1 nawiązujący do tematyki spotkania). Oceniana też poprawność językowa, ortograficzna i interpunkcyjna.',
-                    'Skala 0-3 pkt wg Informatora CKE: 2 pkt za treść i formę (wyraźne ogłoszenie, min. 5 z 6 elementów: kto, co, dla kogo, kiedy, gdzie, po co; 2 argumenty zachęcające, w tym min. 1 związany z tematyką przyjaźni/przedstawienia) [1 pkt jeśli brak jednego argumentu lub części elementów]; + 1 pkt za poprawność językową, ortograficzną i interpunkcyjną (maks. 2 błędy łącznie).',
-                    t18Val, 3
-                ),
-                gradeOpenPolishTask(
-                    'Zadanie 19 (Wypracowanie 0-20 pkt): Temat 1 (Przemówienie: przyjaźń to harmonia łącząca różne charaktery; lektura obowiązkowa + inny utwór literacki) ALBO Temat 2 (Opowiadanie twórcze: spotkanie z bohaterem lektury obowiązkowej, wspólna przygoda, czyn godny podziwu, wplecenie ilustracji 1: szlak górski z drogowskazem lub 2: lot balonami nad górami). Wymóg: min. 200 wyrazów.',
-                    `Zasady CKE Informator 2024/2025 (0-20 pkt):
+            const openTasksQueue = [
+                {
+                    nr: 5, max: 1, val: t5Val, isEssay: false,
+                    desc: 'Uzasadnij, że w sytuacji opisanej w przytoczonym fragmencie "Chłopców z Placu Broni" to Nemeczek okazał się silniejszy (mimo że fizycznie był jeden przeciwko dziesięciu i został wrzucony do stawu).',
+                    rubric: '1 pkt: poprawne uzasadnienie odwołujące się do siły moralnej/duchowej/odwagi Nemeczka (nie dał się zastraszyć, nie zdradził przyjaciół, jego postawa zawstydziła Gereba i wzbudziła szacunek u wrogów, którzy oddali mu honory). 0 pkt: odpowiedź niepoprawna lub brak odniesienia do fragmentu.'
+                },
+                {
+                    nr: 6, max: 1, val: t6Val, isEssay: false,
+                    desc: 'Na podstawie fragmentu "Chłopców z Placu Broni" wyjaśnij, dlaczego Gereb najpierw szczerzył zęby w uśmiechu, a potem śmiech uwiązł mu w gardle.',
+                    rubric: '1 pkt: poprawne wyjaśnienie obu etapów – najpierw drwił/kpił z pokonanego, mokrego Nemeczka i czuł przewagę, a potem Nemeczek publicznie nazwał go zdrajcą i spojrzał mu prosto w oczy, przez co Gereb poczuł wstyd/wyrzuty sumienia. 0 pkt: odpowiedź częściowa lub błędna.'
+                },
+                {
+                    nr: 7, max: 2, val: t7Combined, isEssay: false,
+                    desc: 'Spośród lektur obowiązkowych (innych niż Chłopcy z Placu Broni) wybierz tę, której bohater w sytuacji zagrożenia zachował godną postawę. Podaj tytuł, bohatera i uzasadnienie z przywołaniem sytuacji z lektury.',
+                    rubric: '2 pkt: poprawny tytuł lektury obowiązkowej + bohater + trafne uzasadnienie godnej postawy z przywołaniem konkretnej sytuacji zagrożenia z lektury. 1 pkt: spełnienie tylko części wymagań (np. trafna lektura i bohater, ale ogólnikowe uzasadnienie lub brak sytuacji). 0 pkt: brak, lektura spoza listy lub Chłopcy z Placu Broni.'
+                },
+                {
+                    nr: 11, max: 3, val: t11Combined, isEssay: false,
+                    desc: 'Zadanie 11: Spośród 6 kart (A: studnia+samolot na pustyni, B: ruiny zamku, C: niedźwiedź w lesie, D: duch w łańcuchach, E: cmentarz nocą, F: król na planecie) wybierz 2 karty pasujące do JEDNEJ lektury obowiązkowej, podaj tytuł i wyjaśnij związek obu kart z treścią utworu.',
+                    rubric: '3 pkt: poprawne 2 karty (np. A i F -> Mały Książę; lub D i E -> Opowieść wigilijna) + poprawny tytuł lektury obowiązkowej + trafne wyjaśnienie związku OBU kart z treścią. 2 pkt: poprawne 2 karty i tytuł, ale pełne wyjaśnienie tylko dla jednej karty (lub powierzchowne dla obu). 1 pkt: poprawne 2 karty i tytuł bez wyjaśnienia albo poprawna tylko 1 karta z wyjaśnieniem.'
+                },
+                {
+                    nr: 12, max: 2, val: t12Combined, isEssay: false,
+                    desc: 'Zadanie 12: Uzupełnij 4 zdania, aby powstało streszczenie tekstu Anny Vivarelli "Czyim jesteś przyjacielem?".',
+                    rubric: '2 pkt: trafne, logiczne i spójne streszczenie obejmujące wszystkie 4 elementy (1. temat: przyjaźń / jej definicja i rodzaje; 2. początek: dlaczego przyjaźń nie jest prosta i interesuje filozofów; 3. kolejne akapity: Empedokles i trzy rodzaje przyjaźni wg Arystotelesa; 4. zakończenie: przyjaźń doskonała jest rzadka). 1 pkt: braki w jednym/dwóch elementach lub drobne nieścisłości. 0 pkt: streszczenie nietrafne lub z ocenami/opiniami zamiast streszczenia.'
+                },
+                {
+                    nr: 15, max: 2, val: t15Combined, isEssay: false,
+                    desc: 'Zadanie 15: 15.1. Podaj tytuł lektury obowiązkowej (fragment o oswajaniu). 15.2. Na podstawie całego utworu napisz, co jest niezbędne, aby zyskać przyjaciela i zilustruj przykładem z tego utworu.',
+                    rubric: '2 pkt: 15.1 "Mały Książę" (1 pkt) + 15.2 wskazanie warunku zyskania przyjaciela: poświęcenie czasu, cierpliwość, poznawanie się, rytuały / "oswojenie" oraz konkretny przykład z utworu, np. oswajanie Lisa przez Małego Księcia lub relacja z Różą (1 pkt). 1 pkt: tylko jedna część poprawna.'
+                },
+                {
+                    nr: 18, max: 3, val: t18Val, isEssay: false,
+                    desc: 'Zadanie 18: Zredaguj ogłoszenie o spotkaniu uczniów chętnych do udziału w szkolnym przedstawieniu pt. "Przyjaciel na zawsze". Zachęć dwoma argumentami (min. 1 nawiązujący do tematyki spotkania). Oceniana też poprawność językowa, ortograficzna i interpunkcyjna.',
+                    rubric: 'Skala 0-3 pkt wg Informatora CKE: 2 pkt za treść i formę (wyraźne ogłoszenie, min. 5 z 6 elementów: kto, co, dla kogo, kiedy, gdzie, po co; 2 argumenty zachęcające, w tym min. 1 związany z tematyką przyjaźni/przedstawienia) [1 pkt jeśli brak jednego argumentu lub części elementów]; + 1 pkt za poprawność językową, ortograficzną i interpunkcyjną (maks. 2 błędy łącznie).'
+                },
+                {
+                    nr: 19, max: 20, val: t19Combined, isEssay: true,
+                    desc: 'Zadanie 19 (Wypracowanie 0-20 pkt): Temat 1 (Przemówienie: przyjaźń to harmonia łącząca różne charaktery; lektura obowiązkowa + inny utwór literacki) ALBO Temat 2 (Opowiadanie twórcze: spotkanie z bohaterem lektury obowiązkowej, wspólna przygoda, czyn godny podziwu, wplecenie ilustracji 1: szlak górski z drogowskazem lub 2: lot balonami nad górami). Wymóg: min. 200 wyrazów.',
+                    rubric: `Zasady CKE Informator 2024/2025 (0-20 pkt):
 1. Realizacja tematu wypowiedzi (0-2 pkt) - zachowanie formy (przemówienie albo opowiadanie) i tematu.
 2. Elementy twórcze / retoryczne (0-5 pkt) - w przemówieniu: argumentacja, przykłady, zwroty do odbiorców; w opowiadaniu: fabuła, zwrot akcji, charakteryzacja, wplecenie sytuacji z wybranej ilustracji, elementy opisu/dialogu/przeżyć.
 3. Kompetencje literackie i kulturowe (0-2 pkt) - funkcjonalne, bezbłędne rzeczowo odwołanie do lektury obowiązkowej (i drugiego utworu w Temacie 1).
@@ -2310,10 +2321,25 @@ ${jsonInstruction}`;
 6. Język (0-4 pkt) - zakres i poprawność środków językowych.
 7. Ortografia (0-2 pkt).
 8. Interpunkcja (0-1 pkt).
-UWAGA: Praca ma ${t19Words} wyrazów. Jeśli praca ma MNIEJ niż 200 wyrazów, wg zasad CKE uczeń otrzymuje 0 pkt za kompozycję, styl, język, ortografię i interpunkcję (oceniane są tylko kryteria 1-3, maks. 9 pkt).`,
-                    t19Combined, 20, true
-                )
-            ]);
+UWAGA: Praca ma ${t19Words} wyrazów. Jeśli praca ma MNIEJ niż 200 wyrazów, wg zasad CKE uczeń otrzymuje 0 pkt za kompozycję, styl, język, ortografię i interpunkcję (oceniane są tylko kryteria 1-3, maks. 9 pkt).`
+                }
+            ];
+
+            const openResults = {};
+            const filledCount = openTasksQueue.filter(t => t.val.trim().length > 0).length;
+            let checkedIdx = 0;
+
+            for (const task of openTasksQueue) {
+                if (task.val.trim().length > 0) {
+                    checkedIdx++;
+                    submitBtn.innerHTML = `⏳ Sprawdzanie zadania ${task.nr} przez AI (${checkedIdx}/${filledCount})...`;
+                    if (checkedIdx > 1) {
+                        await new Promise(r => setTimeout(r, 350));
+                    }
+                }
+                openResults[task.nr] = await gradeOpenPolishTask(task.desc, task.rubric, task.val, task.max, task.isEssay);
+            }
+            const { 5: r5, 6: r6, 7: r7, 11: r11, 12: r12, 15: r15, 18: r18, 19: r19 } = openResults;
 
             const openMap = {
                 5: { nr: 5, type: 'Otwarte (0–1 pkt)', max: 1, res: r5, userAns: t5Val || 'brak', correct: 'Nemeczek okazał się silniejszy moralnie/duchowo', solution: 'Mimo przewagi liczebnej wrogów Nemeczek pozostał wierny przyjaciołom, nie dał się zastraszyć, zawstydził Gereba i wzbudził szacunek przeciwników, którzy oddali mu honory.' },
