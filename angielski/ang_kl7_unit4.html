@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <!-- Google Analytics Tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZP827DTZJ5"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-ZP827DTZJ5');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Klasa 7 - Unit 4 (Słówka, Gramatyka, Konwersacja)</title>
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #020617;
+            color: #f8fafc;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .unit-container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 14px 14px 40px 14px;
+            width: 100%;
+        }
+
+        .unit-header-title {
+            color: #38bdf8;
+            font-size: clamp(1.35rem, 4.5vw, 1.85rem);
+            margin: 0 0 6px 0;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .unit-header-sub {
+            color: #94a3b8;
+            margin: 0 0 16px 0;
+            font-size: clamp(0.9rem, 3vw, 1.02rem);
+            text-align: center;
+        }
+
+        .options-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid #0284c7;
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin: 12px auto 22px auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            text-align: left;
+        }
+
+        .options-box h3 {
+            color: #38bdf8;
+            margin-top: 0;
+            margin-bottom: 12px;
+            font-size: clamp(1.02rem, 3.5vw, 1.15rem);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+        }
+
+        .opt-btn {
+            background: #1e293b;
+            border: 2px solid #475569;
+            color: #f8fafc;
+            padding: 12px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.92rem;
+            font-weight: bold;
+            text-align: left;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 48px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .opt-btn:hover {
+            border-color: #38bdf8;
+            background: #334155;
+            transform: translateY(-2px);
+        }
+
+        .opt-btn.active {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            border-color: #38bdf8;
+            color: #ffffff;
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.4);
+        }
+
+        .workspace-card {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 22px;
+            margin-top: 15px;
+            text-align: left;
+            color: #f8fafc;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .card-title {
+            font-size: clamp(1.05rem, 3.5vw, 1.25rem);
+            color: #38bdf8;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .score-badge {
+            background: #1e293b;
+            border: 1px solid #0284c7;
+            color: #38bdf8;
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.88rem;
+            white-space: nowrap;
+        }
+
+        .prompt-box {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid #475569;
+            border-left: 4px solid #0284c7;
+            padding: 14px 18px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .prompt-label {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+
+        .prompt-text {
+            font-size: clamp(1.15rem, 4vw, 1.35rem);
+            font-weight: bold;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            word-break: break-word;
+        }
+
+        .grammar-tag {
+            font-size: 0.85rem;
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid #059669;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: normal;
+            display: inline-block;
+            line-height: 1.4;
+            margin-top: 4px;
+        }
+
+        .input-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 12px;
+            width: 100%;
+        }
+
+        .custom-input {
+            width: 100%;
+            min-height: 46px;
+            padding: 12px 15px;
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 16px; /* 16px zapobiega auto-zoomowi na iOS Safari */
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+
+        .custom-input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .btn-action, .btn-mic {
+            min-height: 44px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 0.92rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+            text-decoration: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-check {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: white;
+            flex: 1.2;
+            min-width: 120px;
+        }
+
+        .btn-check:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+        }
+
+        .btn-next {
+            background: #10b981;
+            color: white;
+            flex: 1;
+            min-width: 110px;
+        }
+
+        .btn-next:hover {
+            background: #059669;
+        }
+
+        .btn-reset {
+            background: #334155;
+            color: #f1f5f9;
+            border: 1px solid #64748b;
+            flex: 0.9;
+            min-width: 95px;
+        }
+
+        .btn-reset:hover {
+            background: #475569;
+            color: #ffffff;
+            border-color: #94a3b8;
+        }
+
+        .btn-mic {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            color: white;
+            white-space: nowrap;
+            min-width: 90px;
+        }
+
+        .btn-listen {
+            background: #334155;
+            color: #38bdf8;
+            border: 1px solid #64748b;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-listen:hover {
+            background: #475569;
+        }
+
+        .feedback-box {
+            margin-top: 14px;
+            padding: 14px 16px;
+            border-radius: 8px;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            display: none;
+            word-break: break-word;
+        }
+
+        .feedback-correct {
+            background: rgba(6, 78, 59, 0.85);
+            border: 1px solid #10b981;
+            color: #a7f3d0;
+        }
+
+        .feedback-incorrect {
+            background: rgba(127, 29, 29, 0.85);
+            border: 1px solid #ef4444;
+            color: #fecaca;
+        }
+
+        /* Panel AI Conversation */
+        .ai-controls-bar {
+            margin: 0 0 15px 0;
+            padding: 12px 14px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .ai-controls-bar a {
+            background: #334155;
+            color: #93c5fd;
+            border: 1px solid #64748b;
+            padding: 6px 12px;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-height: 34px;
+        }
+
+        #conversation-log {
+            max-height: 380px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: #0b1120;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 14px 12px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-bubble {
+            padding: 10px 14px;
+            border-radius: 8px;
+            max-width: 88%;
+            line-height: 1.45;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+
+        .chat-ai {
+            background: #1e293b;
+            border-left: 4px solid #0284c7;
+            align-self: flex-start;
+            color: #f1f5f9;
+        }
+
+        .chat-user {
+            background: #0369a1;
+            align-self: flex-end;
+            color: #ffffff;
+        }
+
+        .correction-tip {
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid #f59e0b;
+            color: #fef08a;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.92rem;
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        .chat-actions-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .bottom-nav {
+            margin-top: 35px;
+            text-align: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.92rem;
+        }
+
+        .bottom-nav a {
+            color: #38bdf8;
+            text-decoration: none;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid #334155;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .bottom-nav a:hover {
+            background: #334155;
+            color: #7dd3fc;
+        }
+
+        .recording-pulse {
+            animation: pulse-red 1.2s infinite ease-in-out;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        }
+
+        /* MEDIA QUERIES DLA TELEFONÓW (RESPONSIVE / MOBILE-FIRST) */
+        @media (max-width: 640px) {
+            .unit-container {
+                padding: 10px 10px 30px 10px;
+            }
+
+            .options-box {
+                padding: 14px 12px;
+                margin: 10px auto 18px auto;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .opt-btn {
+                padding: 12px 14px;
+                font-size: 0.92rem;
+            }
+
+            .workspace-card {
+                padding: 16px 12px;
+                border-radius: 10px;
+            }
+
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            .score-badge {
+                align-self: flex-start;
+            }
+
+            .prompt-box {
+                padding: 12px 14px;
+            }
+
+            .btn-group {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .btn-group .btn-mic {
+                padding: 10px 8px;
+                font-size: 0.88rem;
+                min-width: 0;
+            }
+
+            .btn-group .btn-action {
+                padding: 10px 8px;
+                font-size: 0.88rem;
+                min-width: 0;
+            }
+
+            .ai-controls-bar {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            .ai-controls-bar > div {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .ai-controls-bar .nav-links {
+                display: flex;
+                width: 100%;
+                gap: 8px;
+            }
+
+            .ai-controls-bar .nav-links a {
+                flex: 1;
+                text-align: center;
+                justify-content: center;
+            }
+
+            .chat-bubble {
+                max-width: 95%;
+                font-size: 0.92rem;
+            }
+
+            .chat-actions-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 8px;
+            }
+
+            .chat-actions-row button {
+                width: 100%;
+                min-height: 46px;
+                justify-content: center;
+            }
+
+            .bottom-nav {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .bottom-nav a {
+                width: 100%;
+                text-align: center;
+                justify-content: center;
+                padding: 10px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .btn-group {
+                grid-template-columns: 1fr 1fr;
+            }
+            .btn-group .btn-mic {
+                grid-column: span 2;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="unit-container">
+        <h2 class="unit-header-title">Język angielski – Klasa 7</h2>
+        <p class="unit-header-sub">Unit 4: Places to Live, Transport, Public Places &amp; Grammar (Second Conditional, Prepositions of Movement)</p>
+
+        <!-- ============================================================ -->
+        <!-- BOX Z 4 OPCJAMI                                              -->
+        <!-- ============================================================ -->
+        <div class="options-box">
+            <h3>🎯 Wybierz tryb nauki / ćwiczeń:</h3>
+            <div class="options-grid">
+                <button type="button" class="opt-btn active" id="tab-1" onclick="switchMode(1)">
+                    🇵🇱 1. Słówka (ANG ➔ POL)
+                </button>
+                <button type="button" class="opt-btn" id="tab-2" onclick="switchMode(2)">
+                    🇬🇧 2. Słówka (POL ➔ ANG)
+                </button>
+                <button type="button" class="opt-btn" id="tab-3" onclick="switchMode(3)">
+                    📝 3. Tłumaczenie zdań (15)
+                </button>
+                <button type="button" class="opt-btn" id="tab-4" onclick="switchMode(4)">
+                    💬 4. Konwersacja z AI
+                </button>
+            </div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TRYB 1: SŁÓWKA (ANG -> POL)                                  -->
+        <!-- ============================================================ -->
+        <div id="mode-1-container" class="workspace-card">
+            <div class="card-header">
+                <h3 class="card-title">1. Tłumaczenie słówek: z angielskiego na polski</h3>
+                <span class="score-badge" id="m1-score">Poprawne: 0 / 0</span>
+            </div>
+
+            <div class="prompt-box">
+                <div class="prompt-label">Słowo / wyrażenie po angielsku:</div>
+                <div class="prompt-text">
+                    <span id="m1-en-word">accommodation</span>
+                    <button type="button" class="btn-listen" onclick="speakCurrentWord(1)">🔊 Wymowa</button>
+                </div>
+            </div>
+
+            <div class="input-wrapper">
+                <input type="text" id="m1-input" class="custom-input" placeholder="Wpisz znaczenie po polsku..." onkeydown="if(event.key==='Enter') checkWordTranslation(1)">
+                <div class="btn-group">
+                    <button type="button" id="mic-m1-btn" class="btn-mic" onclick="toggleVoiceInput('m1-input', 'pl-PL', 'mic-m1-btn', () => checkWordTranslation(1))">🎤 Mów</button>
+                    <button type="button" class="btn-action btn-check" onclick="checkWordTranslation(1)">✓ Sprawdź</button>
+                    <button type="button" class="btn-action btn-next" onclick="nextWord(1)">Następne ➔</button>
+                    <button type="button" class="btn-action btn-reset" onclick="resetExercise(1)" title="Zacznij od początku i wyzeruj punkty">🔄 Ponów</button>
+                </div>
+            </div>
+
+            <div id="m1-feedback" class="feedback-box"></div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TRYB 2: SŁÓWKA (POL -> ANG)                                  -->
+        <!-- ============================================================ -->
+        <div id="mode-2-container" class="workspace-card" style="display: none;">
+            <div class="card-header">
+                <h3 class="card-title">2. Tłumaczenie słówek: z polskiego na angielski</h3>
+                <span class="score-badge" id="m2-score">Poprawne: 0 / 0</span>
+            </div>
+
+            <div class="prompt-box">
+                <div class="prompt-label">Słowo / wyrażenie po polsku:</div>
+                <div class="prompt-text">
+                    <span id="m2-pl-word">zakwaterowanie</span>
+                </div>
+            </div>
+
+            <div class="input-wrapper">
+                <input type="text" id="m2-input" class="custom-input" placeholder="Wpisz tłumaczenie po angielsku..." onkeydown="if(event.key==='Enter') checkWordTranslation(2)">
+                <div class="btn-group">
+                    <button type="button" id="mic-m2-btn" class="btn-mic" onclick="toggleVoiceInput('m2-input', 'en-US', 'mic-m2-btn', () => checkWordTranslation(2))">🎤 Mów</button>
+                    <button type="button" class="btn-action btn-check" onclick="checkWordTranslation(2)">✓ Sprawdź</button>
+                    <button type="button" class="btn-action btn-next" onclick="nextWord(2)">Następne ➔</button>
+                    <button type="button" class="btn-action btn-reset" onclick="resetExercise(2)" title="Zacznij od początku i wyzeruj punkty">🔄 Ponów</button>
+                </div>
+            </div>
+
+            <div id="m2-feedback" class="feedback-box"></div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TRYB 3: TŁUMACZENIE 15 ZDAŃ Z GRAMATYKĄ                     -->
+        <!-- ============================================================ -->
+        <div id="mode-3-container" class="workspace-card" style="display: none;">
+            <div class="card-header">
+                <h3 class="card-title">3. Tłumaczenie 15 zdań (Gramatyka i Słownictwo)</h3>
+                <span class="score-badge" id="m3-progress">Zdanie: 1 / 15</span>
+            </div>
+
+            <div class="prompt-box">
+                <div class="prompt-label">Przetłumacz poniższe zdanie na język angielski:</div>
+                <div class="prompt-text" style="font-size: 1.15rem; margin-bottom: 8px;">
+                    <span id="m3-sentence-pl">1. Gdybym wygrał na loterii, kupiłbym samolot.</span>
+                </div>
+                <div id="m3-grammar-hint" class="grammar-tag">💡 Wskazówka: Second conditional (If + Past Simple, would/'d + czasownik)</div>
+            </div>
+
+            <div class="input-wrapper">
+                <input type="text" id="m3-input" class="custom-input" placeholder="Wpisz zdanie po angielsku..." onkeydown="if(event.key==='Enter') checkSentenceTranslation()">
+                <div class="btn-group">
+                    <button type="button" id="mic-m3-btn" class="btn-mic" onclick="toggleVoiceInput('m3-input', 'en-US', 'mic-m3-btn', () => checkSentenceTranslation())">🎤 Mów</button>
+                    <button type="button" class="btn-action btn-check" onclick="checkSentenceTranslation()">✓ Sprawdź zdanie</button>
+                    <button type="button" class="btn-action btn-next" onclick="nextSentence()">Następne zdanie ➔</button>
+                    <button type="button" class="btn-action btn-reset" onclick="resetExercise(3)" title="Zacznij od początku (zdanie 1)">🔄 Ponów</button>
+                </div>
+            </div>
+
+            <div id="m3-feedback" class="feedback-box"></div>
+        </div>
+
+        <!-- ============================================================ -->
+        <!-- TRYB 4: KONWERSACJA Z AI                                     -->
+        <!-- ============================================================ -->
+        <div id="mode-4-container" class="workspace-card" style="display: none;">
+            <div class="card-header">
+                <h3 class="card-title">4. Konwersacja z AI o miejscach, transporcie i kierunkach</h3>
+            </div>
+
+            <!-- Panel sterowania lektorem i głosem -->
+            <div class="ai-controls-bar">
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <button id="tts-btn" type="button" onclick="toggleSpeechEnglish()" style="background: #0284c7; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.9rem;">
+                        🔊 Przeczytaj odpowiedź AI
+                    </button>
+                    <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; color: #f1f5f9;">
+                        <input type="checkbox" id="tts-auto-read" checked> ⚡ Czytaj automatycznie odpowiedź AI
+                    </label>
+                </div>
+                <div class="nav-links" style="display: flex; gap: 8px;">
+                    <a href="pytania_angielski.html">
+                        🎙️ Ustawienia lektora
+                    </a>
+                    <a href="../pomocnicze.html">
+                        🔑 Klucz API
+                    </a>
+                </div>
+            </div>
+
+            <!-- Okno dialogu -->
+            <div id="conversation-log">
+                <div class="chat-bubble chat-ai">
+                    <strong>AI Teacher:</strong> Hello! Welcome to our Unit 4 English practice. Today we are talking about places to live, transport, public places, and giving directions! If you won the lottery, what kind of home would you buy and how would you travel around the city?
+                </div>
+            </div>
+
+            <!-- Pole wprowadzania odpowiedzi -->
+            <div style="margin-top: 15px;">
+                <textarea id="m4-input" class="custom-input" style="min-height: 75px; padding: 12px; font-size: 16px; border-radius: 8px;" placeholder="Wpisz odpowiedź po angielsku lub kliknij 'Odpowiedz głosem'..." onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendChatMessage(); }"></textarea>
+
+                <div class="chat-actions-row">
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <button id="mic-btn" type="button" onclick="toggleSpeechRecognitionChat()" style="background: linear-gradient(135deg, #059669 0%, #047857 100%); color: white; border: none; padding: 10px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 6px;">
+                            🎤 Odpowiedz głosem (Mów)
+                        </button>
+
+                        <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: #cbd5e1;">
+                            <input type="checkbox" id="stt-auto-send" checked>
+                            ⚡ Wyślij automatycznie po zakończeniu mowy
+                        </label>
+                    </div>
+
+                    <button id="send-btn" type="button" onclick="sendChatMessage()" style="background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 6px;">
+                        📤 Wyślij wiadomość (Enter)
+                    </button>
+                </div>
+
+                <div id="m4-status" style="font-size: 0.85rem; color: #38bdf8; margin-top: 8px; font-weight: bold;"></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav">
+            <a href="pytania_angielski.html">⬅ Powrót do menu angielskiego</a>
+            <a href="../pomocnicze.html">Quizy szkolne</a>
+            <a href="../index.html">Strona główna</a>
+        </div>
+    </div>
+
+    <!-- Skrypty lektora, rozpoznawania mowy i AI -->
+    <script src="../na_serwer/pyt/czytanie_angielski.js"></script>
+    <script src="../na_serwer/wizard_orpheus.js"></script>
+
+    <script>
+        // =========================================================
+        // BAZA SŁOWNICTWA I ZWROTÓW Z UNIT 4 (Z PODRĘCZNIKA)
+        // =========================================================
+        const wordlist = [
+            // Lesson 1: Places to live
+            { en: "accommodation", pl: ["zakwaterowanie"] },
+            { en: "apartment", pl: ["apartament", "mieszkanie"] },
+            { en: "block of flats", pl: ["blok mieszkalny", "blok"] },
+            { en: "bungalow", pl: ["dom parterowy", "bungalow"] },
+            { en: "camper van", pl: ["samochód z częścią mieszkalną", "kamper"] },
+            { en: "cottage", pl: ["domek na wsi", "chatka"] },
+            { en: "flat", pl: ["mieszkanie"] },
+            { en: "houseboat", pl: ["łódź mieszkalna", "barka mieszkalna", "łódź/barka mieszkalna"] },
+            { en: "tent", pl: ["namiot"] },
+            { en: "tree house", pl: ["domek na drzewie"], enAlt: ["treehouse"] },
+            { en: "skyscraper", pl: ["drapacz chmur", "wieżowiec"] },
+            { en: "villa", pl: ["willa"] },
+
+            // Lesson 1: Rooms
+            { en: "bathroom", pl: ["łazienka"] },
+            { en: "bedroom", pl: ["sypialnia"] },
+            { en: "kitchen", pl: ["kuchnia"] },
+            { en: "living room", pl: ["salon", "pokój dzienny"] },
+            { en: "toilet", pl: ["toaleta", "ubikacja"] },
+
+            // Lesson 1: Furniture
+            { en: "cooker", pl: ["kuchenka"] },
+            { en: "cupboard", pl: ["szafka kuchenna", "szafka"] },
+            { en: "fridge", pl: ["lodówka"] },
+            { en: "sink", pl: ["zlew"] },
+            { en: "table", pl: ["stół"] },
+
+            // Lesson 3: Means of transport
+            { en: "bicycle", pl: ["rower"], enAlt: ["bike"] },
+            { en: "boat", pl: ["łódź", "łódka"] },
+            { en: "bus", pl: ["autobus"] },
+            { en: "car", pl: ["samochód", "auto"] },
+            { en: "coach", pl: ["autokar"] },
+            { en: "ferry", pl: ["prom"] },
+            { en: "helicopter", pl: ["helikopter", "śmigłowiec"] },
+            { en: "lorry", pl: ["ciężarówka"], enAlt: ["truck"] },
+            { en: "motorbike", pl: ["motocykl", "motor"], enAlt: ["motorcycle"] },
+            { en: "plane", pl: ["samolot"] },
+            { en: "scooter", pl: ["skuter"] },
+            { en: "ship", pl: ["statek"] },
+            { en: "rickshaw", pl: ["riksza"] },
+            { en: "taxi", pl: ["taksówka"] },
+            { en: "train", pl: ["pociąg"] },
+            { en: "tram", pl: ["tramwaj"] },
+            { en: "underground", pl: ["metro"], enAlt: ["subway", "tube"] },
+            { en: "van", pl: ["furgonetka", "van"] },
+            { en: "by road", pl: ["transportem drogowym", "drogą lądową", "drogą"] },
+            { en: "by rail", pl: ["koleją"] },
+            { en: "by sea", pl: ["drogą morską", "morzem"] },
+            { en: "by train", pl: ["pociągiem"] },
+
+            // Lesson 3: Additional vocabulary
+            { en: "bus lane", pl: ["pas dla autobusów", "buspas"] },
+            { en: "car sharing", pl: ["wspólne korzystanie z samochodu", "wspólna jazda samochodem"] },
+            { en: "cycle lane", pl: ["ścieżka rowerowa", "pas rowerowy"] },
+            { en: "hybrid", pl: ["hybrydowy", "samochód hybrydowy", "rower hybrydowy", "samochód/rower hybrydowy"], enAlt: ["hybrid car", "hybrid bike", "hybrid cars/bikes"] },
+
+            // Lesson 5: Public places
+            { en: "airport", pl: ["lotnisko"] },
+            { en: "art gallery", pl: ["galeria sztuki"] },
+            { en: "bus station", pl: ["dworzec autobusowy"] },
+            { en: "café", pl: ["kawiarnia"], enAlt: ["cafe"] },
+            { en: "church", pl: ["kościół"] },
+            { en: "cinema", pl: ["kino"] },
+            { en: "city centre", pl: ["centrum miasta"], enAlt: ["city center"] },
+            { en: "city hall", pl: ["ratusz"] },
+            { en: "crossroads", pl: ["skrzyżowanie dróg", "rozdroże", "skrzyżowanie"] },
+            { en: "district", pl: ["dzielnica"] },
+            { en: "hospital", pl: ["szpital"] },
+            { en: "junction", pl: ["skrzyżowanie"] },
+            { en: "library", pl: ["biblioteka"] },
+            { en: "monument", pl: ["zabytek", "pomnik"] },
+            { en: "museum", pl: ["muzeum"] },
+            { en: "police station", pl: ["komisariat policji", "posterunek policji"] },
+            { en: "post office", pl: ["poczta"] },
+            { en: "restaurant", pl: ["restauracja"] },
+            { en: "street", pl: ["ulica"] },
+            { en: "suburb", pl: ["przedmieścia", "przedmieście"] },
+            { en: "theatre", pl: ["teatr"], enAlt: ["theater"] },
+            { en: "theme park", pl: ["park rozrywki"] },
+            { en: "zoo", pl: ["zoo", "ogród zoologiczny"] },
+
+            // Lesson 6: Functional language – Asking for directions
+            { en: "Can you tell me the way to ...?", pl: ["Czy możesz wskazać mi drogę do...?", "Czy możesz mi wskazać drogę do...?"], enAlt: ["Can you tell me the way to"] },
+            { en: "Could you tell me where the ... is, please?", pl: ["Czy możesz mi powiedzieć, gdzie jest...?"], enAlt: ["Could you tell me where the is please"] },
+            { en: "Excuse me. How do I get to the ...?", pl: ["Przepraszam. Jak mogę się dostać do...?"], enAlt: ["Excuse me how do I get to the"] },
+            { en: "How far is the ...?", pl: ["Jak daleko jest...?"], enAlt: ["How far is the"] },
+            { en: "Is it far from here?", pl: ["Czy to daleko stąd?"] },
+            { en: "Is there a ... near here?", pl: ["Czy jest... gdzieś w pobliżu?", "Czy jest gdzieś w pobliżu?"], enAlt: ["Is there a near here"] },
+            { en: "When does the bus leave?", pl: ["Kiedy odjeżdża autobus?"] },
+            { en: "Where can I find the nearest ...?", pl: ["Gdzie znajdę najbliższy...?"], enAlt: ["Where can I find the nearest"] },
+
+            // Lesson 6: Functional language – Giving directions
+            { en: "Cross the street/bridge.", pl: ["Przejdź przez ulicę/most.", "Przejdź przez ulicę.", "Przejdź przez most."], enAlt: ["Cross the street", "Cross the bridge"] },
+            { en: "Follow the road to the traffic lights.", pl: ["Idź tą drogą do świateł."] },
+            { en: "Get off the bus when you see a church.", pl: ["Wysiądź z autobusu, kiedy zobaczysz kościół."] },
+            { en: "Go straight on.", pl: ["Idź prosto."] },
+            { en: "It's (not) far from here.", pl: ["To (nie) jest daleko stąd.", "To jest daleko stąd.", "To nie jest daleko stąd."], enAlt: ["It's far from here", "It's not far from here", "It is not far from here", "It is far from here"] },
+            { en: "It's a three-minute walk.", pl: ["Można tam dotrzeć w trzy minuty.", "To trzy minuty piechotą."], enAlt: ["It is a three-minute walk", "It's a 3-minute walk"] },
+            { en: "It's better to go by underground.", pl: ["Najlepiej jest pojechać metrem."], enAlt: ["It is better to go by underground"] },
+            { en: "Take a number 34 bus.", pl: ["Pojedź autobusem o numerze 34."] },
+            { en: "There's a bus every 10 minutes.", pl: ["Co dziesięć minut jeździ autobus.", "Co 10 minut jeździ autobus."], enAlt: ["There is a bus every 10 minutes", "There's a bus every ten minutes"] },
+            { en: "You'll see a sign.", pl: ["Zobaczysz znak."], enAlt: ["You will see a sign"] },
+            { en: "It's on your left.", pl: ["To miejsce jest po twojej lewej stronie.", "Jest po twojej lewej stronie."], enAlt: ["It is on your left"] },
+
+            // Lesson 6: Functional language – If you can't help
+            { en: "I'm afraid I don't know.", pl: ["Obawiam się, że nie wiem."], enAlt: ["I am afraid I do not know", "I'm afraid I do not know"] },
+            { en: "I'm not from here.", pl: ["Nie jestem stąd."], enAlt: ["I am not from here"] }
+        ];
+
+        // =========================================================
+        // BAZA 15 ZDAŃ Z GRAMATYKĄ I SŁOWNICTWEM (OPCJA 3)
+        // =========================================================
+        const sentencesList = [
+            {
+                pl: "Gdybym wygrał na loterii, kupiłbym samolot.",
+                enAnswers: [
+                    "If I won the lottery, I'd buy a plane.",
+                    "If I won the lottery, I would buy a plane."
+                ],
+                rule: "Second conditional (If + Past Simple: won, would/'d + czasownik: I'd buy).",
+                hint: "💡 Wskazówka: Second conditional (If + Past Simple, would/'d + czasownik)"
+            },
+            {
+                pl: "Gdybym miał dużo pieniędzy, kupiłbym dużą willę.",
+                enAnswers: [
+                    "If I had a lot of money, I'd buy a big villa.",
+                    "If I had a lot of money, I would buy a big villa.",
+                    "If I had lots of money, I'd buy a big villa.",
+                    "If I had lots of money, I would buy a big villa."
+                ],
+                rule: "Second conditional: If + Past Simple (had), would/'d + czasownik (buy).",
+                hint: "💡 Wskazówka: Second conditional ➔ If I had..., I'd buy..."
+            },
+            {
+                pl: "Co byś zrobił, gdybyś wygrał na loterii?",
+                enAnswers: [
+                    "What would you do if you won the lottery?"
+                ],
+                rule: "Pytanie w Second conditional: What would you do if + Past Simple (won)?",
+                hint: "💡 Wskazówka: Pytanie w Second conditional ➔ What would you do if...?"
+            },
+            {
+                pl: "Gdybyśmy mieszkali w domku na wsi, podróżowalibyśmy pociągiem.",
+                enAnswers: [
+                    "If we lived in a cottage, we would travel by train.",
+                    "If we lived in a cottage, we'd travel by train."
+                ],
+                rule: "Second conditional (If we lived..., we would / we'd travel) + słownictwo (cottage, by train).",
+                hint: "💡 Wskazówka: Second conditional + cottage, by train"
+            },
+            {
+                pl: "Gdybym miał barkę mieszkalną, mieszkałbym blisko centrum miasta.",
+                enAnswers: [
+                    "If I had a houseboat, I'd live near the city centre.",
+                    "If I had a houseboat, I would live near the city centre.",
+                    "If I had a houseboat, I'd live near the city center.",
+                    "If I had a houseboat, I would live near the city center.",
+                    "If I had a houseboat, I'd live close to the city centre.",
+                    "If I had a houseboat, I would live close to the city centre."
+                ],
+                rule: "Second conditional: If I had a houseboat, I'd live near the city centre.",
+                hint: "💡 Wskazówka: Second conditional + houseboat, city centre"
+            },
+            {
+                pl: "Ona kupiłaby nowy skuter, gdyby miała więcej pieniędzy.",
+                enAnswers: [
+                    "She would buy a new scooter if she had more money.",
+                    "She'd buy a new scooter if she had more money."
+                ],
+                rule: "Second conditional (bez przecinka, gdy \"if\" jest w środku zdania: She'd buy ... if she had ...).",
+                hint: "💡 Wskazówka: Zdanie główne (would/'d) + if + Past Simple (bez przecinka)"
+            },
+            {
+                pl: "Gdyby nie było metra, ludzie jeździliby autobusem albo tramwajem.",
+                enAnswers: [
+                    "If there wasn't an underground, people would go by bus or tram.",
+                    "If there weren't an underground, people would go by bus or tram.",
+                    "If there wasn't an underground, people would travel by bus or tram.",
+                    "If there weren't an underground, people would travel by bus or tram.",
+                    "If there was no underground, people would go by bus or tram.",
+                    "If there was no underground, people would travel by bus or tram."
+                ],
+                rule: "Second conditional (przeczenie w Past Simple: wasn't/weren't, skutek: would go/travel).",
+                hint: "💡 Wskazówka: Second conditional (przeczenie) + underground, bus, tram"
+            },
+            {
+                pl: "On poszedł ze swojego domu do sklepu, a potem wszedł do sklepu.",
+                enAnswers: [
+                    "He walked from his house to the shop and then he went into the shop.",
+                    "He walked from his house to the shop, and then he went into the shop.",
+                    "He went from his house to the shop and then he went into the shop."
+                ],
+                rule: "Verb + preposition of movement: walked from ... to ... (z ... do ...) oraz went into (wszedł do).",
+                hint: "💡 Wskazówka: Czasownik + przyimek ruchu (walked from... to..., went into...)"
+            },
+            {
+                pl: "On wyszedł ze sklepu i przeszedł pod mostem.",
+                enAnswers: [
+                    "He went out of the shop and walked under the bridge.",
+                    "He walked out of the shop and walked under the bridge.",
+                    "He went out of the shop and went under the bridge."
+                ],
+                rule: "Verb + preposition of movement: went out of (wyszedł z) oraz walked under (przeszedł pod).",
+                hint: "💡 Wskazówka: Przyimki ruchu ➔ went out of, walked under"
+            },
+            {
+                pl: "Ona biegła wzdłuż ulicy i minęła starą willę.",
+                enAnswers: [
+                    "She ran along the street and went past the old villa.",
+                    "She ran along the street and walked past the old villa.",
+                    "She ran along the street and passed the old villa."
+                ],
+                rule: "Verb + preposition of movement: ran along (biegła wzdłuż) oraz went past (minęła / przeszła obok).",
+                hint: "💡 Wskazówka: Przyimki ruchu ➔ ran along, went past"
+            },
+            {
+                pl: "Skręć za róg, a potem przejdź przez most.",
+                enAnswers: [
+                    "Go round the corner and then go over the bridge.",
+                    "Go around the corner and then go over the bridge.",
+                    "Go round the corner and go over the bridge.",
+                    "Go round the corner and then cross the bridge."
+                ],
+                rule: "Tryb rozkazujący + przyimki ruchu: Go round the corner (skręć za róg) i go over the bridge (przejdź przez most).",
+                hint: "💡 Wskazówka: Tryb rozkazujący + przyimki ruchu (Go round..., go over...)"
+            },
+            {
+                pl: "Na końcu drogi skręć w lewo, a potem skręć w prawo.",
+                enAnswers: [
+                    "At the end of the road, turn left. Then, turn right.",
+                    "At the end of the road, turn left and then turn right.",
+                    "At the end of the road turn left and then turn right.",
+                    "At the end of the road turn left, then turn right."
+                ],
+                rule: "Wskazywanie drogi (tryb rozkazujący): At the end of the road, turn left. Then, turn right.",
+                hint: "💡 Wskazówka: Wskazywanie drogi ➔ At the end of the road, turn left / turn right"
+            },
+            {
+                pl: "Przepraszam, jak mogę się dostać na dworzec autobusowy?",
+                enAnswers: [
+                    "Excuse me. How do I get to the bus station?",
+                    "Excuse me, how do I get to the bus station?"
+                ],
+                rule: "Functional language (Asking for directions): Excuse me. How do I get to the ...? + bus station.",
+                hint: "💡 Wskazówka: Zwrot z Lesson 6 (Asking for directions) + bus station"
+            },
+            {
+                pl: "Idź prosto do świateł, a muzeum będzie po twojej lewej stronie.",
+                enAnswers: [
+                    "Go straight on to the traffic lights and the museum is on your left.",
+                    "Go straight on to the traffic lights and the museum will be on your left.",
+                    "Follow the road to the traffic lights and the museum is on your left.",
+                    "Follow the road to the traffic lights and the museum will be on your left."
+                ],
+                rule: "Functional language (Giving directions): Go straight on / Follow the road to the traffic lights + on your left.",
+                hint: "💡 Wskazówka: Zwroty z Lesson 6 (Go straight on, traffic lights, on your left)"
+            },
+            {
+                pl: "Wysiądź z autobusu, kiedy zobaczysz kościół – to trzy minuty piechotą.",
+                enAnswers: [
+                    "Get off the bus when you see a church. It's a three-minute walk.",
+                    "Get off the bus when you see a church, it's a three-minute walk.",
+                    "Get off the bus when you see the church. It's a three-minute walk.",
+                    "Get off the bus when you see a church. It is a three-minute walk.",
+                    "Get off the bus when you see a church, it is a three-minute walk."
+                ],
+                rule: "Functional language (Giving directions): Get off the bus when you see a church. It's a three-minute walk.",
+                hint: "💡 Wskazówka: Zwroty z Lesson 6 (Get off the bus..., It's a three-minute walk)"
+            }
+        ];
+
+        // =========================================================
+        // ZMIENNE STANU
+        // =========================================================
+        let currentMode = 1;
+        let m1Index = 0, m1Correct = 0, m1Total = 0;
+        let m2Index = 0, m2Correct = 0, m2Total = 0;
+        let m3Index = 0, m3Correct = 0;
+        let speechRecognitionChat = null;
+        let genericSpeechRecognition = null;
+
+        // =========================================================
+        // INICJALIZACJA I PRZEŁĄCZANIE TRYBÓW
+        // =========================================================
+        function switchMode(modeNum) {
+            currentMode = modeNum;
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById('tab-' + i).classList.remove('active');
+                document.getElementById(`mode-${i}-container`).style.display = 'none';
+            }
+            document.getElementById('tab-' + modeNum).classList.add('active');
+            document.getElementById(`mode-${modeNum}-container`).style.display = 'block';
+
+            if (modeNum === 1) loadWordM1();
+            if (modeNum === 2) loadWordM2();
+            if (modeNum === 3) loadSentenceM3();
+        }
+
+        // =========================================================
+        // OBSŁUGA TRYBU 1 (ANG -> POL)
+        // =========================================================
+        function loadWordM1() {
+            const item = wordlist[m1Index];
+            document.getElementById('m1-en-word').innerText = item.en;
+            document.getElementById('m1-input').value = '';
+            document.getElementById('m1-feedback').style.display = 'none';
+            document.getElementById('m1-input').focus();
+        }
+
+        function normalizeWord(str) {
+            if (!str) return '';
+            return str
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/ł/g, 'l')
+                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?"']/g, ' ')
+                .replace(/\b(a|an|the)\b/gi, '')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function checkWordTranslation(mode) {
+            const inputEl = document.getElementById(`m${mode}-input`);
+            const feedbackEl = document.getElementById(`m${mode}-feedback`);
+            const rawVal = inputEl.value.trim();
+
+            if (!rawVal) return;
+
+            const userVal = normalizeWord(rawVal);
+
+            if (mode === 1) {
+                const item = wordlist[m1Index];
+                m1Total++;
+                const isMatch = item.pl.some(p => {
+                    const cleanP = normalizeWord(p);
+                    return userVal === cleanP || userVal.includes(cleanP) || cleanP.includes(userVal);
+                });
+
+                feedbackEl.style.display = 'block';
+                if (isMatch) {
+                    m1Correct++;
+                    feedbackEl.className = 'feedback-box feedback-correct';
+                    feedbackEl.innerHTML = `✅ <strong>Świetnie!</strong> Poprawne znaczenie: <em>${item.pl.join(', ')}</em>`;
+                } else {
+                    feedbackEl.className = 'feedback-box feedback-incorrect';
+                    feedbackEl.innerHTML = `❌ <strong>Niezbyt dokładnie.</strong> Słowo <strong>${item.en}</strong> oznacza: <strong>${item.pl.join(', ')}</strong>.`;
+                }
+                document.getElementById('m1-score').innerText = `Poprawne: ${m1Correct} / ${m1Total}`;
+            } else if (mode === 2) {
+                const item = wordlist[m2Index];
+                m2Total++;
+                const expectedList = [item.en, ...(item.enAlt || [])];
+                const rawCleaned = rawVal.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,!?'"`]/g, '').replace(/\s+/g, ' ').trim();
+
+                const isMatch = expectedList.some(exp => {
+                    const cleanExp = normalizeWord(exp);
+                    const expCleaned = exp.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.,!?'"`]/g, '').replace(/\s+/g, ' ').trim();
+                    return (userVal === cleanExp) || (rawCleaned === expCleaned);
+                });
+
+                feedbackEl.style.display = 'block';
+                if (isMatch) {
+                    m2Correct++;
+                    feedbackEl.className = 'feedback-box feedback-correct';
+                    feedbackEl.innerHTML = `✅ <strong>Doskonale!</strong> Angielskie słowo to: <strong>${item.en}</strong>`;
+                } else {
+                    feedbackEl.className = 'feedback-box feedback-incorrect';
+                    feedbackEl.innerHTML = `❌ <strong>Poprawna wersja:</strong> <strong>${item.en}</strong> (Twoja odpowiedź: <em>${rawVal}</em>)`;
+                }
+                speakTextEnglish(item.en.replace(/\.\.\./g, '')); // Odsłuchanie słowa lektorem
+                document.getElementById('m2-score').innerText = `Poprawne: ${m2Correct} / ${m2Total}`;
+            }
+        }
+
+        function nextWord(mode) {
+            if (mode === 1) {
+                m1Index = (m1Index + 1) % wordlist.length;
+                loadWordM1();
+            } else if (mode === 2) {
+                m2Index = (m2Index + 1) % wordlist.length;
+                loadWordM2();
+            }
+        }
+
+        function speakCurrentWord(mode) {
+            if (mode === 1) {
+                speakTextEnglish(wordlist[m1Index].en.replace(/\.\.\./g, ''));
+            }
+        }
+
+        // =========================================================
+        // OBSŁUGA TRYBU 2 (POL -> ANG)
+        // =========================================================
+        function loadWordM2() {
+            const item = wordlist[m2Index];
+            document.getElementById('m2-pl-word').innerText = item.pl[0];
+            document.getElementById('m2-input').value = '';
+            document.getElementById('m2-feedback').style.display = 'none';
+            document.getElementById('m2-input').focus();
+        }
+
+        // =========================================================
+        // OBSŁUGA TRYBU 3: 15 ZDAŃ Z GRAMATYKĄ
+        // =========================================================
+        function loadSentenceM3() {
+            const item = sentencesList[m3Index];
+            document.getElementById('m3-progress').innerText = `Zdanie: ${m3Index + 1} / ${sentencesList.length}`;
+            document.getElementById('m3-sentence-pl').innerText = `${m3Index + 1}. ${item.pl}`;
+            document.getElementById('m3-grammar-hint').innerText = item.hint;
+            document.getElementById('m3-input').value = '';
+            document.getElementById('m3-feedback').style.display = 'none';
+            document.getElementById('m3-input').focus();
+        }
+
+        function normalizeSentence(s) {
+            return s.toLowerCase().replace(/[.,!?'"`–-]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function checkSentenceTranslation() {
+            const inputEl = document.getElementById('m3-input');
+            const feedbackEl = document.getElementById('m3-feedback');
+            const userVal = inputEl.value.trim();
+
+            if (!userVal) return;
+
+            const item = sentencesList[m3Index];
+            const normUser = normalizeSentence(userVal);
+            const isMatch = item.enAnswers.some(ans => normalizeSentence(ans) === normUser);
+
+            feedbackEl.style.display = 'block';
+            if (isMatch) {
+                feedbackEl.className = 'feedback-box feedback-correct';
+                feedbackEl.innerHTML = `✅ <strong>Bardzo dobrze!</strong> Poprawnie zastosowano regułę gramatyczną.<br>
+                <em>Wzorcowe zdanie:</em> <strong>${item.enAnswers[0]}</strong><br>
+                <small style="color: #6ee7b7;">📚 Reguła: ${item.rule}</small>`;
+                speakTextEnglish(item.enAnswers[0]);
+            } else {
+                feedbackEl.className = 'feedback-box feedback-incorrect';
+                feedbackEl.innerHTML = `❌ <strong>Wymaga poprawy.</strong><br>
+                Twoja odpowiedź: <em>${userVal}</em><br>
+                Prawidłowe tłumaczenie: <strong>${item.enAnswers[0]}</strong><br>
+                <small style="color: #fca5a5;">📚 Wyjaśnienie gramatyczne: ${item.rule}</small>`;
+                speakTextEnglish(item.enAnswers[0]);
+            }
+        }
+
+        function nextSentence() {
+            m3Index = (m3Index + 1) % sentencesList.length;
+            loadSentenceM3();
+        }
+
+        // =========================================================
+        // RESTART / PONOWIENIE ĆWICZENIA (TRYBY 1, 2, 3)
+        // =========================================================
+        function resetExercise(mode) {
+            if (activeVoiceRecInstance) {
+                try { activeVoiceRecInstance.stop(); } catch (e) {}
+                activeVoiceRecInstance = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+
+            if (mode === 1) {
+                m1Index = 0;
+                m1Correct = 0;
+                m1Total = 0;
+                const scoreEl = document.getElementById('m1-score');
+                if (scoreEl) scoreEl.innerText = 'Poprawne: 0 / 0';
+                loadWordM1();
+            } else if (mode === 2) {
+                m2Index = 0;
+                m2Correct = 0;
+                m2Total = 0;
+                const scoreEl = document.getElementById('m2-score');
+                if (scoreEl) scoreEl.innerText = 'Poprawne: 0 / 0';
+                loadWordM2();
+            } else if (mode === 3) {
+                m3Index = 0;
+                m3Correct = 0;
+                loadSentenceM3();
+            }
+        }
+
+        // =========================================================
+        // OBSŁUGA TRYBU 4: KONWERSACJA Z AI I KOREKTA BŁĘDÓW
+        // =========================================================
+        const botPrompt = `You are a friendly British/American English Teacher practicing Unit 4 English conversation with a 7th-grade Polish student.
+TOPICS:
+- Places to live, rooms & furniture (accommodation, apartment, block of flats, bungalow, camper van, cottage, flat, houseboat, tent, tree house, skyscraper, villa, bathroom, bedroom, kitchen, living room, toilet, cooker, cupboard, fridge, sink, table).
+- Means of transport & city travel (bicycle, boat, bus, car, coach, ferry, helicopter, lorry, motorbike, plane, scooter, ship, rickshaw, taxi, train, tram, underground, van, by road/by rail/by sea/by train, bus lane, car sharing, cycle lane, hybrid).
+- Public places (airport, art gallery, bus station, café, church, cinema, city centre, city hall, crossroads, district, hospital, junction, library, monument, museum, police station, post office, restaurant, street, suburb, theatre, theme park, zoo).
+- Functional language for asking and giving directions (Can you tell me the way to...?, Could you tell me where the... is, please?, Excuse me. How do I get to the...?, How far is the...?, Is it far from here?, Go straight on., Cross the street/bridge., Follow the road to the traffic lights., Get off the bus when you see a church., It's a three-minute walk., It's on your left., I'm afraid I don't know., I'm not from here.).
+- Unit 4 grammar:
+  1. Second conditional for hypothetical/unlikely present or future situations: if + Past Simple, would/'d + verb (e.g. "If I won the lottery, I'd buy a plane.", "If I had a lot of money, I'd buy a big villa.", "What would you do if you won the lottery?").
+  2. Verb + preposition of movement (walk/run/drive/go + from...to, into, out of, under, along, past, round, over) and imperatives for directions (Go round the corner, go over the bridge, turn left, turn right).
+
+STUDENT ANSWER EVALUATION & CORRECTION RULE (CRITICAL):
+1. Carefully analyze the student's message for any grammatical, vocabulary, spelling, or word order mistakes.
+2. IF THE STUDENT'S ANSWER HAS A MISTAKE (grammar or vocabulary):
+   - You MUST begin your spoken reply with the exact phrase:
+     "I corrected your answer: [full, correctly phrased student's sentence in English]."
+   - Immediately after stating the correction, continue your conversational reply naturally (e.g. encouraging the student, commenting on their answer, and asking a follow-up question using Unit 4 vocabulary, Second conditional, or prepositions of movement / directions).
+   Example:
+   Student: "If I will win the lottery, I buy a big villa."
+   AI: "I corrected your answer: If I won the lottery, I would buy a big villa. That sounds amazing! Would your villa be in the city centre or in a quiet suburb? How would you get to the nearest museum from there?"
+3. IF THE STUDENT'S ANSWER IS FULLY CORRECT (no mistakes):
+   - Do NOT say "I corrected your answer".
+   - Simply respond naturally and ask your next question about places to live, transport, public places, or directions.
+4. Keep the language natural, friendly, and suitable for 7th grade (A2-B1 level). Write all your messages in English.
+5. Always output a valid JSON object in this format:
+{
+  "response": "Your full response to the student (including 'I corrected your answer: ...' at the very beginning if there was a mistake, followed by your conversational reply)"
+}`;
+
+        let aiBot = new WizardOrpheus(botPrompt);
+
+        aiBot.createUserAction({
+            name: 'sendChat',
+            parameters: ['StudentMessage'],
+            howBotShouldHandle: "Check the student's answer for grammar and vocabulary mistakes. If incorrect, start with 'I corrected your answer: [corrected sentence].' and then continue the conversation about places to live, transport, public places, and directions using Second conditional and prepositions of movement."
+        });
+
+        aiBot.botAction('respond', 'Teacher responds', { response: 'response' }, data => {
+            const chatLog = document.getElementById('conversation-log');
+            const raw = data.response || '';
+
+            let replyText = raw;
+
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed.response) replyText = parsed.response;
+                else if (parsed.reply) replyText = parsed.reply;
+            } catch (e) {
+                // Not JSON or already plain text
+            }
+
+            // Sprawdzamy czy w wypowiedzi znajduje się korekta "I corrected your answer: ..."
+            let htmlContent = '';
+            const correctionPrefix = 'I corrected your answer:';
+            const lowerReply = replyText.toLowerCase();
+
+            if (lowerReply.startsWith(correctionPrefix.toLowerCase())) {
+                // Wyodrębnienie zdania z korektą do pierwszej kropki/wykrzyknika/znaku zapytania
+                const firstSentenceEnd = replyText.search(/[.!?](\s+|$)/);
+                let correctionSentence = replyText;
+                let conversationPart = '';
+
+                if (firstSentenceEnd !== -1) {
+                    correctionSentence = replyText.substring(0, firstSentenceEnd + 1).trim();
+                    conversationPart = replyText.substring(firstSentenceEnd + 1).trim();
+                }
+
+                htmlContent = `<strong>AI Teacher:</strong>
+                    <div class="correction-tip" style="margin: 6px 0 10px 0;">✏️ <strong>${correctionSentence}</strong></div>
+                    <div>${conversationPart || ''}</div>`;
+            } else {
+                htmlContent = `<strong>AI Teacher:</strong> ${replyText}`;
+            }
+
+            chatLog.innerHTML += `<div class="chat-bubble chat-ai">${htmlContent}</div>`;
+            chatLog.scrollTop = chatLog.scrollHeight;
+            document.getElementById('m4-status').innerText = '';
+
+            // Lektor czyta pełną wypowiedź AI (wraz z "I corrected your answer...")
+            onAIResponseReceived(replyText);
+        });
+
+        function sendChatMessage() {
+            const inputEl = document.getElementById('m4-input');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            const chatLog = document.getElementById('conversation-log');
+            chatLog.innerHTML += `<div class="chat-bubble chat-user"><strong>Ty:</strong> ${text}</div>`;
+            chatLog.scrollTop = chatLog.scrollHeight;
+            inputEl.value = '';
+
+            document.getElementById('m4-status').innerText = '🤖 AI pisze odpowiedź i sprawdza gramatykę...';
+            aiBot.sendChat(text);
+        }
+
+        // =========================================================
+        // INTELIGENTNY ASSEMBLE TRANSCRIPT (ELIMINACJA DUPLIKATÓW W WEB SPEECH API)
+        // =========================================================
+        function assembleSpeechTranscript(results, initialText = '') {
+            function cleanWordForCompare(w) {
+                return w.toLowerCase().replace(/^[^\w\s']+|[^\w\s']+$/g, '');
+            }
+
+            function normalizeForCompare(str) {
+                return str.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g, '').replace(/\s+/g, ' ').trim();
+            }
+
+            function mergePieces(pieces) {
+                let combined = '';
+                for (let rawPiece of pieces) {
+                    let piece = rawPiece.trim();
+                    if (!piece) continue;
+
+                    if (!combined) {
+                        combined = piece;
+                        continue;
+                    }
+
+                    const normCombined = normalizeForCompare(combined);
+                    const normPiece = normalizeForCompare(piece);
+
+                    if (!normPiece) continue;
+
+                    // 1. Jeśli nowy fragment zawiera w sobie całość dotychczasowego tekstu (kumulacja na Androidzie)
+                    if (normPiece.startsWith(normCombined)) {
+                        combined = piece;
+                        continue;
+                    }
+
+                    // 2. Jeśli dotychczasowy tekst zawiera już nowy fragment
+                    if (normCombined.endsWith(normPiece) || normCombined.includes(normPiece)) {
+                        continue;
+                    }
+
+                    // 3. Sprawdź nakładanie się słów na styku fragmentów
+                    const wordsCombined = combined.split(/\s+/);
+                    const wordsPiece = piece.split(/\s+/);
+
+                    const normWordsCombined = wordsCombined.map(cleanWordForCompare);
+                    const normWordsPiece = wordsPiece.map(cleanWordForCompare);
+
+                    let maxOverlap = 0;
+                    const maxCheck = Math.min(normWordsCombined.length, normWordsPiece.length);
+
+                    for (let k = 1; k <= maxCheck; k++) {
+                        const suffix = normWordsCombined.slice(normWordsCombined.length - k).join(' ');
+                        const prefix = normWordsPiece.slice(0, k).join(' ');
+                        if (suffix === prefix && suffix.length > 0) {
+                            maxOverlap = k;
+                        }
+                    }
+
+                    if (maxOverlap > 0) {
+                        const nonOverlappingWords = wordsPiece.slice(maxOverlap);
+                        if (nonOverlappingWords.length > 0) {
+                            combined += ' ' + nonOverlappingWords.join(' ');
+                        }
+                    } else {
+                        combined += ' ' + piece;
+                    }
+                }
+                return combined.replace(/\s+/g, ' ').trim();
+            }
+
+            let finalPieces = [];
+            let interimPieces = [];
+
+            for (let i = 0; i < results.length; i++) {
+                const transcript = results[i][0] ? results[i][0].transcript.trim() : '';
+                if (!transcript) continue;
+                if (results[i].isFinal) {
+                    finalPieces.push(transcript);
+                } else {
+                    interimPieces.push(transcript);
+                }
+            }
+
+            const finalCombined = mergePieces(finalPieces);
+            const interimCombined = mergePieces(interimPieces);
+
+            let sessionText = '';
+            if (finalCombined && interimCombined) {
+                sessionText = mergePieces([finalCombined, interimCombined]);
+            } else {
+                sessionText = finalCombined || interimCombined;
+            }
+
+            const fullText = (initialText ? initialText + ' ' : '') + sessionText;
+            return fullText.replace(/\s+/g, ' ').trim();
+        }
+
+        // =========================================================
+        // ROZPOZNAWANIE MOWY (SPEECH-TO-TEXT) DLA CZATU
+        // =========================================================
+        let isRecordingChat = false;
+        let initialChatTranscript = '';
+        let shouldSendChatOnStop = false;
+
+        function toggleSpeechRecognitionChat() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert('Twoja przeglądarka nie obsługuje rozpoznawania mowy. Skorzystaj z Google Chrome lub Edge.');
+                return;
+            }
+
+            const micBtn = document.getElementById('mic-btn');
+            const inputField = document.getElementById('m4-input');
+            const autoSendCb = document.getElementById('stt-auto-send');
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+            if (!speechRecognitionChat) {
+                speechRecognitionChat = new SpeechRec();
+                speechRecognitionChat.lang = 'en-US';
+                speechRecognitionChat.interimResults = true;
+                speechRecognitionChat.continuous = !isMobile;
+
+                speechRecognitionChat.onstart = function () {
+                    isRecordingChat = true;
+                    initialChatTranscript = inputField ? inputField.value.trim() : '';
+
+                    micBtn.innerHTML = '⏹️ STOP i Wyślij';
+                    micBtn.classList.add('recording-pulse');
+                    micBtn.style.background = 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)';
+                };
+
+                speechRecognitionChat.onresult = function (event) {
+                    if (inputField) {
+                        inputField.value = assembleSpeechTranscript(event.results, initialChatTranscript);
+                    }
+                };
+
+                speechRecognitionChat.onerror = speechRecognitionChat.onend = function () {
+                    const wasRecording = isRecordingChat;
+                    isRecordingChat = false;
+                    micBtn.innerHTML = '🎤 Odpowiedz głosem (Start)';
+                    micBtn.classList.remove('recording-pulse');
+                    micBtn.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
+
+                    if (shouldSendChatOnStop || (autoSendCb && autoSendCb.checked && wasRecording)) {
+                        shouldSendChatOnStop = false;
+                        const val = inputField ? inputField.value.trim() : '';
+                        if (val.length > 0) {
+                            setTimeout(() => {
+                                sendChatMessage();
+                            }, 250);
+                        }
+                    }
+                };
+            }
+
+            if (isRecordingChat) {
+                shouldSendChatOnStop = true;
+                try {
+                    speechRecognitionChat.stop();
+                } catch (e) {}
+            } else {
+                shouldSendChatOnStop = false;
+                try {
+                    speechRecognitionChat.start();
+                } catch (e) {
+                    try {
+                        speechRecognitionChat.stop();
+                        setTimeout(() => speechRecognitionChat.start(), 150);
+                    } catch (err) {}
+                }
+            }
+        }
+
+        // Rozpoznawanie mowy dla trybów 1, 2, 3 (z obsługą STOP i Sprawdź)
+        let activeVoiceRecInstance = null;
+        let activeVoiceBtn = null;
+
+        function toggleVoiceInput(targetInputId, lang, btnId, autoSubmitCallback) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert('Rozpoznawanie mowy nie jest wspierane w tej przeglądarce.');
+                return;
+            }
+
+            const btn = document.getElementById(btnId);
+            const inputField = document.getElementById(targetInputId);
+            const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+            if (activeVoiceRecInstance) {
+                try {
+                    activeVoiceRecInstance.stop();
+                } catch (e) {}
+                activeVoiceRecInstance = null;
+                if (btn) {
+                    btn.innerHTML = '🎤 Mów';
+                    btn.classList.remove('recording-pulse');
+                    btn.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
+                }
+                if (autoSubmitCallback && inputField && inputField.value.trim().length > 0) {
+                    setTimeout(autoSubmitCallback, 250);
+                }
+                return;
+            }
+
+            const rec = new SpeechRec();
+            rec.lang = lang;
+            rec.interimResults = true;
+            rec.continuous = !isMobile;
+
+            let initialText = inputField ? inputField.value.trim() : '';
+
+            rec.onstart = function () {
+                activeVoiceRecInstance = rec;
+                activeVoiceBtn = btn;
+                btn.innerHTML = '⏹️ STOP i Sprawdź';
+                btn.classList.add('recording-pulse');
+                btn.style.background = 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)';
+            };
+
+            rec.onresult = function (e) {
+                if (inputField) {
+                    inputField.value = assembleSpeechTranscript(e.results, initialText);
+                }
+            };
+
+            rec.onerror = rec.onend = function () {
+                activeVoiceRecInstance = null;
+                btn.innerHTML = '🎤 Mów';
+                btn.classList.remove('recording-pulse');
+                btn.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
+            };
+
+            try {
+                rec.start();
+            } catch (err) {
+                rec.stop();
+            }
+        }
+
+        // Start domyślnego widoku
+        document.addEventListener('DOMContentLoaded', () => {
+            switchMode(1);
+        });
+    </script>
+</body>
+
+</html>
