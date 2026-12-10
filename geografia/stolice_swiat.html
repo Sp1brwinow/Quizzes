@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <!-- Google Analytics Tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZP827DTZJ5"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-ZP827DTZJ5');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stolice Państw na Świecie – Quiz ABCD (150 Największych Państw)</title>
+    <link rel="stylesheet" href="../style.css" />
+
+    <style>
+        :root {
+            --bg-dark: #07152b;
+            --card-bg: rgba(15, 23, 42, 0.94);
+            --card-border: rgba(56, 189, 248, 0.35);
+            --primary: #38bdf8;
+            --primary-hover: #0284c7;
+            --accent-gold: #fbbf24;
+            --accent-green: #10b981;
+            --accent-rose: #f43f5e;
+            --accent-purple: #c084fc;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(180deg, #051024 0%, #092042 45%, #0e325e 100%);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 16px 16px 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .main-container {
+            max-width: 1020px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Górna nawigacja */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: rgba(14, 30, 56, 0.88);
+            border: 1px solid rgba(125, 211, 252, 0.4);
+            color: #7dd3fc;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(8px);
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            color: #ffffff;
+            border-color: #38bdf8;
+            background: #0284c7;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+        }
+
+        /* Baner nagłówkowy */
+        .quiz-banner {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.96) 0%, rgba(26, 40, 71, 0.94) 100%);
+            border: 2px solid #38bdf8;
+            border-radius: 16px;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .banner-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .banner-icon {
+            font-size: 2.4rem;
+            line-height: 1;
+        }
+
+        .banner-text h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .badge-konkurs {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .banner-text p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .stats-badge {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            background: rgba(7, 21, 43, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+        }
+
+        .stats-badge b {
+            color: #ffffff;
+            font-size: 0.96rem;
+        }
+
+        .stats-badge b.correct {
+            color: var(--accent-green);
+        }
+
+        .stats-badge b.wrong {
+            color: var(--accent-rose);
+        }
+
+        .stats-badge b.streak {
+            color: var(--accent-gold);
+        }
+
+        /* Pasek postępu */
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #10b981);
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        /* Panel wyboru trybu i filtrów */
+        .controls-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .mode-tab-btn {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #cbd5e1;
+            padding: 7px 12px;
+            border-radius: 9px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-tab-btn:hover {
+            border-color: #38bdf8;
+            color: #ffffff;
+            background: rgba(2, 132, 199, 0.35);
+        }
+
+        .mode-tab-btn.active {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border-color: #7dd3fc;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+
+        /* Karta pytania */
+        .question-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 26px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+        }
+
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .category-tag {
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #7dd3fc;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .type-badge {
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            color: #fde68a;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .question-prompt-wrap {
+            text-align: center;
+            padding: 10px 0 4px;
+        }
+
+        .question-subtitle {
+            color: var(--text-muted);
+            font-size: 0.96rem;
+            margin-bottom: 8px;
+        }
+
+        .country-display {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .country-flag {
+            font-size: 2.6rem;
+            line-height: 1;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.4));
+        }
+
+        .question-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: 0.2px;
+        }
+
+        /* Opcje A B C D */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .option-btn {
+            background: rgba(30, 41, 59, 0.82);
+            border: 2px solid rgba(148, 163, 184, 0.28);
+            border-radius: 14px;
+            padding: 15px 18px;
+            color: #f1f5f9;
+            font-size: 1.05rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: all 0.18s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(2, 132, 199, 0.28);
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.22);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-letter {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .option-btn.correct {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: #10b981;
+            color: #ffffff;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+        }
+
+        .option-btn.correct .option-letter {
+            background: #10b981;
+            border-color: #10b981;
+            color: #052e16;
+        }
+
+        .option-btn.wrong {
+            background: rgba(244, 63, 94, 0.22);
+            border-color: #f43f5e;
+            color: #fecdd3;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: #f43f5e;
+            border-color: #f43f5e;
+            color: #ffffff;
+        }
+
+        .option-btn.dimmed {
+            opacity: 0.5;
+        }
+
+        /* Feedback */
+        .feedback-box {
+            display: none;
+            border-radius: 12px;
+            padding: 15px 18px;
+            border-left: 5px solid #38bdf8;
+            background: rgba(30, 41, 59, 0.9);
+            animation: fadeIn 0.22s ease;
+        }
+
+        .feedback-box.correct {
+            border-left-color: #10b981;
+            background: rgba(6, 78, 59, 0.42);
+        }
+
+        .feedback-box.wrong {
+            border-left-color: #f43f5e;
+            background: rgba(136, 19, 55, 0.42);
+        }
+
+        .feedback-status {
+            font-weight: 800;
+            font-size: 1.04rem;
+            margin-bottom: 5px;
+        }
+
+        .feedback-box.correct .feedback-status {
+            color: #34d399;
+        }
+
+        .feedback-box.wrong .feedback-status {
+            color: #fda4af;
+        }
+
+        .feedback-explanation {
+            color: #e2e8f0;
+            font-size: 0.94rem;
+            line-height: 1.5;
+        }
+
+        .question-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .btn-next-question {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border: 1px solid #7dd3fc;
+            color: #ffffff;
+            padding: 12px 26px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-next-question:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(56, 189, 248, 0.5);
+        }
+
+        .keyboard-hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-align: center;
+            margin-top: -6px;
+        }
+
+        /* Podsumowanie */
+        .summary-card {
+            display: none;
+            background: var(--card-bg);
+            border: 2px solid #38bdf8;
+            border-radius: 18px;
+            padding: 32px 28px;
+            text-align: center;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .summary-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .summary-score {
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .summary-badge {
+            background: rgba(251, 191, 36, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fde68a;
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.98rem;
+        }
+
+        .summary-btns {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .mistakes-box {
+            width: 100%;
+            max-width: 780px;
+            text-align: left;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .mistakes-box h3 {
+            color: #fda4af;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .mistakes-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 8px;
+            max-height: 280px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .mistake-item {
+            background: rgba(30, 41, 59, 0.85);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.86rem;
+            line-height: 1.4;
+            border-left: 3px solid #f43f5e;
+        }
+
+        /* Kompendium pułapek */
+        .fact-sheet-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 16px;
+            padding: 20px 22px;
+        }
+
+        .fact-sheet-header {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fde68a;
+            margin-bottom: 14px;
+        }
+
+        .fact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .fact-item {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            line-height: 1.55;
+        }
+
+        .fact-item strong {
+            color: #7dd3fc;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 680px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .question-title {
+                font-size: 1.5rem;
+            }
+            .question-card {
+                padding: 18px 16px;
+            }
+            .quiz-banner {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <!-- Górna nawigacja -->
+        <nav class="top-nav">
+            <a href="../pomocnicze.html" class="nav-btn">← Powrót do bazy quizów</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="stolice.html" class="nav-btn">🏛️ Europejskie stolice</a>
+                <a href="stany.html" class="nav-btn">🗺️ Stany USA i Kanada</a>
+                <a href="../index.html" class="nav-btn">🏠 Strona główna</a>
+            </div>
+        </nav>
+
+        <!-- Baner główny -->
+        <header class="quiz-banner">
+            <div class="banner-left">
+                <div class="banner-icon">🌍</div>
+                <div class="banner-text">
+                    <h1>Stolice Państw na Świecie <span class="badge-konkurs">Top 150 największych</span></h1>
+                    <p>Sprawdź znajomość stolic 150 największych państw świata pod względem powierzchni (quiz ABCD)</p>
+                </div>
+            </div>
+            <div class="stats-badge">
+                <span>Pytanie: <b id="stat-current-num">1 / 150</b></span>
+                <span>Poprawne: <b id="stat-correct-num" class="correct">0</b></span>
+                <span>Błędy: <b id="stat-wrong-num" class="wrong">0</b></span>
+                <span>Seria: <b id="stat-streak-num" class="streak">0 🔥</b></span>
+            </div>
+        </header>
+
+        <!-- Pasek postępu -->
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+
+        <!-- Panel filtrów i trybów -->
+        <div class="controls-card">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:0.85rem; color:#94a3b8; font-weight:600;">Zakres:</span>
+                <div class="mode-tabs">
+                    <button type="button" class="mode-tab-btn active" id="btn-mode-all" onclick="changeQuizMode('all')">
+                        🌍 Wszystkie (150)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-random20" onclick="changeQuizMode('random20')">
+                        🎲 20 losowych
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-top50" onclick="changeQuizMode('top50')">
+                        🏆 Top 50
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-Europa" onclick="changeQuizMode('Europa')">
+                        🇪🇺 Europa
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-Azja" onclick="changeQuizMode('Azja')">
+                        🌏 Azja
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-Afryka" onclick="changeQuizMode('Afryka')">
+                        🌍 Afryka
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-Ameryka Płn." onclick="changeQuizMode('Ameryka Płn.')">
+                        🌎 Ameryka Płn.
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-Ameryka Płd." onclick="changeQuizMode('Ameryka Płd.')">
+                        🌎 Ameryka Płd.
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-Australia i Oceania" onclick="changeQuizMode('Australia i Oceania')">
+                        🦘 Oceania
+                    </button>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="mode-tab-btn" id="btn-sound-toggle" onclick="toggleSound()" title="Włącz / wyłącz dźwięk">
+                    🔊 Dźwięk: WŁ
+                </button>
+                <button type="button" class="mode-tab-btn" onclick="restartQuiz()" style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#f87171;">
+                    🔄 Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Główna karta pytania -->
+        <main class="question-card" id="question-card">
+            <div class="question-meta">
+                <span class="category-tag" id="q-category">Kontynent</span>
+                <span class="type-badge" id="q-rank-badge">#1 na świecie</span>
+            </div>
+
+            <div class="question-prompt-wrap">
+                <div class="question-subtitle">Jaka jest stolica tego państwa?</div>
+                <div class="country-display">
+                    <span class="country-flag" id="q-flag">🌍</span>
+                    <div class="question-title" id="q-text">Ładowanie...</div>
+                </div>
+            </div>
+
+            <!-- Opcje wyboru odpowiedzi (A B C D) -->
+            <div class="options-grid" id="options-grid">
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(0)">
+                    <span class="option-letter">A</span>
+                    <span class="option-text" id="opt-text-0">-</span>
+                </button>
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(1)">
+                    <span class="option-letter">B</span>
+                    <span class="option-text" id="opt-text-1">-</span>
+                </button>
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(2)">
+                    <span class="option-letter">C</span>
+                    <span class="option-text" id="opt-text-2">-</span>
+                </button>
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(3)">
+                    <span class="option-letter">D</span>
+                    <span class="option-text" id="opt-text-3">-</span>
+                </button>
+            </div>
+
+            <!-- Pole feedbacku -->
+            <div class="feedback-box" id="feedback-box">
+                <div class="feedback-status" id="feedback-status">Odpowiedź</div>
+                <div class="feedback-explanation" id="feedback-explanation">Wyjaśnienie.</div>
+            </div>
+
+            <!-- Przycisk przejścia do kolejnego pytania -->
+            <div class="question-actions">
+                <button type="button" class="btn-next-question" id="btn-next" onclick="nextQuestion()" style="display:none;">
+                    Następne pytanie ➔
+                </button>
+            </div>
+
+            <div class="keyboard-hint">
+                💡 Skróty klawiszowe: <b>1–4</b> lub <b>A–D</b> wybierają odpowiedź, <b>Spacja / Enter</b> przechodzi dalej.
+            </div>
+        </main>
+
+        <!-- Ekran podsumowania końcowego -->
+        <section class="summary-card" id="summary-card">
+            <h2 class="summary-title">🎉 Quiz ukończony!</h2>
+            <p style="color:#94a3b8; font-size:1.02rem;" id="summary-mode-label">Twój wynik końcowy:</p>
+            <div class="summary-score" id="summary-score-val">0 / 150</div>
+            <div class="summary-badge" id="summary-rank-badge">🏆 Mistrz Geografii!</div>
+
+            <div class="mistakes-box" id="mistakes-box">
+                <h3>📌 Państwa do powtórki (<span id="mistakes-count">0</span>):</h3>
+                <div class="mistakes-list" id="mistakes-list"></div>
+            </div>
+
+            <div class="summary-btns">
+                <button type="button" class="nav-btn" id="btn-retry-mistakes" onclick="retryMistakes()" style="display:none; font-size:0.96rem; padding:11px 22px; border-color:#fbbf24; color:#fde68a;">
+                    🔁 Powtórz tylko błędne
+                </button>
+                <button type="button" class="nav-btn" onclick="restartQuiz()" style="font-size:0.96rem; padding:11px 22px;">
+                    🔄 Rozwiąż ponownie
+                </button>
+                <a href="../pomocnicze.html" class="nav-btn" style="font-size:0.96rem; padding:11px 22px;">
+                    📚 Wróć do bazy quizów
+                </a>
+            </div>
+        </section>
+
+        <!-- Kompendium pułapek konkursowych -->
+        <footer class="fact-sheet-card">
+            <div class="fact-sheet-header">
+                💡 Najczęstsze pułapki konkursowe – stolica ≠ największe miasto:
+            </div>
+            <div class="fact-grid">
+                <div class="fact-item">
+                    <strong>🌎 Ameryki & Oceania:</strong>
+                    • USA → <b>Waszyngton</b> (nie Nowy Jork)<br>
+                    • Kanada → <b>Ottawa</b> (nie Toronto)<br>
+                    • Brazylia → <b>Brasília</b> (nie Rio / São Paulo)<br>
+                    • Australia → <b>Canberra</b> (nie Sydney)<br>
+                    • Nowa Zelandia → <b>Wellington</b> (nie Auckland)
+                </div>
+                <div class="fact-item">
+                    <strong>🌏 Azja:</strong>
+                    • Turcja → <b>Ankara</b> (nie Stambuł)<br>
+                    • Kazachstan → <b>Astana</b> (nie Ałmaty)<br>
+                    • Pakistan → <b>Islamabad</b> (nie Karaczi)<br>
+                    • Mjanma → <b>Naypyidaw</b> (nie Rangun)<br>
+                    • Sri Lanka → <b>Sri Dźajawardanapura Kotte</b>
+                </div>
+                <div class="fact-item">
+                    <strong>🌍 Afryka:</strong>
+                    • Nigeria → <b>Abudża</b> (nie Lagos)<br>
+                    • Maroko → <b>Rabat</b> (nie Casablanca)<br>
+                    • Tanzania → <b>Dodoma</b> (nie Dar es Salaam)<br>
+                    • Wyb. Kości Słoniowej → <b>Jamusukro</b> (nie Abidżan)<br>
+                    • Burundi → <b>Gitega</b> (od 2019 r., nie Bużumbura)
+                </div>
+                <div class="fact-item">
+                    <strong>🏛️ Państwa z kilkoma stolicami:</strong>
+                    • RPA → <b>Pretoria</b> (wykonawcza), Kapsztad (ustawodawcza), Bloemfontein (sądownicza)<br>
+                    • Boliwia → <b>Sucre</b> (konstytucyjna), La Paz (rząd)<br>
+                    • Holandia → <b>Amsterdam</b> (stolica), Haga (rząd)<br>
+                    • Szwajcaria → <b>Berno</b> (nie Zurych ani Genewa)
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // =========================================================================
+        // Baza 150 największych niepodległych państw świata (wg powierzchni w km²)
+        // =========================================================================
+        const COUNTRIES_150 = [
+            { rank: 1, country: "Rosja", capital: "Moskwa", continent: "Europa", area: 17098246, flag: "🇷🇺", note: "Największe państwo świata; leży na dwóch kontynentach (Europa i Azja), a Moskwa znajduje się w części europejskiej." },
+            { rank: 2, country: "Kanada", capital: "Ottawa", continent: "Ameryka Płn.", area: 9984670, flag: "🇨🇦", note: "Częsta pułapka: największym miastem Kanady jest Toronto, ale stolicą jest Ottawa." },
+            { rank: 3, country: "Chiny", capital: "Pekin", continent: "Azja", area: 9596961, flag: "🇨🇳", note: "Największym miastem Chin pod względem liczby mieszkańców jest Szanghaj, ale stolicą jest Pekin." },
+            { rank: 4, country: "Stany Zjednoczone", capital: "Waszyngton", continent: "Ameryka Płn.", area: 9525067, flag: "🇺🇸", note: "Stolicą jest Waszyngton (Dystrykt Kolumbii), a nie Nowy Jork." },
+            { rank: 5, country: "Brazylia", capital: "Brasília", continent: "Ameryka Płd.", area: 8515767, flag: "🇧🇷", note: "Brasília została specjalnie zaprojektowana i otwarta w 1960 r., zastępując Rio de Janeiro." },
+            { rank: 6, country: "Australia", capital: "Canberra", continent: "Australia i Oceania", area: 7692024, flag: "🇦🇺", note: "Canberra powstała jako kompromis między Sydney a Melbourne." },
+            { rank: 7, country: "Indie", capital: "Nowe Delhi", continent: "Azja", area: 3287263, flag: "🇮🇳", note: "Nowe Delhi jest częścią aglomeracji Delhi i siedzibą władz federalnych Indii." },
+            { rank: 8, country: "Argentyna", capital: "Buenos Aires", continent: "Ameryka Płd.", area: 2780400, flag: "🇦🇷" },
+            { rank: 9, country: "Kazachstan", capital: "Astana", continent: "Azja", area: 2724900, flag: "🇰🇿", note: "W latach 2019–2022 miasto nosiło nazwę Nur-Sułtan, a do 1997 r. stolicą były Ałmaty." },
+            { rank: 10, country: "Algieria", capital: "Algier", continent: "Afryka", area: 2381741, flag: "🇩🇿", note: "Największe państwo Afryki pod względem powierzchni." },
+            { rank: 11, country: "Demokratyczna Republika Konga", capital: "Kinszasa", continent: "Afryka", area: 2344858, flag: "🇨🇩", note: "Kinszasa leży naprzeciwko Brazzaville (stolicy Republiki Konga) po drugiej stronie rzeki Kongo." },
+            { rank: 12, country: "Arabia Saudyjska", capital: "Rijad", continent: "Azja", area: 2149690, flag: "🇸🇦" },
+            { rank: 13, country: "Meksyk", capital: "Meksyk", continent: "Ameryka Płn.", area: 1964375, flag: "🇲🇽" },
+            { rank: 14, country: "Indonezja", capital: "Dżakarta", continent: "Azja", area: 1904569, flag: "🇮🇩", note: "Indonezja buduje nową stolicę – Nusantarę na Borneo, jednak formalną stolicą pozostaje Dżakarta." },
+            { rank: 15, country: "Sudan", capital: "Chartum", continent: "Afryka", area: 1861484, flag: "🇸🇩" },
+            { rank: 16, country: "Libia", capital: "Trypolis", continent: "Afryka", area: 1759540, flag: "🇱🇾" },
+            { rank: 17, country: "Iran", capital: "Teheran", continent: "Azja", area: 1648195, flag: "🇮🇷" },
+            { rank: 18, country: "Mongolia", capital: "Ułan Bator", continent: "Azja", area: 1564110, flag: "🇲🇳" },
+            { rank: 19, country: "Peru", capital: "Lima", continent: "Ameryka Płd.", area: 1285216, flag: "🇵🇪" },
+            { rank: 20, country: "Czad", capital: "Ndżamena", continent: "Afryka", area: 1284000, flag: "🇹🇩" },
+            { rank: 21, country: "Niger", capital: "Niamey", continent: "Afryka", area: 1267000, flag: "🇳🇪" },
+            { rank: 22, country: "Angola", capital: "Luanda", continent: "Afryka", area: 1246700, flag: "🇦🇴" },
+            { rank: 23, country: "Mali", capital: "Bamako", continent: "Afryka", area: 1240192, flag: "🇲🇱" },
+            { rank: 24, country: "Republika Południowej Afryki", capital: "Pretoria", continent: "Afryka", area: 1221037, flag: "🇿🇦", note: "RPA ma 3 stolice: Pretorię (wykonawczą), Kapsztad (ustawodawczą) i Bloemfontein (sądowniczą)." },
+            { rank: 25, country: "Kolumbia", capital: "Bogota", continent: "Ameryka Płd.", area: 1141748, flag: "🇨🇴" },
+            { rank: 26, country: "Etiopia", capital: "Addis Abeba", continent: "Afryka", area: 1104300, flag: "🇪🇹" },
+            { rank: 27, country: "Boliwia", capital: "Sucre", continent: "Ameryka Płd.", area: 1098581, flag: "🇧🇴", note: "Sucre jest konstytucyjną stolicą Boliwii, natomiast La Paz to siedziba rządu i parlamentu." },
+            { rank: 28, country: "Mauretania", capital: "Nawakszut", continent: "Afryka", area: 1030700, flag: "🇲🇷" },
+            { rank: 29, country: "Egipt", capital: "Kair", continent: "Afryka", area: 1002450, flag: "🇪🇬" },
+            { rank: 30, country: "Tanzania", capital: "Dodoma", continent: "Afryka", area: 945087, flag: "🇹🇿", note: "Dodoma jest oficjalną stolicą, a Dar es Salaam największym miastem i centrum gospodarczym." },
+            { rank: 31, country: "Nigeria", capital: "Abudża", continent: "Afryka", area: 923768, flag: "🇳🇬", note: "Abudża zastąpiła Lagos w roli stolicy Nigerii w 1991 r." },
+            { rank: 32, country: "Wenezuela", capital: "Caracas", continent: "Ameryka Płd.", area: 916445, flag: "🇻🇪" },
+            { rank: 33, country: "Pakistan", capital: "Islamabad", continent: "Azja", area: 881913, flag: "🇵🇰", note: "Islamabad został zbudowany w latach 60. XX w. jako nowa stolica (wcześniej było nią Karaczi)." },
+            { rank: 34, country: "Namibia", capital: "Windhuk", continent: "Afryka", area: 825615, flag: "🇳🇦" },
+            { rank: 35, country: "Mozambik", capital: "Maputo", continent: "Afryka", area: 801590, flag: "🇲🇿" },
+            { rank: 36, country: "Turcja", capital: "Ankara", continent: "Azja", area: 783562, flag: "🇹🇷", note: "Największym miastem Turcji jest Stambuł, lecz stolicą od 1923 r. jest Ankara." },
+            { rank: 37, country: "Chile", capital: "Santiago", continent: "Ameryka Płd.", area: 756102, flag: "🇨🇱" },
+            { rank: 38, country: "Zambia", capital: "Lusaka", continent: "Afryka", area: 752612, flag: "🇿🇲" },
+            { rank: 39, country: "Mjanma", capital: "Naypyidaw", continent: "Azja", area: 676578, flag: "🇲🇲", note: "Dawniej Birma; w 2005 r. przeniesiono stolicę z Rangunu do nowo wybudowanego Naypyidaw." },
+            { rank: 40, country: "Afganistan", capital: "Kabul", continent: "Azja", area: 652230, flag: "🇦🇫" },
+            { rank: 41, country: "Sudan Południowy", capital: "Dżuba", continent: "Afryka", area: 644329, flag: "🇸🇸" },
+            { rank: 42, country: "Somalia", capital: "Mogadiszu", continent: "Afryka", area: 637657, flag: "🇸🇴" },
+            { rank: 43, country: "Republika Środkowoafrykańska", capital: "Bangi", continent: "Afryka", area: 622984, flag: "🇨🇫" },
+            { rank: 44, country: "Ukraina", capital: "Kijów", continent: "Europa", area: 603550, flag: "🇺🇦", note: "Największe państwo leżące w całości w Europie." },
+            { rank: 45, country: "Madagaskar", capital: "Antananarywa", continent: "Afryka", area: 587041, flag: "🇲🇬" },
+            { rank: 46, country: "Botswana", capital: "Gaborone", continent: "Afryka", area: 581730, flag: "🇧🇼" },
+            { rank: 47, country: "Kenia", capital: "Nairobi", continent: "Afryka", area: 580367, flag: "🇰🇪" },
+            { rank: 48, country: "Francja", capital: "Paryż", continent: "Europa", area: 551695, flag: "🇫🇷", note: "Powierzchnia Francji metropolitalnej (z departamentami zamorskimi ok. 643,8 tys. km²)." },
+            { rank: 49, country: "Jemen", capital: "Sana", continent: "Azja", area: 527968, flag: "🇾🇪" },
+            { rank: 50, country: "Tajlandia", capital: "Bangkok", continent: "Azja", area: 513120, flag: "🇹🇭" },
+            { rank: 51, country: "Hiszpania", capital: "Madryt", continent: "Europa", area: 505992, flag: "🇪🇸" },
+            { rank: 52, country: "Turkmenistan", capital: "Aszchabad", continent: "Azja", area: 488100, flag: "🇹🇲" },
+            { rank: 53, country: "Kamerun", capital: "Jaunde", continent: "Afryka", area: 475442, flag: "🇨🇲", note: "Największym miastem Kamerunu jest Duala, ale stolicą jest Jaunde." },
+            { rank: 54, country: "Papua-Nowa Gwinea", capital: "Port Moresby", continent: "Australia i Oceania", area: 462840, flag: "🇵🇬" },
+            { rank: 55, country: "Szwecja", capital: "Sztokholm", continent: "Europa", area: 450295, flag: "🇸🇪" },
+            { rank: 56, country: "Uzbekistan", capital: "Taszkent", continent: "Azja", area: 448978, flag: "🇺🇿" },
+            { rank: 57, country: "Maroko", capital: "Rabat", continent: "Afryka", area: 446550, flag: "🇲🇦", note: "Największym miastem Maroka jest Casablanca, jednak stolicą jest Rabat." },
+            { rank: 58, country: "Irak", capital: "Bagdad", continent: "Azja", area: 438317, flag: "🇮🇶" },
+            { rank: 59, country: "Paragwaj", capital: "Asunción", continent: "Ameryka Płd.", area: 406752, flag: "🇵🇾" },
+            { rank: 60, country: "Zimbabwe", capital: "Harare", continent: "Afryka", area: 390757, flag: "🇿🇼" },
+            { rank: 61, country: "Norwegia", capital: "Oslo", continent: "Europa", area: 385207, flag: "🇳🇴" },
+            { rank: 62, country: "Japonia", capital: "Tokio", continent: "Azja", area: 377975, flag: "🇯🇵" },
+            { rank: 63, country: "Niemcy", capital: "Berlin", continent: "Europa", area: 357588, flag: "🇩🇪" },
+            { rank: 64, country: "Kongo", capital: "Brazzaville", continent: "Afryka", area: 342000, flag: "🇨🇬", note: "Republika Konga (Kongo-Brazzaville) – nie mylić z większą Demokratyczną Republiką Konga (Kinszasa)." },
+            { rank: 65, country: "Finlandia", capital: "Helsinki", continent: "Europa", area: 338455, flag: "🇫🇮" },
+            { rank: 66, country: "Wietnam", capital: "Hanoi", continent: "Azja", area: 331212, flag: "🇻🇳", note: "Największym miastem Wietnamu jest Ho Chi Minh (dawny Sajgon), ale stolicą jest Hanoi." },
+            { rank: 67, country: "Malezja", capital: "Kuala Lumpur", continent: "Azja", area: 330803, flag: "🇲🇾", note: "Kuala Lumpur jest stolicą konstytucyjną, a Putrajaya centrum administracyjnym rządu." },
+            { rank: 68, country: "Wybrzeże Kości Słoniowej", capital: "Jamusukro", continent: "Afryka", area: 322463, flag: "🇨🇮", note: "Oficjalną stolicą jest Jamusukro, podczas gdy Abidżan jest stolicą gospodarczą." },
+            { rank: 69, country: "Polska", capital: "Warszawa", continent: "Europa", area: 312696, flag: "🇵🇱" },
+            { rank: 70, country: "Oman", capital: "Maskat", continent: "Azja", area: 309500, flag: "🇴🇲" },
+            { rank: 71, country: "Włochy", capital: "Rzym", continent: "Europa", area: 302073, flag: "🇮🇹" },
+            { rank: 72, country: "Filipiny", capital: "Manila", continent: "Azja", area: 300000, flag: "🇵🇭" },
+            { rank: 73, country: "Ekwador", capital: "Quito", continent: "Ameryka Płd.", area: 283561, flag: "🇪🇨", note: "Quito leży na wysokości ok. 2850 m n.p.m., zaledwie kilkadziesiąt kilometrów od równika." },
+            { rank: 74, country: "Burkina Faso", capital: "Wagadugu", continent: "Afryka", area: 274222, flag: "🇧🇫" },
+            { rank: 75, country: "Nowa Zelandia", capital: "Wellington", continent: "Australia i Oceania", area: 270467, flag: "🇳🇿", note: "Najbardziej na południe wysunięta stolica niepodległego państwa na świecie (największe miasto to Auckland)." },
+            { rank: 76, country: "Gabon", capital: "Libreville", continent: "Afryka", area: 267668, flag: "🇬🇦" },
+            { rank: 77, country: "Gwinea", capital: "Konakry", continent: "Afryka", area: 245857, flag: "🇬🇳" },
+            { rank: 78, country: "Wielka Brytania", capital: "Londyn", continent: "Europa", area: 243610, flag: "🇬🇧" },
+            { rank: 79, country: "Uganda", capital: "Kampala", continent: "Afryka", area: 241550, flag: "🇺🇬" },
+            { rank: 80, country: "Ghana", capital: "Akra", continent: "Afryka", area: 238533, flag: "🇬🇭" },
+            { rank: 81, country: "Rumunia", capital: "Bukareszt", continent: "Europa", area: 238397, flag: "🇷🇴" },
+            { rank: 82, country: "Laos", capital: "Wientian", continent: "Azja", area: 236800, flag: "🇱🇦" },
+            { rank: 83, country: "Gujana", capital: "Georgetown", continent: "Ameryka Płd.", area: 214969, flag: "🇬🇾" },
+            { rank: 84, country: "Białoruś", capital: "Mińsk", continent: "Europa", area: 207600, flag: "🇧🇾" },
+            { rank: 85, country: "Kirgistan", capital: "Biszkek", continent: "Azja", area: 199951, flag: "🇰🇬" },
+            { rank: 86, country: "Senegal", capital: "Dakar", continent: "Afryka", area: 196722, flag: "🇸🇳" },
+            { rank: 87, country: "Syria", capital: "Damaszek", continent: "Azja", area: 185180, flag: "🇸🇾" },
+            { rank: 88, country: "Kambodża", capital: "Phnom Penh", continent: "Azja", area: 181035, flag: "🇰🇭" },
+            { rank: 89, country: "Urugwaj", capital: "Montevideo", continent: "Ameryka Płd.", area: 176215, flag: "🇺🇾" },
+            { rank: 90, country: "Surinam", capital: "Paramaribo", continent: "Ameryka Płd.", area: 163820, flag: "🇸🇷" },
+            { rank: 91, country: "Tunezja", capital: "Tunis", continent: "Afryka", area: 163610, flag: "🇹🇳" },
+            { rank: 92, country: "Bangladesz", capital: "Dhaka", continent: "Azja", area: 148460, flag: "🇧🇩" },
+            { rank: 93, country: "Nepal", capital: "Katmandu", continent: "Azja", area: 147516, flag: "🇳🇵" },
+            { rank: 94, country: "Tadżykistan", capital: "Duszanbe", continent: "Azja", area: 143100, flag: "🇹🇯" },
+            { rank: 95, country: "Grecja", capital: "Ateny", continent: "Europa", area: 131957, flag: "🇬🇷" },
+            { rank: 96, country: "Nikaragua", capital: "Managua", continent: "Ameryka Płn.", area: 130373, flag: "🇳🇮" },
+            { rank: 97, country: "Korea Północna", capital: "Pjongjang", continent: "Azja", area: 120540, flag: "🇰🇵" },
+            { rank: 98, country: "Malawi", capital: "Lilongwe", continent: "Afryka", area: 118484, flag: "🇲🇼" },
+            { rank: 99, country: "Erytrea", capital: "Asmara", continent: "Afryka", area: 117600, flag: "🇪🇷" },
+            { rank: 100, country: "Benin", capital: "Porto-Novo", continent: "Afryka", area: 114763, flag: "🇧🇯", note: "Porto-Novo jest oficjalną stolicą Beninu, a Kotonu siedzibą rządu i największym miastem." },
+            { rank: 101, country: "Honduras", capital: "Tegucigalpa", continent: "Ameryka Płn.", area: 112492, flag: "🇭🇳" },
+            { rank: 102, country: "Liberia", capital: "Monrovia", continent: "Afryka", area: 111369, flag: "🇱🇷" },
+            { rank: 103, country: "Bułgaria", capital: "Sofia", continent: "Europa", area: 110994, flag: "🇧🇬" },
+            { rank: 104, country: "Kuba", capital: "Hawana", continent: "Ameryka Płn.", area: 109884, flag: "🇨🇺" },
+            { rank: 105, country: "Gwatemala", capital: "Gwatemala", continent: "Ameryka Płn.", area: 108889, flag: "🇬🇹" },
+            { rank: 106, country: "Islandia", capital: "Reykjavík", continent: "Europa", area: 103000, flag: "🇮🇸", note: "Najbardziej na północ wysunięta stolica niepodległego państwa na świecie." },
+            { rank: 107, country: "Korea Południowa", capital: "Seul", continent: "Azja", area: 100210, flag: "🇰🇷" },
+            { rank: 108, country: "Węgry", capital: "Budapeszt", continent: "Europa", area: 93028, flag: "🇭🇺" },
+            { rank: 109, country: "Portugalia", capital: "Lizbona", continent: "Europa", area: 92226, flag: "🇵🇹" },
+            { rank: 110, country: "Jordania", capital: "Amman", continent: "Azja", area: 89342, flag: "🇯🇴" },
+            { rank: 111, country: "Serbia", capital: "Belgrad", continent: "Europa", area: 88361, flag: "🇷🇸" },
+            { rank: 112, country: "Azerbejdżan", capital: "Baku", continent: "Azja", area: 86600, flag: "🇦🇿" },
+            { rank: 113, country: "Austria", capital: "Wiedeń", continent: "Europa", area: 83879, flag: "🇦🇹" },
+            { rank: 114, country: "Zjednoczone Emiraty Arabskie", capital: "Abu Zabi", continent: "Azja", area: 83600, flag: "🇦🇪", note: "Największym i najsłynniejszym miastem ZEA jest Dubaj, ale stolicą jest Abu Zabi." },
+            { rank: 115, country: "Czechy", capital: "Praga", continent: "Europa", area: 78871, flag: "🇨🇿" },
+            { rank: 116, country: "Panama", capital: "Panama", continent: "Ameryka Płn.", area: 75417, flag: "🇵🇦" },
+            { rank: 117, country: "Sierra Leone", capital: "Freetown", continent: "Afryka", area: 71740, flag: "🇸🇱" },
+            { rank: 118, country: "Irlandia", capital: "Dublin", continent: "Europa", area: 70273, flag: "🇮🇪" },
+            { rank: 119, country: "Gruzja", capital: "Tbilisi", continent: "Azja", area: 69700, flag: "🇬🇪" },
+            { rank: 120, country: "Sri Lanka", capital: "Sri Dźajawardanapura Kotte", continent: "Azja", area: 65610, flag: "🇱🇰", note: "Oficjalną stolicą ustawodawczą jest Sri Dźajawardanapura Kotte, a Kolombo jest stolicą gospodarczą." },
+            { rank: 121, country: "Litwa", capital: "Wilno", continent: "Europa", area: 65300, flag: "🇱🇹" },
+            { rank: 122, country: "Łotwa", capital: "Ryga", continent: "Europa", area: 64589, flag: "🇱🇻" },
+            { rank: 123, country: "Togo", capital: "Lomé", continent: "Afryka", area: 56785, flag: "🇹🇬" },
+            { rank: 124, country: "Chorwacja", capital: "Zagrzeb", continent: "Europa", area: 56594, flag: "🇭🇷" },
+            { rank: 125, country: "Bośnia i Hercegowina", capital: "Sarajewo", continent: "Europa", area: 51209, flag: "🇧🇦" },
+            { rank: 126, country: "Kostaryka", capital: "San José", continent: "Ameryka Płn.", area: 51100, flag: "🇨🇷" },
+            { rank: 127, country: "Słowacja", capital: "Bratysława", continent: "Europa", area: 49035, flag: "🇸🇰" },
+            { rank: 128, country: "Dominikana", capital: "Santo Domingo", continent: "Ameryka Płn.", area: 48671, flag: "🇩🇴" },
+            { rank: 129, country: "Estonia", capital: "Tallinn", continent: "Europa", area: 45339, flag: "🇪🇪" },
+            { rank: 130, country: "Dania", capital: "Kopenhaga", continent: "Europa", area: 42951, flag: "🇩🇰", note: "Powierzchnia samej Danii bez terytoriów autonomicznych (Grenlandii i Wysp Owczych)." },
+            { rank: 131, country: "Holandia", capital: "Amsterdam", continent: "Europa", area: 41543, flag: "🇳🇱", note: "Konstytucyjną stolicą jest Amsterdam, natomiast siedzibą rządu i parlamentu jest Haga." },
+            { rank: 132, country: "Szwajcaria", capital: "Berno", continent: "Europa", area: 41285, flag: "🇨🇭", note: "Szwajcaria nie ma formalnej stolicy w konstytucji, ale Berno pełni rolę miasta federalnego (de facto stolicy)." },
+            { rank: 133, country: "Bhutan", capital: "Thimphu", continent: "Azja", area: 38394, flag: "🇧🇹" },
+            { rank: 134, country: "Gwinea Bissau", capital: "Bissau", continent: "Afryka", area: 36125, flag: "🇬🇼" },
+            { rank: 135, country: "Mołdawia", capital: "Kiszyniów", continent: "Europa", area: 33846, flag: "🇲🇩" },
+            { rank: 136, country: "Belgia", capital: "Bruksela", continent: "Europa", area: 30528, flag: "🇧🇪" },
+            { rank: 137, country: "Lesotho", capital: "Maseru", continent: "Afryka", area: 30355, flag: "🇱🇸" },
+            { rank: 138, country: "Armenia", capital: "Erywań", continent: "Azja", area: 29743, flag: "🇦🇲" },
+            { rank: 139, country: "Wyspy Salomona", capital: "Honiara", continent: "Australia i Oceania", area: 28896, flag: "🇸🇧" },
+            { rank: 140, country: "Albania", capital: "Tirana", continent: "Europa", area: 28748, flag: "🇦🇱" },
+            { rank: 141, country: "Gwinea Równikowa", capital: "Malabo", continent: "Afryka", area: 28051, flag: "🇬🇶" },
+            { rank: 142, country: "Burundi", capital: "Gitega", continent: "Afryka", area: 27834, flag: "🇧🇮", note: "W 2019 r. stolicę polityczną Burundi przeniesiono z Bużumbury do Gitegi." },
+            { rank: 143, country: "Haiti", capital: "Port-au-Prince", continent: "Ameryka Płn.", area: 27750, flag: "🇭🇹" },
+            { rank: 144, country: "Rwanda", capital: "Kigali", continent: "Afryka", area: 26338, flag: "🇷🇼" },
+            { rank: 145, country: "Macedonia Północna", capital: "Skopje", continent: "Europa", area: 25713, flag: "🇲🇰" },
+            { rank: 146, country: "Dżibuti", capital: "Dżibuti", continent: "Afryka", area: 23200, flag: "🇩🇯" },
+            { rank: 147, country: "Belize", capital: "Belmopan", continent: "Ameryka Płn.", area: 22966, flag: "🇧🇿", note: "Belmopan zastąpiło Belize City w 1970 r. po zniszczeniu wybrzeża przez huragan." },
+            { rank: 148, country: "Salwador", capital: "San Salvador", continent: "Ameryka Płn.", area: 21041, flag: "🇸🇻" },
+            { rank: 149, country: "Izrael", capital: "Jerozolima", continent: "Azja", area: 20770, flag: "🇮🇱", note: "Izrael uznaje Jerozolimę za swoją stolicę; ze względu na spór międzynarodowy większość ambasad mieści się w Tel Awiwie." },
+            { rank: 150, country: "Słowenia", capital: "Lublana", continent: "Europa", area: 20273, flag: "🇸🇮" }
+        ];
+
+        // =========================================================================
+        // Stan aplikacji i dźwięk (Web Audio API)
+        // =========================================================================
+        let currentMode = 'all';
+        let activeQuestions = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let currentStreak = 0;
+        let answered = false;
+        let currentOptions = [];
+        let currentCorrectOptIdx = 0;
+        let mistakes = [];
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playTone(isCorrect) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (isCorrect) {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, audioCtx.currentTime + 0.14);
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.22);
+                } else {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.24);
+                }
+            } catch (e) {
+                // Ignoruj brak wsparcia audio
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound-toggle');
+            btn.textContent = soundEnabled ? '🔊 Dźwięk: WŁ' : '🔇 Dźwięk: WYŁ';
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function formatArea(area) {
+            return area.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' km²';
+        }
+
+        function getModeLabel(mode) {
+            const map = {
+                'all': 'Wszystkie 150 największych państw świata',
+                'random20': 'Seria 20 losowych państw',
+                'top50': 'Top 50 największych państw świata',
+                'mistakes': 'Powtórka błędnych pytań'
+            };
+            return map[mode] || ('Kontynent: ' + mode);
+        }
+
+        function buildQuestionPool(mode) {
+            let pool = [];
+            if (mode === 'all') {
+                pool = shuffleArray(COUNTRIES_150);
+            } else if (mode === 'random20') {
+                pool = shuffleArray(COUNTRIES_150).slice(0, 20);
+            } else if (mode === 'top50') {
+                pool = shuffleArray(COUNTRIES_150.slice(0, 50));
+            } else {
+                pool = shuffleArray(COUNTRIES_150.filter(c => c.continent === mode));
+            }
+            return pool;
+        }
+
+        function generateOptionsFor(item) {
+            // Dobierz 3 błędne stolice: preferuj ten sam kontynent (do 2-3 opcji), aby quiz był ciekawszy
+            const sameContinent = shuffleArray(
+                COUNTRIES_150.filter(c => c.continent === item.continent && c.capital !== item.capital)
+            );
+            const otherContinents = shuffleArray(
+                COUNTRIES_150.filter(c => c.continent !== item.continent && c.capital !== item.capital)
+            );
+
+            const distractors = [];
+            const usedCapitals = new Set([item.capital]);
+
+            // Weź maksymalnie 2 z tego samego kontynentu (lub 3 jeśli to Oceania, która ma 4 kraje)
+            const sameTarget = sameContinent.length >= 3 ? 2 : sameContinent.length;
+            for (const c of sameContinent) {
+                if (distractors.length >= sameTarget) break;
+                if (!usedCapitals.has(c.capital)) {
+                    usedCapitals.add(c.capital);
+                    distractors.push(c.capital);
+                }
+            }
+
+            // Dopełnij z innych kontynentów do 3 dystraktorów
+            for (const c of otherContinents) {
+                if (distractors.length >= 3) break;
+                if (!usedCapitals.has(c.capital)) {
+                    usedCapitals.add(c.capital);
+                    distractors.push(c.capital);
+                }
+            }
+
+            const options = shuffleArray([item.capital, ...distractors]);
+            return {
+                options,
+                correctIndex: options.indexOf(item.capital)
+            };
+        }
+
+        function changeQuizMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-tabs .mode-tab-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('btn-mode-' + mode);
+            if (activeBtn) activeBtn.classList.add('active');
+            startQuizWithPool(buildQuestionPool(mode));
+        }
+
+        function restartQuiz() {
+            if (currentMode === 'mistakes') {
+                changeQuizMode('all');
+            } else {
+                startQuizWithPool(buildQuestionPool(currentMode));
+            }
+        }
+
+        function retryMistakes() {
+            if (mistakes.length === 0) return;
+            const retryPool = shuffleArray(mistakes.map(m => m.item));
+            currentMode = 'mistakes';
+            document.querySelectorAll('.mode-tabs .mode-tab-btn').forEach(btn => btn.classList.remove('active'));
+            startQuizWithPool(retryPool);
+        }
+
+        function startQuizWithPool(pool) {
+            activeQuestions = pool;
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            currentStreak = 0;
+            mistakes = [];
+
+            document.getElementById('question-card').style.display = 'flex';
+            document.getElementById('summary-card').style.display = 'none';
+
+            updateStatsUI();
+            renderQuestion();
+        }
+
+        function updateStatsUI() {
+            const total = activeQuestions.length;
+            const displayIdx = Math.min(currentIndex + 1, total);
+            document.getElementById('stat-current-num').textContent = `${displayIdx} / ${total}`;
+            document.getElementById('stat-correct-num').textContent = correctCount;
+            document.getElementById('stat-wrong-num').textContent = wrongCount;
+            document.getElementById('stat-streak-num').textContent = `${currentStreak} 🔥`;
+
+            const pct = total > 0 ? Math.round((currentIndex / total) * 100) : 0;
+            document.getElementById('progress-bar').style.width = pct + '%';
+        }
+
+        function renderQuestion() {
+            if (currentIndex >= activeQuestions.length) {
+                showSummary();
+                return;
+            }
+
+            answered = false;
+            const item = activeQuestions[currentIndex];
+            const generated = generateOptionsFor(item);
+            currentOptions = generated.options;
+            currentCorrectOptIdx = generated.correctIndex;
+
+            document.getElementById('q-category').textContent = `🌍 ${item.continent}`;
+            document.getElementById('q-rank-badge').textContent = `#${item.rank} na świecie • ${formatArea(item.area)}`;
+            document.getElementById('q-flag').textContent = item.flag;
+            document.getElementById('q-text').textContent = item.country;
+
+            const buttons = document.querySelectorAll('#options-grid .option-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = false;
+                btn.classList.remove('correct', 'wrong', 'dimmed');
+                document.getElementById('opt-text-' + idx).textContent = currentOptions[idx];
+            });
+
+            const fb = document.getElementById('feedback-box');
+            fb.style.display = 'none';
+            fb.classList.remove('correct', 'wrong');
+
+            document.getElementById('btn-next').style.display = 'none';
+            updateStatsUI();
+        }
+
+        function submitChoiceAnswer(selectedIdx) {
+            if (answered) return;
+            answered = true;
+
+            const item = activeQuestions[currentIndex];
+            const isCorrect = selectedIdx === currentCorrectOptIdx;
+            const buttons = document.querySelectorAll('#options-grid .option-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === currentCorrectOptIdx) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.add('wrong');
+                } else {
+                    btn.classList.add('dimmed');
+                }
+            });
+
+            if (isCorrect) {
+                correctCount++;
+                currentStreak++;
+            } else {
+                wrongCount++;
+                currentStreak = 0;
+                mistakes.push({
+                    item,
+                    chosen: currentOptions[selectedIdx]
+                });
+            }
+
+            playTone(isCorrect);
+
+            const fb = document.getElementById('feedback-box');
+            const fbStatus = document.getElementById('feedback-status');
+            const fbExp = document.getElementById('feedback-explanation');
+
+            fb.classList.remove('correct', 'wrong');
+            fb.classList.add(isCorrect ? 'correct' : 'wrong');
+            fb.style.display = 'block';
+
+            if (isCorrect) {
+                fbStatus.textContent = '✅ Brawo! Poprawna odpowiedź.';
+            } else {
+                fbStatus.textContent = `❌ Błąd! Poprawna stolica to: ${item.capital}.`;
+            }
+
+            let expHtml = `Stolicą państwa <b>${item.country}</b> (${item.continent}) jest <b>${item.capital}</b>. Kraj zajmuje <b>${item.rank}. miejsce</b> na świecie pod względem powierzchni (${formatArea(item.area)}).`;
+            if (item.note) {
+                expHtml += `<br><span style="color:#fde68a;">💡 ${item.note}</span>`;
+            }
+            fbExp.innerHTML = expHtml;
+
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.textContent = (currentIndex === activeQuestions.length - 1) ? 'Zobacz podsumowanie 🏁' : 'Następne pytanie ➔';
+            nextBtn.style.display = 'inline-flex';
+
+            updateStatsUI();
+            const pctAfter = Math.round(((currentIndex + 1) / activeQuestions.length) * 100);
+            document.getElementById('progress-bar').style.width = pctAfter + '%';
+        }
+
+        function nextQuestion() {
+            if (!answered) return;
+            currentIndex++;
+            renderQuestion();
+        }
+
+        function showSummary() {
+            document.getElementById('question-card').style.display = 'none';
+            const summaryCard = document.getElementById('summary-card');
+            summaryCard.style.display = 'flex';
+            document.getElementById('progress-bar').style.width = '100%';
+
+            const total = activeQuestions.length;
+            const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+            document.getElementById('summary-mode-label').textContent = `Zakres: ${getModeLabel(currentMode)} (${pct}% poprawnych)`;
+            document.getElementById('summary-score-val').textContent = `${correctCount} / ${total}`;
+
+            let rankText = '🌱 Dobry początek – poćwicz jeszcze z powtórką błędów!';
+            if (pct === 100) rankText = '👑 Perfekcyjny wynik! Absolutny Mistrz Stolic Świata!';
+            else if (pct >= 90) rankText = '🏆 Laureat Konkursu Geograficznego – rewelacyjna wiedza!';
+            else if (pct >= 75) rankText = '🧭 Bardzo dobry wynik – świetna orientacja na mapie świata!';
+            else if (pct >= 55) rankText = '🗺️ Nieźle! Jeszcze kilka powtórek i zdobędziesz podium.';
+            document.getElementById('summary-rank-badge').textContent = rankText;
+
+            const mistakesBox = document.getElementById('mistakes-box');
+            const mistakesList = document.getElementById('mistakes-list');
+            const retryBtn = document.getElementById('btn-retry-mistakes');
+
+            if (mistakes.length > 0) {
+                mistakesBox.style.display = 'block';
+                retryBtn.style.display = 'inline-flex';
+                retryBtn.textContent = `🔁 Powtórz tylko błędne (${mistakes.length})`;
+                document.getElementById('mistakes-count').textContent = mistakes.length;
+                mistakesList.innerHTML = mistakes.map(m => `
+                    <div class="mistake-item">
+                        <b>${m.item.flag} ${m.item.country}</b><br>
+                        <span style="color:#fda4af;">Twoja odp.: ${m.chosen}</span> →
+                        <span style="color:#34d399; font-weight:700;">${m.item.capital}</span>
+                    </div>
+                `).join('');
+            } else {
+                mistakesBox.style.display = 'none';
+                retryBtn.style.display = 'none';
+            }
+        }
+
+        // Skróty klawiszowe: 1-4 / A-D dla wyboru, Enter / Spacja dla przejścia dalej
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('question-card').style.display === 'none') return;
+
+            const key = e.key.toLowerCase();
+            if (!answered) {
+                if (key === '1' || key === 'a') submitChoiceAnswer(0);
+                else if (key === '2' || key === 'b') submitChoiceAnswer(1);
+                else if (key === '3' || key === 'c') submitChoiceAnswer(2);
+                else if (key === '4' || key === 'd') submitChoiceAnswer(3);
+            } else if (key === 'enter' || key === ' ') {
+                e.preventDefault();
+                nextQuestion();
+            }
+        });
+
+        // Start
+        changeQuizMode('all');
+    </script>
+</body>
+
+</html>
