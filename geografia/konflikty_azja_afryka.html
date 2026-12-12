@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <!-- Google Analytics Tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZP827DTZJ5"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-ZP827DTZJ5');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konflikty Zbrojne w Azji i Afryce – Quiz ABCD (60 Pytań)</title>
+    <link rel="stylesheet" href="../style.css" />
+
+    <style>
+        :root {
+            --bg-dark: #07152b;
+            --card-bg: rgba(15, 23, 42, 0.94);
+            --card-border: rgba(56, 189, 248, 0.35);
+            --primary: #38bdf8;
+            --primary-hover: #0284c7;
+            --accent-gold: #fbbf24;
+            --accent-green: #10b981;
+            --accent-rose: #f43f5e;
+            --accent-purple: #c084fc;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(180deg, #051024 0%, #092042 45%, #0e325e 100%);
+            color: var(--text-main);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 16px 16px 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .main-container {
+            max-width: 1020px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Górna nawigacja */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: rgba(14, 30, 56, 0.88);
+            border: 1px solid rgba(125, 211, 252, 0.4);
+            color: #7dd3fc;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(8px);
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            color: #ffffff;
+            border-color: #38bdf8;
+            background: #0284c7;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);
+        }
+
+        /* Baner nagłówkowy */
+        .quiz-banner {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.96) 0%, rgba(26, 40, 71, 0.94) 100%);
+            border: 2px solid #38bdf8;
+            border-radius: 16px;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+        }
+
+        .banner-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .banner-icon {
+            font-size: 2.4rem;
+            line-height: 1;
+        }
+
+        .banner-text h1 {
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .badge-konkurs {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .banner-text p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .stats-badge {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            background: rgba(7, 21, 43, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 0.88rem;
+            color: #cbd5e1;
+        }
+
+        .stats-badge b {
+            color: #ffffff;
+            font-size: 0.96rem;
+        }
+
+        .stats-badge b.correct {
+            color: var(--accent-green);
+        }
+
+        .stats-badge b.wrong {
+            color: var(--accent-rose);
+        }
+
+        .stats-badge b.streak {
+            color: var(--accent-gold);
+        }
+
+        /* Pasek postępu */
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8, #818cf8, #10b981);
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        /* Panel wyboru trybu i filtrów */
+        .controls-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .mode-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .mode-tab-btn {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #cbd5e1;
+            padding: 7px 12px;
+            border-radius: 9px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .mode-tab-btn:hover {
+            border-color: #38bdf8;
+            color: #ffffff;
+            background: rgba(2, 132, 199, 0.35);
+        }
+
+        .mode-tab-btn.active {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border-color: #7dd3fc;
+            color: #ffffff;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+        }
+
+        /* Karta pytania */
+        .question-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 26px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.45);
+        }
+
+        .question-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid rgba(56, 189, 248, 0.18);
+            padding-bottom: 12px;
+        }
+
+        .category-tag {
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #7dd3fc;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+
+        .type-badge {
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            color: #fde68a;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .question-title {
+            font-size: 1.26rem;
+            font-weight: 700;
+            color: #ffffff;
+            line-height: 1.5;
+        }
+
+        /* Opcje A B C D */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .option-btn {
+            background: rgba(30, 41, 59, 0.82);
+            border: 2px solid rgba(148, 163, 184, 0.28);
+            border-radius: 14px;
+            padding: 15px 18px;
+            color: #f1f5f9;
+            font-size: 0.98rem;
+            font-weight: 600;
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            line-height: 1.42;
+            transition: all 0.18s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: rgba(2, 132, 199, 0.28);
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.22);
+        }
+
+        .option-btn:disabled {
+            cursor: default;
+        }
+
+        .option-letter {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #7dd3fc;
+            font-weight: 800;
+            font-size: 0.95rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .option-btn.correct {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: #10b981;
+            color: #ffffff;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+        }
+
+        .option-btn.correct .option-letter {
+            background: #10b981;
+            border-color: #10b981;
+            color: #052e16;
+        }
+
+        .option-btn.wrong {
+            background: rgba(244, 63, 94, 0.22);
+            border-color: #f43f5e;
+            color: #fecdd3;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: #f43f5e;
+            border-color: #f43f5e;
+            color: #ffffff;
+        }
+
+        .option-btn.dimmed {
+            opacity: 0.52;
+        }
+
+        /* Feedback */
+        .feedback-box {
+            display: none;
+            border-radius: 12px;
+            padding: 15px 18px;
+            border-left: 5px solid #38bdf8;
+            background: rgba(30, 41, 59, 0.9);
+            animation: fadeIn 0.22s ease;
+        }
+
+        .feedback-box.correct {
+            border-left-color: #10b981;
+            background: rgba(6, 78, 59, 0.42);
+        }
+
+        .feedback-box.wrong {
+            border-left-color: #f43f5e;
+            background: rgba(136, 19, 55, 0.42);
+        }
+
+        .feedback-status {
+            font-weight: 800;
+            font-size: 1.04rem;
+            margin-bottom: 6px;
+        }
+
+        .feedback-box.correct .feedback-status {
+            color: #34d399;
+        }
+
+        .feedback-box.wrong .feedback-status {
+            color: #fda4af;
+        }
+
+        .feedback-explanation {
+            color: #e2e8f0;
+            font-size: 0.94rem;
+            line-height: 1.5;
+        }
+
+        .question-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .btn-next-question {
+            background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            border: 1px solid #7dd3fc;
+            color: #ffffff;
+            padding: 12px 26px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-next-question:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 22px rgba(56, 189, 248, 0.5);
+        }
+
+        .keyboard-hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            text-align: center;
+            margin-top: -6px;
+        }
+
+        /* Podsumowanie */
+        .summary-card {
+            display: none;
+            background: var(--card-bg);
+            border: 2px solid #38bdf8;
+            border-radius: 18px;
+            padding: 32px 28px;
+            text-align: center;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .summary-title {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .summary-score {
+            font-size: 3rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #38bdf8 0%, #34d399 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .summary-badge {
+            background: rgba(251, 191, 36, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            color: #fde68a;
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.98rem;
+        }
+
+        .summary-btns {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 6px;
+        }
+
+        .mistakes-box {
+            width: 100%;
+            max-width: 820px;
+            text-align: left;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .mistakes-box h3 {
+            color: #fda4af;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .mistakes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 320px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .mistake-item {
+            background: rgba(30, 41, 59, 0.85);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            border-left: 3px solid #f43f5e;
+        }
+
+        /* Kompendium powtórkowe */
+        .fact-sheet-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 16px;
+            padding: 20px 22px;
+        }
+
+        .fact-sheet-header {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fde68a;
+            margin-bottom: 14px;
+        }
+
+        .fact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .fact-item {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+            line-height: 1.55;
+        }
+
+        .fact-item strong {
+            color: #7dd3fc;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 680px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            .question-title {
+                font-size: 1.12rem;
+            }
+            .question-card {
+                padding: 18px 16px;
+            }
+            .quiz-banner {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <!-- Górna nawigacja -->
+        <nav class="top-nav">
+            <a href="../pomocnicze.html" class="nav-btn">← Powrót do bazy quizów</a>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <a href="stolice_swiat.html" class="nav-btn">🌍 Stolice państw na świecie</a>
+                <a href="stolice.html" class="nav-btn">🏛️ Europejskie stolice</a>
+                <a href="../index.html" class="nav-btn">🏠 Strona główna</a>
+            </div>
+        </nav>
+
+        <!-- Baner główny -->
+        <header class="quiz-banner">
+            <div class="banner-left">
+                <div class="banner-icon">🌏</div>
+                <div class="banner-text">
+                    <h1>Konflikty w Azji i Afryce <span class="badge-konkurs">60 pytań XXI w.</span></h1>
+                    <p>Sprawdź wiedzę o współczesnych konfliktach zbrojnych, ich podłożu i skutkach w Azji oraz Afryce (quiz ABCD)</p>
+                </div>
+            </div>
+            <div class="stats-badge">
+                <span>Pytanie: <b id="stat-current-num">1 / 60</b></span>
+                <span>Poprawne: <b id="stat-correct-num" class="correct">0</b></span>
+                <span>Błędy: <b id="stat-wrong-num" class="wrong">0</b></span>
+                <span>Seria: <b id="stat-streak-num" class="streak">0 🔥</b></span>
+            </div>
+        </header>
+
+        <!-- Pasek postępu -->
+        <div class="progress-bar-container">
+            <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+
+        <!-- Panel filtrów i trybów -->
+        <div class="controls-card">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:0.85rem; color:#94a3b8; font-weight:600;">Zakres:</span>
+                <div class="mode-tabs">
+                    <button type="button" class="mode-tab-btn active" id="btn-mode-all" onclick="changeQuizMode('all')">
+                        🌍 Wszystkie (60)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-shuffled" onclick="changeQuizMode('shuffled')">
+                        🔀 Losowa kolejność (60)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-random20" onclick="changeQuizMode('random20')">
+                        🎲 20 losowych
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-part1" onclick="changeQuizMode('part1')">
+                        🕌 Cz. I: Bliski Wschód (18)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-part2" onclick="changeQuizMode('part2')">
+                        🌏 Cz. II: Azja Śr., Płd. i Wsch. (16)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-part3" onclick="changeQuizMode('part3')">
+                        🏜️ Cz. III: Afryka Płn., Sahel i Róg (14)
+                    </button>
+                    <button type="button" class="mode-tab-btn" id="btn-mode-part4" onclick="changeQuizMode('part4')">
+                        🌍 Cz. IV: Afryka Śr./Płd. i przekrojowe (12)
+                    </button>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+                <button type="button" class="mode-tab-btn" id="btn-sound-toggle" onclick="toggleSound()" title="Włącz / wyłącz dźwięk">
+                    🔊 Dźwięk: WŁ
+                </button>
+                <button type="button" class="mode-tab-btn" onclick="restartQuiz()" style="background:rgba(239,68,68,0.15); border-color:#ef4444; color:#f87171;">
+                    🔄 Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Główna karta pytania -->
+        <main class="question-card" id="question-card">
+            <div class="question-meta">
+                <span class="category-tag" id="q-category">Część I: Bliski Wschód i Azja Zachodnia</span>
+                <span class="type-badge" id="q-id-badge">Pytanie #1</span>
+            </div>
+
+            <div class="question-title" id="q-text">Ładowanie pytania...</div>
+
+            <!-- Opcje wyboru odpowiedzi (A B C D) -->
+            <div class="options-grid" id="options-grid">
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(0)">
+                    <span class="option-letter">A</span>
+                    <span class="option-text" id="opt-text-0">-</span>
+                </button>
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(1)">
+                    <span class="option-letter">B</span>
+                    <span class="option-text" id="opt-text-1">-</span>
+                </button>
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(2)">
+                    <span class="option-letter">C</span>
+                    <span class="option-text" id="opt-text-2">-</span>
+                </button>
+                <button type="button" class="option-btn" onclick="submitChoiceAnswer(3)">
+                    <span class="option-letter">D</span>
+                    <span class="option-text" id="opt-text-3">-</span>
+                </button>
+            </div>
+
+            <!-- Pole feedbacku -->
+            <div class="feedback-box" id="feedback-box">
+                <div class="feedback-status" id="feedback-status">Odpowiedź</div>
+                <div class="feedback-explanation" id="feedback-explanation">Wyjaśnienie.</div>
+            </div>
+
+            <!-- Przycisk przejścia do kolejnego pytania -->
+            <div class="question-actions">
+                <button type="button" class="btn-next-question" id="btn-next" onclick="nextQuestion()" style="display:none;">
+                    Następne pytanie ➔
+                </button>
+            </div>
+
+            <div class="keyboard-hint">
+                💡 Skróty klawiszowe: <b>1–4</b> lub <b>A–D</b> wybierają odpowiedź, <b>Spacja / Enter</b> przechodzi dalej.
+            </div>
+        </main>
+
+        <!-- Ekran podsumowania końcowego -->
+        <section class="summary-card" id="summary-card">
+            <h2 class="summary-title">🎉 Quiz ukończony!</h2>
+            <p style="color:#94a3b8; font-size:1.02rem;" id="summary-mode-label">Twój wynik końcowy:</p>
+            <div class="summary-score" id="summary-score-val">0 / 60</div>
+            <div class="summary-badge" id="summary-rank-badge">🏆 Znawca Geopolityki!</div>
+
+            <div class="mistakes-box" id="mistakes-box">
+                <h3>📌 Pytania do powtórki (<span id="mistakes-count">0</span>):</h3>
+                <div class="mistakes-list" id="mistakes-list"></div>
+            </div>
+
+            <div class="summary-btns">
+                <button type="button" class="nav-btn" id="btn-retry-mistakes" onclick="retryMistakes()" style="display:none; font-size:0.96rem; padding:11px 22px; border-color:#fbbf24; color:#fde68a;">
+                    🔁 Powtórz tylko błędne
+                </button>
+                <button type="button" class="nav-btn" onclick="restartQuiz()" style="font-size:0.96rem; padding:11px 22px;">
+                    🔄 Rozwiąż ponownie
+                </button>
+                <a href="../pomocnicze.html" class="nav-btn" style="font-size:0.96rem; padding:11px 22px;">
+                    📚 Wróć do bazy quizów
+                </a>
+            </div>
+        </section>
+
+        <!-- Kompendium kluczowych zagadnień -->
+        <aside class="fact-sheet-card">
+            <div class="fact-sheet-header">📌 Szybkie kompendium: Konflikty w Azji i Afryce (XXI wiek)</div>
+            <div class="fact-grid">
+                <div class="fact-item">
+                    <strong>🕌 Bliski Wschód i Azja Zachodnia</strong>
+                    Irak (2003), wojna w Syrii (2011–2024, upadek Asada), ekspansja i rozbicie ISIS przy udziale Kurdów, wojna w Jemenie (Huti i cieśnina Bab al-Mandab), eskalacja w Strefie Gazy (2023) oraz rywalizacja Arabii Saudyjskiej z Iranem.
+                </div>
+                <div class="fact-item">
+                    <strong>🌏 Azja Środkowa, Płd. i Wschodnia</strong>
+                    Afganistan (2001–2021, powrót talibów), nuklearny spór Indii z Pakistanem o Kaszmir, Rohingjowie i zamach stanu w Mjanmie (2021), Tajwan (półprzewodniki), spory na Morzu Południowochińskim i 38°N na Półwyspie Koreańskim.
+                </div>
+                <div class="fact-item">
+                    <strong>🏜️ Afryka Płn., Sahel i Róg Afryki</strong>
+                    Arabska wiosna (2010–2012) i upadek Kaddafiego w Libii, secesja Sudanu Południowego (2011), wojna w Sudanie (od 2023, RSF, Darfur), dżihadyzm i pustynnienie w Sahelu, Boko Haram w Nigerii, Tigraj i zapora GERD w Etiopii oraz Al-Szabab w Somalii.
+                </div>
+                <div class="fact-item">
+                    <strong>💎 Afryka Śr./Płd. i pojęcia kluczowe</strong>
+                    Wschodnia DRK (Kiwu, Ituri, ruch M23) i minerały konfliktowe (koltan, kobalt, złoto, cyna), RŚA (Séléka i Anti-balaka), Cabo Delgado w Mozambiku, postkolonialne granice oraz różnica między uchodźcą a osobą wewnętrznie przesiedloną (IDP).
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        // =========================================================================
+        // Baza 60 pytań konkursowych: Konflikty w Azji i Afryce (XXI wiek)
+        // =========================================================================
+        const CONFLICTS_QUESTIONS = [
+            // Część I: Bliski Wschód i Azja Zachodnia (1–18)
+            {
+                id: 1,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "W którym roku rozpoczęła się interwencja zbrojna koalicji międzynarodowej pod przywództwem USA w Iraku, prowadząca do obalenia Saddama Husajna?",
+                options: ["2001", "2003", "2008", "2011"],
+                answer: "2003",
+                explanation: "Inwazja koalicji pod wodzą USA na Irak rozpoczęła się w marcu 2003 roku (w 2001 roku miała miejsce interwencja w Afganistanie)."
+            },
+            {
+                id: 2,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Które z poniższych państw NIE graniczy z Syrią, mimo że odczuło skutki trwającej tam od 2011 roku wojny domowej?",
+                options: ["Turcja", "Liban", "Jordania", "Iran"],
+                answer: "Iran",
+                explanation: "Syria graniczy z Turcją, Irakiem, Jordanią, Izraelem i Libanem. Iran jest oddzielony od Syrii terytorium Iraku."
+            },
+            {
+                id: 3,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Jak nazywa się ekstremistyczna organizacja terrorystyczna, która w 2014 roku opanowała rozległe tereny Iraku i Syrii, ogłaszając powstanie tzw. kalifatu?",
+                options: ["Al-Kaida", "Boko Haram", "Państwo Islamskie (ISIS / Daesz)", "Talibowie"],
+                answer: "Państwo Islamskie (ISIS / Daesz)",
+                explanation: "W 2014 roku tzw. Państwo Islamskie (ISIS / ISIL / Daesz) proklamowało samozwańczy kalifat na zajętych obszarach Iraku i Syrii."
+            },
+            {
+                id: 4,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Który naród bez własnego państwa, zamieszkujący pogranicze Turcji, Syrii, Iraku i Iranu, odegrał kluczową rolę lądową w pokonaniu Państwa Islamskiego?",
+                options: ["Kurdowie", "Rohingjowie", "Ujgurzy", "Pasztuni"],
+                answer: "Kurdowie",
+                explanation: "Kurdowie (liczący ok. 30–40 mln osób naród zamieszkujący tzw. Kurdystan) odegrali decydującą rolę w walkach lądowych przeciwko ISIS w północnej Syrii i Iraku."
+            },
+            {
+                id: 5,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Które państwo sąsiadujące z Syrią przyjęło największą bezwzględną liczbę syryjskich uchodźców wojennych (ponad 3 miliony osób)?",
+                options: ["Izrael", "Turcja", "Arabia Saudyjska", "Kuwejt"],
+                answer: "Turcja",
+                explanation: "Turcja przyjęła ponad 3,5 mln uchodźców z Syrii — najwięcej spośród wszystkich państw świata w liczbach bezwzględnych."
+            },
+            {
+                id: 6,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Z jakich dwóch oddzielonych od siebie terytoriów składają się ziemie zamieszkane przez Palestyńczyków (Autonomia Palestyńska)?",
+                options: [
+                    "Strefy Gazy i Półwyspu Synaj",
+                    "Zachodniego Brzegu Jordanu i Wzgórz Golan",
+                    "Strefy Gazy i Zachodniego Brzegu Jordanu",
+                    "Strefy Gazy i Południowego Libanu"
+                ],
+                answer: "Strefy Gazy i Zachodniego Brzegu Jordanu",
+                explanation: "Terytoria palestyńskie obejmują nadmorską Strefę Gazy oraz większy powierzchniowo Zachodni Brzeg Jordanu."
+            },
+            {
+                id: 7,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "W październiku 2023 roku doszło do gwałtownej eskalacji konfliktu izraelsko-palestyńskiego po ataku na Izrael przeprowadzonym przez organizację rządzącą w Strefie Gazy. Jak nazywa się ta organizacja?",
+                options: ["Hezbollah", "Hamas", "Huti", "Fatah"],
+                answer: "Hamas",
+                explanation: "7 października 2023 roku atak z terytorium Strefy Gazy przeprowadził Hamas, kontrolujący Gazę od 2007 roku."
+            },
+            {
+                id: 8,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Nad którym morzem leży Strefa Gazy?",
+                options: [
+                    "Nad Morzem Czerwonym",
+                    "Nad Morzem Martwym",
+                    "Nad Morzem Śródziemnym",
+                    "Nad Zatoką Perską"
+                ],
+                answer: "Nad Morzem Śródziemnym",
+                explanation: "Strefa Gazy to wąski pas wybrzeża we wschodniej części Morza Śródziemnego, graniczący z Izraelem oraz Egiptem."
+            },
+            {
+                id: 9,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "W którym państwie na Półwyspie Arabskim od 2014 roku trwa krwawa wojna domowa, uznawana przez ONZ za jeden z najcięższych kryzysów humanitarnych świata?",
+                options: [
+                    "W Omanie",
+                    "W Jemenie",
+                    "W Katarze",
+                    "W Zjednoczonych Emiratach Arabskich"
+                ],
+                answer: "W Jemenie",
+                explanation: "Wojna domowa w Jemenie trwa od 2014 roku między rządem wspieranym przez koalicję pod wodzą Arabii Saudyjskiej a ruchem Huti wspieranym przez Iran."
+            },
+            {
+                id: 10,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Kontrolę nad którą strategiczną cieśniną, łączącą Morze Czerwone z Zatoką Adeńską, zagrażają wspierani przez Iran bojownicy Huti z Jemenu?",
+                options: [
+                    "Cieśniną Ormuz",
+                    "Cieśniną Malakka",
+                    "Cieśniną Bab al-Mandab",
+                    "Cieśniną Bosfor"
+                ],
+                answer: "Cieśniną Bab al-Mandab",
+                explanation: "Cieśnina Bab al-Mandab oddziela Jemen od Rogu Afryki (Dżibuti i Erytrei), stanowiąc kluczowy szlak morski prowadzący do Kanału Sueskiego."
+            },
+            {
+                id: 11,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Które dwa państwa Bliskiego Wschodu od lat rywalizują o wpływy w regionie, prowadząc tzw. wojnę zastępczą (m.in. w Jemenie, Syrii i Libanie), co ma również podłoże religijne (sunnici kontra szyici)?",
+                options: [
+                    "Turcja i Egipt",
+                    "Arabia Saudyjska i Iran",
+                    "Jordania i Katar",
+                    "Irak i Kuwejt"
+                ],
+                answer: "Arabia Saudyjska i Iran",
+                explanation: "Sunnicka Arabia Saudyjska i szyicki Iran prowadzą wieloletnią rywalizację geopolityczną i wyznaniową o dominację na Bliskim Wschodzie."
+            },
+            {
+                id: 12,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Jakie szyickie ugrupowanie zbrojne i polityczne, działające głównie w południowym Libanie, wielokrotnie prowadziło ostrzał północnego Izraela?",
+                options: ["Hamas", "Hezbollah", "Talibowie", "Al-Szabab"],
+                answer: "Hezbollah",
+                explanation: "Hezbollah („Partia Boga”) to wspierana przez Iran szyicka organizacja polityczno-militarna operująca w Libanie."
+            },
+            {
+                id: 13,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Które państwo, położone nad wschodnim wybrzeżem Morza Śródziemnego ze stolicą w Bejrucie, zmaga się od lat z głębokim kryzysem gospodarczym, politycznym oraz napięciami na granicy z Izraelem?",
+                options: ["Jordania", "Liban", "Syria", "Kuwejt"],
+                answer: "Liban",
+                explanation: "Stolicą Libanu jest Bejrut; kraj od lat doświadcza hiperinflacji, skutków wybuchu w porcie w 2020 r. oraz starć na pograniczu z Izraelem."
+            },
+            {
+                id: 14,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Co było bezpośrednią przyczyną wieloletnich napięć wokół irańskiego programu nuklearnego na początku XXI wieku?",
+                options: [
+                    "Obawa społeczności międzynarodowej przed zbudowaniem przez Iran broni jądrowej",
+                    "Zanieczyszczenie wód Zatoki Perskiej odpadami z elektrowni w Teheranie",
+                    "Spór Iranu z Rosją o złoża uranu na Syberii",
+                    "Odmowa eksportu ropy naftowej do państw Azji Wschodniej"
+                ],
+                answer: "Obawa społeczności międzynarodowej przed zbudowaniem przez Iran broni jądrowej",
+                explanation: "Wzbogacanie uranu przez Iran wywołało sankcje międzynarodowe i obawy państw zachodnich oraz Izraela przed uzyskaniem przez Teheran broni atomowej."
+            },
+            {
+                id: 15,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "W którym roku doszło do upadku wieloletnich rządów Baszszara al-Asada w Syrii po ofensywie sił opozycyjnych?",
+                options: ["2015", "2019", "2024", "2021"],
+                answer: "2024",
+                explanation: "W grudniu 2024 roku błyskawiczna ofensywa ugrupowań opozycyjnych doprowadziła do zdobycia Damaszku i upadku rządów Baszszara al-Asada."
+            },
+            {
+                id: 16,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Który surowiec mineralny ma największe znaczenie gospodarcze i strategiczne w konfliktach na obszarze Zatoki Perskiej (Irak, Iran, Arabia Saudyjska)?",
+                options: [
+                    "Ruda żelaza",
+                    "Ropa naftowa i gaz ziemny",
+                    "Boksyty",
+                    "Sole potasowe"
+                ],
+                answer: "Ropa naftowa i gaz ziemny",
+                explanation: "Basen Zatoki Perskiej skupia największe na świecie konwencjonalne zasoby ropy naftowej i ogromne złoża gazu ziemnego."
+            },
+            {
+                id: 17,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Jak nazywa się sporny obszar wyżynny na pograniczu Izraela i Syrii, zajęty przez Izrael w 1967 roku i mający ogromne znaczenie strategiczne oraz wodne?",
+                options: [
+                    "Półwysep Synaj",
+                    "Wzgórza Golan",
+                    "Wyżyna Irańska",
+                    "Pustynia Negew"
+                ],
+                answer: "Wzgórza Golan",
+                explanation: "Wzgórza Golan to strategiczny płaskowyż na pograniczu izraelsko-syryjskim, kontrolujący m.in. zasoby wodne dorzecza Jordanu i Jeziora Tyberiadzkiego."
+            },
+            {
+                id: 18,
+                part: "part1",
+                category: "Część I: Bliski Wschód i Azja Zachodnia",
+                question: "Które z wymienionych państw Bliskiego Wschodu jest państwem śródlądowym (nie ma dostępu do morza)?",
+                options: [
+                    "Syria",
+                    "Irak",
+                    "Jemen",
+                    "Żadne z powyższych — wszystkie trzy mają dostęp do morza"
+                ],
+                answer: "Żadne z powyższych — wszystkie trzy mają dostęp do morza",
+                pinLastOption: true,
+                explanation: "Syria leży nad Morzem Śródziemnym, Irak ma wąski dostęp do Zatoki Perskiej (ok. 58 km), a Jemen leży nad Morzem Czerwonym i Zatoką Adeńską."
+            },
+
+            // Część II: Azja Środkowa, Południowa, Wschodnia i Południowo-Wschodnia (19–34)
+            {
+                id: 19,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Co było bezpośrednią przyczyną rozpoczęcia operacji wojskowej USA i sojuszników w Afganistanie w październiku 2001 roku?",
+                options: [
+                    "Odkrycie tam wielkich złóż ropy naftowej",
+                    "Zamachy terrorystyczne Al-Kaidy na USA z 11 września 2001 roku i ukrywanie ich przywódców przez talibów",
+                    "Atak Afganistanu na sąsiedni Pakistan",
+                    "Wojna domowa o dostęp do Morza Kaspijskiego"
+                ],
+                answer: "Zamachy terrorystyczne Al-Kaidy na USA z 11 września 2001 roku i ukrywanie ich przywódców przez talibów",
+                explanation: "Po zamachach z 11 września 2001 r. rządzący Afganistanem talibowie odmówili wydania Osamy bin Ladena i przywódców Al-Kaidy, co doprowadziło do interwencji USA i NATO."
+            },
+            {
+                id: 20,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "W którym roku wojska USA i NATO ostatecznie wycofały się z Afganistanu, a władzę w Kabulu ponownie przejęli talibowie?",
+                options: ["2011", "2016", "2021", "2024"],
+                answer: "2021",
+                explanation: "W sierpniu 2021 roku, po 20 latach obecności wojsk zachodnich, siły USA i NATO opuściły Afganistan, a talibowie błyskawicznie zajęli Kabul."
+            },
+            {
+                id: 21,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Które z wymienionych państw NIE graniczy z Afganistanem?",
+                options: ["Pakistan", "Iran", "Uzbekistan", "Kazachstan"],
+                answer: "Kazachstan",
+                explanation: "Afganistan graniczy z Iranem, Pakistanem, Chinami, Tadżykistanem, Uzbekistanem i Turkmenistanem — nie posiada granicy z Kazachstanem."
+            },
+            {
+                id: 22,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "O kontrolę nad którym wysokogórskim regionem w Himalajach i Karakorum od dziesięcioleci toczy się spór (i dochodzi do starć granicznych) między Indiami a Pakistanem (oraz częściowo Chinami)?",
+                options: ["Tybetem", "Kaszmirem", "Pendżabem", "Asamem"],
+                answer: "Kaszmirem",
+                explanation: "Kaszmir jest podzielony linią kontroli między Indiami, Pakistanem oraz Chinami (Aksai Chin) i od 1947 roku pozostaje punktem zapalnym w Azji Południowej."
+            },
+            {
+                id: 23,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Dlaczego konflikt między Indiami a Pakistanem budzi szczególny niepokój społeczności międzynarodowej?",
+                options: [
+                    "Oba państwa blokują Kanał Sueski",
+                    "Oba państwa dysponują bronią jądrową",
+                    "Oba państwa są jedynymi eksporterami ryżu na świecie",
+                    "Oba państwa należą do NATO"
+                ],
+                answer: "Oba państwa dysponują bronią jądrową",
+                explanation: "Zarówno Indie, jak i Pakistan posiadają arsenały nuklearne (a także Chiny graniczące ze spornym Kaszmirem), co grozi eskalacją o skutkach globalnych."
+            },
+            {
+                id: 24,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "W którym państwie Azji Południowo-Wschodniej w 2017 roku doszło do masowych prześladowań muzułmańskiej mniejszości Rohingja, co zmusiło ponad 700 tys. osób do ucieczki do sąsiedniego Bangladeszu?",
+                options: [
+                    "W Tajlandii",
+                    "W Mjanmie (Birmie)",
+                    "W Wietnamie",
+                    "W Malezji"
+                ],
+                answer: "W Mjanmie (Birmie)",
+                explanation: "Operacje armii Mjanmy (Birmy) w stanie Rakhine w 2017 r. wywołały masowy exodus ludności Rohingja do obozów uchodźców w Bangladeszu."
+            },
+            {
+                id: 25,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Które wydarzenie pogłębiło wewnętrzny konflikt i wojnę domową w Mjanmie (Birmie) w 2021 roku?",
+                options: [
+                    "Wojskowy zamach stanu i obalenie demokratycznie wybranego rządu",
+                    "Inwazja wojskowa sąsiedniego Laosu",
+                    "Trzęsienie ziemi i spór o odbudowę stolicy",
+                    "Podział kraju na dwa niepodległe państwa"
+                ],
+                answer: "Wojskowy zamach stanu i obalenie demokratycznie wybranego rządu",
+                explanation: "W lutym 2021 roku junta wojskowa (Tatmadaw) obaliła cywilny rząd w Mjanmie, co wywołało ogólnokrajową wojnę domową."
+            },
+            {
+                id: 26,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Która wyspa na Oceanie Spokojnym funkcjonuje jako demokratyczne, niezależne państwo (Republika Chińska), lecz Chińska Republika Ludowa uznaje ją za swoją zbuntowaną prowincję i grozi jej przyłączeniem siłą?",
+                options: ["Hajnan", "Tajwan", "Luzon", "Hokkaido"],
+                answer: "Tajwan",
+                explanation: "Tajwan (oficjalnie Republika Chińska) od 1949 roku funkcjonuje odrębnie od komunistycznej Chińskiej Republiki Ludowej, która uważa wyspę za część swojego terytorium."
+            },
+            {
+                id: 27,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Czym odznacza się Tajwan w światowej gospodarce, co dodatkowo podnosi geopolityczne znaczenie napięć w Cieśninie Tajwańskiej?",
+                options: [
+                    "Jest największym na świecie producentem zaawansowanych półprzewodników (mikroprocesorów)",
+                    "Posiada największe na świecie złoża diamentów",
+                    "Jest głównym światowym eksporterem pszenicy",
+                    "Kontroluje jedyne złoża węgla kamiennego w Azji"
+                ],
+                answer: "Jest największym na świecie producentem zaawansowanych półprzewodników (mikroprocesorów)",
+                explanation: "Tajwańskie zakłady (m.in. TSMC) wytwarzają większość najbardziej zaawansowanych układów scalonych na świecie, kluczowych dla elektroniki i AI."
+            },
+            {
+                id: 28,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Z którymi państwami Chiny prowadzą spory terytorialne o wyspy, rafy i strefy ekonomiczne na Morzu Południowochińskim?",
+                options: [
+                    "Z Japonią i Koreą Południową",
+                    "M.in. z Filipinami, Wietnamem i Malezją",
+                    "Z Indiami i Sri Lanką",
+                    "Z Rosją i Mongolią"
+                ],
+                answer: "M.in. z Filipinami, Wietnamem i Malezją",
+                explanation: "Roszczenia Chin (tzw. linia dziewięciu kresek) na Morzu Południowochińskim obejmują m.in. Wyspy Spratly i Paracelskie, o które spór toczą Wietnam, Filipiny, Malezja i Brunei."
+            },
+            {
+                id: 29,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Wzdłuż którego równoleżnika przebiega strefa zdemilitaryzowana rozdzielająca Koreę Północną i Koreę Południową, gdzie regularnie dochodzi do napięć militarnych i prób rakietowych Pjongjangu?",
+                options: [
+                    "Wzdłuż równoleżnika 20°N",
+                    "Wzdłuż równoleżnika 38°N",
+                    "Wzdłuż równoleżnika 50°N",
+                    "Wzdłuż równika"
+                ],
+                answer: "Wzdłuż równoleżnika 38°N",
+                explanation: "Strefa zdemilitaryzowana (DMZ) na Półwyspie Koreańskim przebiega w pobliżu równoleżnika 38°N od rozejmu w 1953 roku (formalny traktat pokojowy nie został zawarty)."
+            },
+            {
+                id: 30,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "O jaką grupę bezludnych wysp na Morzu Wschodniochińskim toczy się wieloletni spór terytorialny między Japonią (nazywającą je Senkaku) a Chinami (nazywającymi je Diaoyu)?",
+                options: [
+                    "Wyspy Kurylskie",
+                    "Wyspy Senkaku / Diaoyu",
+                    "Wyspy Spratly",
+                    "Wyspy Andamańskie"
+                ],
+                answer: "Wyspy Senkaku / Diaoyu",
+                explanation: "Administrowane przez Japonię wyspy Senkaku (chiń. Diaoyu) na Morzu Wschodniochińskim są przedmiotem sporu z ChRL i Tajwanem ze względu na szlaki morskie i potencjalne złoża."
+            },
+            {
+                id: 31,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "W którym wyspiarskim państwie Azji Południowej w 2009 roku zakończyła się wieloletnia krwawa wojna domowa między wojskami rządowymi (syngaleskimi) a separatystyczną organizacją Tamilskich Tygrysów?",
+                options: [
+                    "Na Malediwach",
+                    "Na Sri Lance",
+                    "Na Filipinach",
+                    "W Indonezji"
+                ],
+                answer: "Na Sri Lance",
+                explanation: "Wojna domowa na Sri Lance (1983–2009) toczyła się między syngaleską większością a Tamilskimi Tygrysami (LTTE) walczącymi o odrębne państwo na północy i wschodzie wyspy."
+            },
+            {
+                id: 32,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Która muzułmańska mniejszość etniczna zamieszkująca region Sinciang w zachodnich Chinach jest od kilkunastu lat poddawana ścisłej kontroli, inwigilacji i przymusowej asymilacji przez władze w Pekinie?",
+                options: ["Tybetańczycy", "Ujgurzy", "Mongołowie", "Kazachowie"],
+                answer: "Ujgurzy",
+                explanation: "Ujgurzy to lud pochodzenia tureckiego wyznający islam, zamieszkujący Region Autonomiczny Sinciang-Ujgur w północno-zachodnich Chinach."
+            },
+            {
+                id: 33,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Na terytorium którego państwa znajduje się kotlina Doliny Fergańskiej, gdzie w XXI wieku wielokrotnie dochodziło do krwawych starć granicznych i etnicznych między Kirgistanem, Tadżykistanem i Uzbekistanem?",
+                options: [
+                    "W Azji Środkowej",
+                    "Na Półwyspie Indochińskim",
+                    "Na Wyżynie Tybetańskiej",
+                    "Na Półwyspie Arabskim"
+                ],
+                answer: "W Azji Środkowej",
+                explanation: "Gęsto zaludniona i żyzna Dolina Fergańska leży w Azji Środkowej, podzielona skomplikowanymi granicami między Uzbekistanem, Kirgistanem i Tadżykistanem."
+            },
+            {
+                id: 34,
+                part: "part2",
+                category: "Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch.",
+                question: "Jaki jest główny geograficzny powód sporów na pograniczu Kirgistanu i Tadżykistanu w Azji Środkowej?",
+                options: [
+                    "Dostęp do oceanu i portów morskich",
+                    "Nieprecyzyjnie wytyczone w czasach ZSRR granice, enklawy oraz dostęp do wody i pastwisk",
+                    "Walka o złoża bursztynu i diamentów",
+                    "Budowa kanału łączącego Morze Aralskie z Bajkałem"
+                ],
+                answer: "Nieprecyzyjnie wytyczone w czasach ZSRR granice, enklawy oraz dostęp do wody i pastwisk",
+                explanation: "Skomplikowane poradzieckie granice, liczne enklawy (np. Woruch) oraz rywalizacja o deficytową wodę do nawadniania i pastwiska były głównym podłożem starć granicznych."
+            },
+
+            // Część III: Afryka Północna, Sahel i Róg Afryki (35–48)
+            {
+                id: 35,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Jak nazywa się fala masowych protestów społecznych i wystąpień przeciwko autorytarnym rządom, która przetoczyła się przez państwa Afryki Północnej i Bliskiego Wschodu w latach 2010–2012?",
+                options: [
+                    "Jesień Ludów",
+                    "Arabska wiosna",
+                    "Dekolonizacja Afryki",
+                    "Wielka Migracja"
+                ],
+                answer: "Arabska wiosna",
+                explanation: "Arabska wiosna rozpoczęła się pod koniec 2010 r. w Tunezji i objęła m.in. Egipt, Libię, Jemen oraz Syrię, prowadząc do obalenia kilku dyktatur i wybuchu wojen domowych."
+            },
+            {
+                id: 36,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "W którym państwie Afryki Północnej w 2011 roku obalono wieloletniego dyktatora Muammara Kaddafiego, co doprowadziło do rozpadu struktur państwa i trwającej przez wiele lat wojny domowej?",
+                options: ["W Maroku", "W Tunezji", "W Libii", "W Algierii"],
+                answer: "W Libii",
+                explanation: "Obalenie Muammara Kaddafiego w 2011 roku pogrążyło Libię w chaosie i podziale między rywalizujące ośrodki władzy na zachodzie (Trypolis) i wschodzie (Tobruk/Bengazi)."
+            },
+            {
+                id: 37,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Jakim ważnym skutkiem geograficznym dla Europy zakończyła się destabilizacja Libii po 2011 roku?",
+                options: [
+                    "Libia stała się głównym punktem przerzutowym nielegalnych migrantów z Afryki przez Morze Śródziemne do Włoch",
+                    "Libia zbudowała most łączący Afrykę z Sycylią",
+                    "Libia zablokowała Cieśninę Gibraltarską",
+                    "Libia przejęła kontrolę nad Kanałem Sueskim"
+                ],
+                answer: "Libia stała się głównym punktem przerzutowym nielegalnych migrantów z Afryki przez Morze Śródziemne do Włoch",
+                explanation: "Brak efektywnej kontroli nad wybrzeżem Libii uczynił z niej główny korytarz środkowośródziemnomorskiego szlaku migracyjnego w kierunku włoskiej wyspy Lampedusa i Sycylii."
+            },
+            {
+                id: 38,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Które państwo jako najmłodsze na świecie uzyskało niepodległość w lipcu 2011 roku w wyniku referendum, odłączając się od swojego północnego sąsiada po dekadach wojen domowych?",
+                options: ["Erytrea", "Sudan Południowy", "Somaliland", "Namibia"],
+                answer: "Sudan Południowy",
+                explanation: "9 lipca 2011 roku Sudan Południowy ze stolicą w Dżubie proklamował niepodległość, stając się najmłodszym powszechnie uznawanym państwem świata (193. członkiem ONZ)."
+            },
+            {
+                id: 39,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Jakie czynniki leżały u podstaw podziału Sudanu w 2011 roku na Sudan i Sudan Południowy?",
+                options: [
+                    "Różnice religijne i kulturowe (muzułmańska, arabska północ kontra chrześcijańsko-animistyczne południe) oraz spór o zyski z ropy naftowej",
+                    "Spór o dostęp do Oceanu Atlantyckiego",
+                    "Rywalizacja o kontrolę nad Pustynią Namib",
+                    "Konflikt o przebieg granicy z Republiką Południowej Afryki"
+                ],
+                answer: "Różnice religijne i kulturowe (muzułmańska, arabska północ kontra chrześcijańsko-animistyczne południe) oraz spór o zyski z ropy naftowej",
+                explanation: "Podział Sudanu wynikał z głębokich różnic etniczno-religijnych oraz rywalizacji o pola naftowe (większość złóż leżała na południu, a rurociągi i porty eksportowe na północy)."
+            },
+            {
+                id: 40,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "W którym państwie afrykańskim w kwietniu 2023 roku wybuchła nowa, wyniszczająca wojna domowa między armią rządową a paramilitarnymi Siłami Szybkiego Wsparcia (RSF), wywołując największy na świecie kryzys wewnętrznych przesiedleń?",
+                options: ["W Egipcie", "W Sudanie", "W Kenii", "W Tanzanii"],
+                answer: "W Sudanie",
+                explanation: "Walki w Sudanie między armią rządową (SAF) a paramilitarnymi siłami RSF rozpoczęły się w kwietniu 2023 r. w Chartumie i zmusiły ponad 10 mln ludzi do opuszczenia domów."
+            },
+            {
+                id: 41,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "W którym regionie zachodniego Sudanu od 2003 roku (oraz ponownie podczas wojny po 2023 roku) dochodziło do krwawych czystek etnicznych i masowych zbrodni na ludności cywilnej?",
+                options: ["W Katandze", "W Darfurze", "W Tigraju", "W Ogadenie"],
+                answer: "W Darfurze",
+                explanation: "Darfur w zachodnim Sudanie od 2003 roku stał się areną brutalnych walk i czystek etnicznych (m.in. z udziałem bojówek Dżandżawidów, z których wywodzi się RSF)."
+            },
+            {
+                id: 42,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Jak nazywa się strefa przejściowa na południowym obrzeżu Sahary (obejmująca m.in. Mali, Burkina Faso, Niger i Czad), w której w ostatnich latach nasiliły się zamachy stanu oraz działalność organizacji dżihadystycznych?",
+                options: ["Maghreb", "Sahel", "Róg Afryki", "Kotlina Konga"],
+                answer: "Sahel",
+                explanation: "Sahel to półsuchy pas przejściowy między Saharą a sawanną, określany w ostatnich latach mianem „pasa zamachów stanu” (m.in. w Mali, Burkina Faso i Nigrze)."
+            },
+            {
+                id: 43,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Jakie czynniki środowiskowe i społeczne dodatkowo zaostrzają konflikty zbrojne w regionie Sahelu?",
+                options: [
+                    "Postępujące pustynnienie, susze, szybki przyrost naturalny i walka rolników z pasterzami o kurczące się zasoby wody i ziemi",
+                    "Tajfuny i trzęsienia ziemi na wybrzeżu oceanu",
+                    "Nadmierne opady śniegu i zamarzanie rzek",
+                    "Ujemny przyrost naturalny i wyludnienie miast"
+                ],
+                answer: "Postępujące pustynnienie, susze, szybki przyrost naturalny i walka rolników z pasterzami o kurczące się zasoby wody i ziemi",
+                explanation: "Degradacja gleb, zmiany klimatu i bardzo wysoki przyrost naturalny w Sahelu nasilają rywalizację o wodę i grunty między ludnością osiadłą a koczowniczymi pasterzami."
+            },
+            {
+                id: 44,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Które najludniejsze państwo Afryki od 2009 roku zmaga się na swojej północno-wschodniej części (w rejonie jeziora Czad) z krwawą działalnością terrorystycznego ugrupowania Boko Haram?",
+                options: ["Etiopia", "Nigeria", "Egipt", "Algieria"],
+                answer: "Nigeria",
+                explanation: "Nigeria (ponad 220 mln mieszkańców) od 2009 roku walczy z ekstremistyczną organizacją Boko Haram w północno-wschodnich stanach kraju oraz w basenie jeziora Czad."
+            },
+            {
+                id: 45,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "W którym państwie wschodniej Afryki w latach 2020–2022 toczyła się krwawa wojna domowa między rządem centralnym w Addis Abebie a władzami północnego regionu Tigraj?",
+                options: ["W Somalii", "W Etiopii", "W Ugandzie", "W Mozambiku"],
+                answer: "W Etiopii",
+                explanation: "Wojna w regionie Tigraj na północy Etiopii (2020–2022) pochłonęła setki tysięcy ofiar i zakończyła się porozumieniem pokojowym w Pretorii."
+            },
+            {
+                id: 46,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Budowa wielkiej zapory wodnej (Tamy Wielkiego Odrodzenia – GERD) przez Etiopię wywołała ostry spór dyplomatyczny z dwoma państwami leżącymi w dolnym biegu rzeki. O którą rzekę i jakie państwa chodzi?",
+                options: [
+                    "O Kongo — spór z Angolą i Zambią",
+                    "O Nil (Nil Błękitny) — spór z Egiptem i Sudanem",
+                    "O Niger — spór z Mali i Nigerią",
+                    "O Zambezi — spór z Zimbabwe i Mozambikiem"
+                ],
+                answer: "O Nil (Nil Błękitny) — spór z Egiptem i Sudanem",
+                explanation: "Tama Wielkiego Odrodzenia powstała na Nilu Błękitnym w Etiopii; Egipt (niemal całkowicie uzależniony od wód Nilu) oraz Sudan obawiają się ograniczenia przepływu wody."
+            },
+            {
+                id: 47,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Które państwo położone na Półwyspie Somalijskim przez wiele lat było określane mianem „państwa upadłego” i zasłynęło na początku XXI wieku z działalności piratów atakujących statki handlowe na Oceanie Indyjskim?",
+                options: ["Dżibuti", "Somalia", "Erytrea", "Kenia"],
+                answer: "Somalia",
+                explanation: "Somalia od upadku rządów centralnych w 1991 r. zmaga się z rozpadem struktur państwowych, separatyzmem (Somaliland) oraz piractwem w rejonie Rogu Afryki."
+            },
+            {
+                id: 48,
+                part: "part3",
+                category: "Część III: Afryka Północna, Sahel i Róg Afryki",
+                question: "Jak nazywa się islamistyczna organizacja terrorystyczna działająca głównie w Somalii i przeprowadzająca zamachy także w sąsiedniej Kenii?",
+                options: ["Al-Szabab", "Hamas", "Hezbollah", "Tamilskie Tygrysy"],
+                answer: "Al-Szabab",
+                explanation: "Al-Szabab to powiązane z Al-Kaidą ugrupowanie dżihadystyczne kontrolujące znaczne obszary wiejskie Somalii i dokonujące zamachów m.in. w Nairobi i Mogadiszu."
+            },
+
+            // Część IV: Afryka Środkowa i Południowa oraz pytania przekrojowe (49–60)
+            {
+                id: 49,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "W której części Demokratycznej Republiki Konga (DRK) od ponad dwóch dekad trwa przewlekły konflikt zbrojny z udziałem dziesiątek grup bojowników (m.in. ruchu M23) wspieranych według ONZ przez sąsiednie państwa?",
+                options: [
+                    "Na wybrzeżu Oceanu Atlantyckiego wokół stolicy Kinszasy",
+                    "We wschodniej części kraju, w regionie Wielkich Jezior Afrykańskich (prowincje Kiwu i Ituri)",
+                    "Na pustyni na południu kraju",
+                    "Wyłącznie na wyspach rzeki Kongo"
+                ],
+                answer: "We wschodniej części kraju, w regionie Wielkich Jezior Afrykańskich (prowincje Kiwu i Ituri)",
+                explanation: "Wschodnie prowincje DRK (Kiwu Północne, Kiwu Południowe i Ituri), położone w sąsiedztwie Wielkich Jezior Afrykańskich, są od lat 90. XX w. ogniskiem walk m.in. z udziałem rebeliantów M23."
+            },
+            {
+                id: 50,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Wydobycie jakich surowców mineralnych stanowi główne źródło finansowania grup zbrojnych we wschodniej Demokratycznej Republice Konga?",
+                options: [
+                    "Węgla kamiennego i soli kamiennej",
+                    "Koltanu (tantalu), kobaltu, złota i cyny — niezbędnych m.in. do produkcji smartfonów i baterii",
+                    "Gazu łupkowego i fosforytów",
+                    "Siarki i gipsu"
+                ],
+                answer: "Koltanu (tantalu), kobaltu, złota i cyny — niezbędnych m.in. do produkcji smartfonów i baterii",
+                explanation: "Wschodnia i południowa DRK słynie z ogromnych zasobów koltanu, kobaltu, złota, kasyterytu (rudy cyny) i wolframu, o kontrolę nad którymi walczą grupy zbrojne."
+            },
+            {
+                id: 51,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Które dwa mniejsze państwa graniczące z Demokratyczną Republiką Konga od wschodu są najczęściej oskarżane o angażowanie się w konflikt we wschodnim Kongu i nielegalny handel tamtejszymi minerałami?",
+                options: [
+                    "Rwanda i Uganda",
+                    "Maroko i Tunezja",
+                    "Namibia i Botswana",
+                    "Ghana i Wybrzeże Kości Słoniowej"
+                ],
+                answer: "Rwanda i Uganda",
+                explanation: "Raporty ekspertów ONZ wielokrotnie wskazywały na zaangażowanie Rwandy (m.in. wsparcie dla ruchu M23) oraz Ugandy w konflikty i przemyt surowców ze wschodniej DRK."
+            },
+            {
+                id: 52,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "W którym państwie Afryki Środkowej, graniczącym od północy z Demokratyczną Republiką Konga i od zachodu z Kamerunem, od 2012 roku trwa wieloletnia wojna domowa na tle religijnym i etnicznym (między ugrupowaniami Séléka i Anti-balaka)?",
+                options: [
+                    "W Republice Środkowoafrykańskiej",
+                    "W Gabonie",
+                    "W Gwinei Równikowej",
+                    "W Zambii"
+                ],
+                answer: "W Republice Środkowoafrykańskiej",
+                explanation: "W Republice Środkowoafrykańskiej (ze stolicą w Bangi) od 2012 roku trwa przewlekły konflikt między koalicją Séléka a bojówkami Anti-balaka."
+            },
+            {
+                id: 53,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "W północnej prowincji Cabo Delgado którego państwa Afryki Południowo-Wschodniej od 2017 roku działa zbrojna rebelia powiązana z Państwem Islamskim, zagrażająca wielkim inwestycjom wydobycia gazu ziemnego?",
+                options: [
+                    "Republiki Południowej Afryki",
+                    "Mozambiku",
+                    "Madagaskaru",
+                    "Botswany"
+                ],
+                answer: "Mozambiku",
+                explanation: "Prowincja Cabo Delgado w północnym Mozambiku posiada bogate podmorskie złoża gazu ziemnego, a od 2017 r. jest celem ataków dżihadystycznej rebelii."
+            },
+            {
+                id: 54,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Jaka jest jedna z najważniejszych historyczno-geograficznych przyczyn licznych konfliktów wewnętrznych w państwach Afryki Subsaharyjskiej?",
+                options: [
+                    "Sztucznie wytyczone w czasach kolonialnych granice państw (często wzdłuż południków i równoleżników), które podzieliły terytoria zamieszkane przez te same grupy etniczne",
+                    "Brak jakichkolwiek surowców naturalnych na całym kontynencie",
+                    "Zbyt mała powierzchnia państw afrykańskich w porównaniu z Europą",
+                    "Brak dostępu do jakiegokolwiek oceanu dla ponad 80% państw Afryki"
+                ],
+                answer: "Sztucznie wytyczone w czasach kolonialnych granice państw (często wzdłuż południków i równoleżników), które podzieliły terytoria zamieszkane przez te same grupy etniczne",
+                explanation: "Granice ustalone przez mocarstwa kolonialne (m.in. po konferencji berlińskiej 1884–1885) nie uwzględniały podziałów etnicznych, językowych ani religijnych."
+            },
+            {
+                id: 55,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Co to są tzw. „minerały konfliktowe” (ang. conflict minerals), o których często mówi się w kontekście Afryki Środkowej?",
+                options: [
+                    "Surowce wydobywane wyłącznie na dnie oceanów",
+                    "Surowce (m.in. cyna, tantal, wolfram, złoto), których nielegalne wydobycie i sprzedaż finansują wojny domowe i łamanie praw człowieka",
+                    "Skały wulkaniczne wykorzystywane do budowy dróg w Europie",
+                    "Pierwiastki promieniotwórcze występujące wyłącznie na Antarktydzie"
+                ],
+                answer: "Surowce (m.in. cyna, tantal, wolfram, złoto), których nielegalne wydobycie i sprzedaż finansują wojny domowe i łamanie praw człowieka",
+                explanation: "Określenie 3TG (tin, tantalum, tungsten, gold — cyna, tantal, wolfram, złoto) odnosi się do minerałów, których eksploatacja w strefach walk napędza przemoc zbrojną."
+            },
+            {
+                id: 56,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Czym różni się uchodźca od osoby wewnętrznie przesiedlonej (IDP) w statystykach konfliktów zbrojnych w Azji i Afryce?",
+                options: [
+                    "Uchodźca przekroczył granicę swojego państwa w obawie przed prześladowaniami lub wojną, a osoba wewnętrznie przesiedlona opuściła swój dom, lecz pozostała w granicach własnego kraju",
+                    "Uchodźca wyjeżdża wyłącznie w celach zarobkowych, a przesiedleniec w celach turystycznych",
+                    "Nie ma żadnej różnicy — oba pojęcia oznaczają dokładnie to samo",
+                    "Uchodźcy występują tylko w Europie, a osoby przesiedlone tylko w Azji"
+                ],
+                answer: "Uchodźca przekroczył granicę swojego państwa w obawie przed prześladowaniami lub wojną, a osoba wewnętrznie przesiedlona opuściła swój dom, lecz pozostała w granicach własnego kraju",
+                explanation: "Przekroczenie granicy międzynarodowej jest kluczowym kryterium prawnym odróżniającym uchodźcę (chronionego Konwencją Genewską) od osoby wewnętrznie przesiedlonej (IDP)."
+            },
+            {
+                id: 57,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Które z poniższych państw Azji Południowej i Zachodniej (poza Turcją) od lat przyjmuje miliony uchodźców z sąsiedniego kraju dotkniętego wieloletnimi wojnami i rządami talibów?",
+                options: [
+                    "Japonia",
+                    "Pakistan (oraz Iran — przyjmujące uchodźców z Afganistanu)",
+                    "Korea Południowa",
+                    "Indonezja"
+                ],
+                answer: "Pakistan (oraz Iran — przyjmujące uchodźców z Afganistanu)",
+                explanation: "Iran i Pakistan od dekad goszczą wielomilionowe społeczności uchodźców z sąsiedniego Afganistanu."
+            },
+            {
+                id: 58,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Która para: państwo – główna przyczyna lub obszar konfliktu w XXI wieku została dopasowana BŁĘDNIE?",
+                options: [
+                    "Etiopia – konflikt w regionie Tigraj",
+                    "Indie i Pakistan – spór o Kaszmir",
+                    "Filipiny – spór z Chinami na Morzu Południowochińskim",
+                    "Brazylia – wojna domowa w regionie Darfur"
+                ],
+                answer: "Brazylia – wojna domowa w regionie Darfur",
+                explanation: "Darfur to region w zachodnim Sudanie w Afryce, a nie w południowoamerykańskiej Brazylii."
+            },
+            {
+                id: 59,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Które z poniższych wydarzeń miało miejsce NAJWCZEŚNIEJ (najbliżej 11 września 2001 roku)?",
+                options: [
+                    "Powstanie niepodległego Sudanu Południowego",
+                    "Wybuch wojny domowej w Syrii",
+                    "Początek interwencji zbrojnej koalicji międzynarodowej w Afganistanie",
+                    "Wybuch wojny domowej w Sudanie między armią a siłami RSF"
+                ],
+                answer: "Początek interwencji zbrojnej koalicji międzynarodowej w Afganistanie",
+                explanation: "Interwencja w Afganistanie ruszyła w październiku 2001 r. (Sudan Płd. i wojna w Syrii to 2011 r., a wojna armii z RSF w Sudanie wybuchła w 2023 r.)."
+            },
+            {
+                id: 60,
+                part: "part4",
+                category: "Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe",
+                question: "Który zestaw zawiera WYŁĄCZNIE państwa leżące w Afryce, w których w latach 2001–2026 toczyły się poważne konflikty zbrojne?",
+                options: [
+                    "Libia, Sudan, Somalia, Demokratyczna Republika Konga",
+                    "Syria, Jemen, Mali, Nigeria",
+                    "Afganistan, Mjanma, Irak, Etiopia",
+                    "Sudan Południowy, Libia, Kaszmir, Czad"
+                ],
+                answer: "Libia, Sudan, Somalia, Demokratyczna Republika Konga",
+                explanation: "Libia, Sudan, Somalia i DRK to państwa afrykańskie (w pozostałych zestawach występują kraje lub regiony azjatyckie: Syria, Jemen, Afganistan, Mjanma, Irak, Kaszmir)."
+            }
+        ];
+
+        // =========================================================================
+        // Stan aplikacji i dźwięk (Web Audio API)
+        // =========================================================================
+        let currentMode = 'all';
+        let activeQuestions = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let currentStreak = 0;
+        let answered = false;
+        let currentOptions = [];
+        let currentCorrectOptIdx = 0;
+        let mistakes = [];
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function playTone(isCorrect) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (isCorrect) {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(783.99, audioCtx.currentTime + 0.14);
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.22);
+                } else {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(240, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.2);
+                    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.24);
+                }
+            } catch (e) {
+                // Ignoruj błędy wsparcia audio
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('btn-sound-toggle');
+            btn.textContent = soundEnabled ? '🔊 Dźwięk: WŁ' : '🔇 Dźwięk: WYŁ';
+        }
+
+        // Tasowanie tablicy metodą Fishera-Yatesa (używane m.in. do tasowania odpowiedzi ABCD)
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function prepareShuffledOptions(item) {
+            let shuffledOpts;
+            if (item.pinLastOption && item.options.length === 4) {
+                // Zachowaj opcję typu „Żadne z powyższych…” na ostatniej pozycji D, tasując A–C
+                const firstThree = shuffleArray(item.options.slice(0, 3));
+                shuffledOpts = [...firstThree, item.options[3]];
+            } else {
+                shuffledOpts = shuffleArray(item.options);
+            }
+            return {
+                options: shuffledOpts,
+                correctIndex: shuffledOpts.indexOf(item.answer)
+            };
+        }
+
+        function getModeLabel(mode) {
+            const map = {
+                'all': 'Wszystkie pytania po kolei (1–60)',
+                'shuffled': 'Wszystkie 60 pytań w losowej kolejności',
+                'random20': 'Seria 20 losowych pytań',
+                'part1': 'Część I: Bliski Wschód i Azja Zachodnia (18 pytań)',
+                'part2': 'Część II: Azja Środkowa, Płd., Wsch. i Płd.-Wsch. (16 pytań)',
+                'part3': 'Część III: Afryka Północna, Sahel i Róg Afryki (14 pytań)',
+                'part4': 'Część IV: Afryka Śr. i Płd. oraz pytania przekrojowe (12 pytań)',
+                'mistakes': 'Powtórka błędnych pytań'
+            };
+            return map[mode] || mode;
+        }
+
+        function buildQuestionPool(mode) {
+            if (mode === 'all') {
+                return [...CONFLICTS_QUESTIONS];
+            }
+            if (mode === 'shuffled') {
+                return shuffleArray(CONFLICTS_QUESTIONS);
+            }
+            if (mode === 'random20') {
+                return shuffleArray(CONFLICTS_QUESTIONS).slice(0, 20);
+            }
+            if (mode === 'part1' || mode === 'part2' || mode === 'part3' || mode === 'part4') {
+                return CONFLICTS_QUESTIONS.filter(q => q.part === mode);
+            }
+            return [...CONFLICTS_QUESTIONS];
+        }
+
+        function changeQuizMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-tabs .mode-tab-btn').forEach(btn => btn.classList.remove('active'));
+            const activeBtn = document.getElementById('btn-mode-' + mode);
+            if (activeBtn) activeBtn.classList.add('active');
+            startQuizWithPool(buildQuestionPool(mode));
+        }
+
+        function restartQuiz() {
+            if (currentMode === 'mistakes') {
+                changeQuizMode('all');
+            } else {
+                startQuizWithPool(buildQuestionPool(currentMode));
+            }
+        }
+
+        function retryMistakes() {
+            if (mistakes.length === 0) return;
+            const retryPool = shuffleArray(mistakes.map(m => m.item));
+            currentMode = 'mistakes';
+            document.querySelectorAll('.mode-tabs .mode-tab-btn').forEach(btn => btn.classList.remove('active'));
+            startQuizWithPool(retryPool);
+        }
+
+        function startQuizWithPool(pool) {
+            activeQuestions = pool;
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            currentStreak = 0;
+            mistakes = [];
+
+            document.getElementById('question-card').style.display = 'flex';
+            document.getElementById('summary-card').style.display = 'none';
+
+            updateStatsUI();
+            renderQuestion();
+        }
+
+        function updateStatsUI() {
+            const total = activeQuestions.length;
+            const displayIdx = Math.min(currentIndex + 1, total);
+            document.getElementById('stat-current-num').textContent = `${displayIdx} / ${total}`;
+            document.getElementById('stat-correct-num').textContent = correctCount;
+            document.getElementById('stat-wrong-num').textContent = wrongCount;
+            document.getElementById('stat-streak-num').textContent = `${currentStreak} 🔥`;
+
+            const pct = total > 0 ? Math.round((currentIndex / total) * 100) : 0;
+            document.getElementById('progress-bar').style.width = pct + '%';
+        }
+
+        function renderQuestion() {
+            if (currentIndex >= activeQuestions.length) {
+                showSummary();
+                return;
+            }
+
+            answered = false;
+            const item = activeQuestions[currentIndex];
+            const prepared = prepareShuffledOptions(item);
+            currentOptions = prepared.options;
+            currentCorrectOptIdx = prepared.correctIndex;
+
+            document.getElementById('q-category').textContent = item.category;
+            document.getElementById('q-id-badge').textContent = `Pytanie #${item.id} z 60`;
+            document.getElementById('q-text').textContent = `${currentIndex + 1}. ${item.question}`;
+
+            const buttons = document.querySelectorAll('#options-grid .option-btn');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = false;
+                btn.classList.remove('correct', 'wrong', 'dimmed');
+                document.getElementById('opt-text-' + idx).textContent = currentOptions[idx];
+            });
+
+            const fb = document.getElementById('feedback-box');
+            fb.style.display = 'none';
+            fb.classList.remove('correct', 'wrong');
+
+            document.getElementById('btn-next').style.display = 'none';
+            updateStatsUI();
+        }
+
+        function submitChoiceAnswer(selectedIdx) {
+            if (answered) return;
+            answered = true;
+
+            const item = activeQuestions[currentIndex];
+            const isCorrect = selectedIdx === currentCorrectOptIdx;
+            const buttons = document.querySelectorAll('#options-grid .option-btn');
+
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === currentCorrectOptIdx) {
+                    btn.classList.add('correct');
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.classList.add('wrong');
+                } else {
+                    btn.classList.add('dimmed');
+                }
+            });
+
+            if (isCorrect) {
+                correctCount++;
+                currentStreak++;
+            } else {
+                wrongCount++;
+                currentStreak = 0;
+                mistakes.push({
+                    item,
+                    chosen: currentOptions[selectedIdx]
+                });
+            }
+
+            playTone(isCorrect);
+
+            const fb = document.getElementById('feedback-box');
+            const fbStatus = document.getElementById('feedback-status');
+            const fbExp = document.getElementById('feedback-explanation');
+
+            fb.classList.remove('correct', 'wrong');
+            fb.classList.add(isCorrect ? 'correct' : 'wrong');
+            fb.style.display = 'block';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            if (isCorrect) {
+                fbStatus.textContent = '✅ Brawo! Poprawna odpowiedź.';
+            } else {
+                fbStatus.textContent = `❌ Błędna odpowiedź! Poprawny wybór to (${letters[currentCorrectOptIdx]}): ${item.answer}`;
+            }
+
+            fbExp.textContent = item.explanation || '';
+
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.textContent = (currentIndex === activeQuestions.length - 1) ? 'Zobacz podsumowanie 🏁' : 'Następne pytanie ➔';
+            nextBtn.style.display = 'inline-flex';
+
+            updateStatsUI();
+            const pctAfter = Math.round(((currentIndex + 1) / activeQuestions.length) * 100);
+            document.getElementById('progress-bar').style.width = pctAfter + '%';
+        }
+
+        function nextQuestion() {
+            if (!answered) return;
+            currentIndex++;
+            renderQuestion();
+        }
+
+        function showSummary() {
+            document.getElementById('question-card').style.display = 'none';
+            const summaryCard = document.getElementById('summary-card');
+            summaryCard.style.display = 'flex';
+            document.getElementById('progress-bar').style.width = '100%';
+
+            const total = activeQuestions.length;
+            const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+            document.getElementById('summary-mode-label').textContent = `Zakres: ${getModeLabel(currentMode)} (${pct}% poprawnych)`;
+            document.getElementById('summary-score-val').textContent = `${correctCount} / ${total}`;
+
+            let rankText = '🌱 Dobry początek – skorzystaj z powtórki błędów i spróbuj ponownie!';
+            if (pct === 100) rankText = '👑 Perfekcyjny wynik! Ekspert Geopolityki Azji i Afryki!';
+            else if (pct >= 90) rankText = '🏆 Laureat Konkursu Geograficznego – znakomita znajomość konfliktów na świecie!';
+            else if (pct >= 75) rankText = '🧭 Bardzo dobry wynik – świetna orientacja we współczesnej geopolityce!';
+            else if (pct >= 55) rankText = '🗺️ Solidny wynik! Powtórz trudniejsze pytania, aby sięgnąć po podium.';
+            document.getElementById('summary-rank-badge').textContent = rankText;
+
+            const mistakesBox = document.getElementById('mistakes-box');
+            const mistakesList = document.getElementById('mistakes-list');
+            const retryBtn = document.getElementById('btn-retry-mistakes');
+
+            if (mistakes.length > 0) {
+                mistakesBox.style.display = 'block';
+                retryBtn.style.display = 'inline-flex';
+                retryBtn.textContent = `🔁 Powtórz tylko błędne (${mistakes.length})`;
+                document.getElementById('mistakes-count').textContent = mistakes.length;
+                mistakesList.innerHTML = mistakes.map(m => `
+                    <div class="mistake-item">
+                        <b>#${m.item.id}. ${m.item.question}</b><br>
+                        <span style="color:#fda4af;">Twoja odp.: ${m.chosen}</span><br>
+                        <span style="color:#34d399; font-weight:700;">Poprawna odp.: ${m.item.answer}</span>
+                    </div>
+                `).join('');
+            } else {
+                mistakesBox.style.display = 'none';
+                retryBtn.style.display = 'none';
+            }
+        }
+
+        // Skróty klawiszowe: 1-4 / A-D dla wyboru, Enter / Spacja dla przejścia dalej
+        document.addEventListener('keydown', (e) => {
+            if (document.getElementById('question-card').style.display === 'none') return;
+
+            const key = e.key.toLowerCase();
+            if (!answered) {
+                if (key === '1' || key === 'a') submitChoiceAnswer(0);
+                else if (key === '2' || key === 'b') submitChoiceAnswer(1);
+                else if (key === '3' || key === 'c') submitChoiceAnswer(2);
+                else if (key === '4' || key === 'd') submitChoiceAnswer(3);
+            } else if (key === 'enter' || key === ' ') {
+                e.preventDefault();
+                nextQuestion();
+            }
+        });
+
+        // Start
+        changeQuizMode('all');
+    </script>
+</body>
+
+</html>
