@@ -1,0 +1,3095 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <!-- Google Analytics Tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZP827DTZJ5"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-ZP827DTZJ5');
+    </script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Egzamin Ósmoklasisty – Język angielski 2025 (Pełny Arkusz)</title>
+
+    <!-- jsPDF do generowania raportu PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        :root {
+            --bg-dark: #070d18;
+            --panel-bg: rgba(15, 23, 42, 0.92);
+            --card-border: rgba(34, 197, 94, 0.35);
+            --primary: #22c55e;
+            --primary-hover: #16a34a;
+            --accent-cyan: #38bdf8;
+            --accent-purple: #a855f7;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-amber: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            padding: 24px 16px 80px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 920px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Belka górna */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .nav-link {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            color: #86efac;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            background: #16a34a;
+            color: #fff;
+            transform: translateX(-2px);
+        }
+
+        .timer-badge {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #38bdf8;
+            padding: 8px 16px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1rem;
+            font-variant-numeric: tabular-nums;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .timer-pause-btn {
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            color: #bae6fd;
+            border-radius: 7px;
+            padding: 3px 9px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .timer-pause-btn:hover {
+            background: rgba(56, 189, 248, 0.28);
+            color: #fff;
+        }
+
+        /* Pasek zapisu / wczytywania postępu */
+        .draft-bar {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .draft-info {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .draft-status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+            display: inline-block;
+        }
+
+        .draft-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .draft-btn {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .draft-btn:hover {
+            border-color: var(--primary);
+            color: #fff;
+            background: rgba(34, 197, 94, 0.14);
+        }
+
+        .draft-btn.danger:hover {
+            border-color: var(--accent-red);
+            background: rgba(239, 68, 68, 0.15);
+            color: #fecaca;
+        }
+
+        /* Nagłówek */
+        .exam-header {
+            background: linear-gradient(135deg, rgba(22, 101, 52, 0.32), rgba(15, 23, 42, 0.95));
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            border-radius: 20px;
+            padding: 26px 28px;
+            text-align: center;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+        }
+
+        .exam-header h1 {
+            font-size: 1.75rem;
+            background: linear-gradient(135deg, #f8fafc, #4ade80);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .exam-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .exam-meta {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .meta-pill {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            color: #cbd5e1;
+        }
+
+        /* Dane ucznia do raportu PDF */
+        .student-card {
+            background: var(--panel-bg);
+            border: 1px solid rgba(34, 197, 94, 0.32);
+            border-radius: 16px;
+            padding: 16px 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 140px;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .student-field label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #86efac;
+            margin-bottom: 5px;
+        }
+
+        .student-field input {
+            width: 100%;
+            background: rgba(2, 6, 23, 0.8);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #fff;
+            padding: 9px 12px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .student-field input:focus {
+            border-color: var(--primary);
+        }
+
+        /* Sekcja konfiguracji klucza API */
+        .api-banner {
+            background: rgba(30, 41, 59, 0.75);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            border-radius: 14px;
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.88rem;
+        }
+
+        .api-banner.connected {
+            border-color: rgba(34, 197, 94, 0.45);
+            background: rgba(20, 83, 45, 0.2);
+        }
+
+        .btn-small {
+            background: rgba(34, 197, 94, 0.18);
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            color: #bbf7d0;
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-small:hover {
+            background: var(--primary-hover);
+            color: #fff;
+        }
+
+        /* Pasek sekcji egzaminu */
+        .section-banner {
+            background: linear-gradient(90deg, rgba(22, 163, 74, 0.22), rgba(15, 23, 42, 0.9));
+            border-left: 4px solid var(--primary);
+            border-radius: 12px;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .section-banner h2 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: #dcfce7;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        /* Panel odtwarzacza audio (Rozumienie ze słuchu) */
+        .audio-player-bar {
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .audio-play-btn {
+            background: linear-gradient(135deg, #16a34a, #0284c7);
+            color: #fff;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .audio-play-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+        }
+
+        .audio-play-btn.playing {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+
+        .audio-status {
+            font-size: 0.85rem;
+            color: #86efac;
+            font-weight: 600;
+        }
+
+        .audio-mini-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            color: #86efac;
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .audio-mini-btn:hover {
+            background: rgba(34, 197, 94, 0.2);
+            color: #fff;
+        }
+
+        .audio-mini-btn.playing {
+            background: rgba(220, 38, 38, 0.85);
+            border-color: #f87171;
+            color: #fff;
+        }
+
+        /* Karta zadania */
+        .task-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 22px 24px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            transition: border-color 0.25s;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .task-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .task-points {
+            background: rgba(34, 197, 94, 0.16);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            padding: 3px 10px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .task-content {
+            font-size: 1rem;
+            line-height: 1.6;
+            color: #e2e8f0;
+            margin-bottom: 16px;
+        }
+
+        .sub-task-block {
+            background: rgba(30, 41, 59, 0.38);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        .sub-task-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .sub-task-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .sub-task-question {
+            font-weight: 700;
+            color: #f8fafc;
+            font-size: 0.98rem;
+        }
+
+        /* Opcje obrazkowe 1.1 - 1.3 */
+        .img-options-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .img-option-label {
+            background: rgba(15, 23, 42, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.28);
+            border-radius: 12px;
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .img-option-label:hover {
+            border-color: var(--primary);
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .img-option-label.selected {
+            border-color: var(--primary);
+            background: rgba(34, 197, 94, 0.22);
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.25);
+        }
+
+        .img-option-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 800;
+            color: #e2e8f0;
+        }
+
+        .img-option-label input[type="radio"] {
+            accent-color: var(--primary);
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+        }
+
+        .img-option-label img {
+            width: 100%;
+            max-height: 175px;
+            object-fit: contain;
+            background: #fff;
+            border-radius: 8px;
+            padding: 6px;
+        }
+
+        /* Opcje tekstowe */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            padding: 11px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+
+        .option-label:hover {
+            border-color: var(--primary);
+            background: rgba(34, 197, 94, 0.12);
+        }
+
+        .option-label input[type="radio"] {
+            accent-color: var(--primary);
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .option-label.selected {
+            border-color: var(--primary);
+            background: rgba(34, 197, 94, 0.22);
+            box-shadow: 0 0 12px rgba(34, 197, 94, 0.2);
+        }
+
+        /* Tabele dopasowań (Zadania 2, 3, 9) */
+        .match-pool {
+            background: rgba(2, 6, 23, 0.65);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            line-height: 1.65;
+            font-size: 0.95rem;
+        }
+
+        .match-pool-item {
+            margin-bottom: 6px;
+        }
+
+        .match-pool-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .match-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .match-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+            font-size: 0.95rem;
+            vertical-align: middle;
+        }
+
+        .match-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .letter-select {
+            background: #020617;
+            color: #f8fafc;
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            border-radius: 8px;
+            padding: 7px 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            min-width: 82px;
+        }
+
+        .letter-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+        }
+
+        /* Ramka ze słowami (Zadanie 11) */
+        .word-bank {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 8px;
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+            text-align: center;
+            font-weight: 700;
+            color: #dcfce7;
+        }
+
+        /* Pola tekstowe i luki */
+        .inline-gap-input {
+            background: rgba(2, 6, 23, 0.85);
+            border: 1px solid rgba(34, 197, 94, 0.45);
+            border-bottom: 2px solid var(--primary);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            outline: none;
+            min-width: 170px;
+            max-width: 100%;
+            margin: 2px 4px;
+        }
+
+        .inline-gap-input:focus {
+            border-color: #86efac;
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+        }
+
+        .inline-gap-select {
+            background: #020617;
+            border: 1px solid rgba(34, 197, 94, 0.55);
+            color: #86efac;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            margin: 0 4px;
+            cursor: pointer;
+        }
+
+        /* Ramki tekstów czytelniczych */
+        .reading-snippet {
+            background: rgba(2, 6, 23, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+            line-height: 1.65;
+            font-size: 0.96rem;
+            color: #e2e8f0;
+        }
+
+        .reading-snippet-flex {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .reading-snippet-flex .text-col {
+            flex: 1.6;
+            min-width: 240px;
+        }
+
+        .reading-snippet-flex .img-col {
+            flex: 0.9;
+            min-width: 160px;
+            text-align: center;
+        }
+
+        .reading-snippet-flex .img-col img {
+            width: 100%;
+            max-width: 220px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            background: #fff;
+        }
+
+        .email-box {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .email-meta {
+            background: rgba(30, 41, 59, 0.9);
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+            font-size: 0.88rem;
+            color: #cbd5e1;
+            display: grid;
+            grid-template-columns: 75px 1fr;
+            gap: 4px 10px;
+        }
+
+        .email-body {
+            padding: 16px;
+            line-height: 1.7;
+            font-size: 0.96rem;
+            color: #f1f5f9;
+        }
+
+        .email-body p {
+            margin-bottom: 10px;
+        }
+
+        .note-card {
+            background: rgba(30, 41, 59, 0.55);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            border-radius: 14px;
+            padding: 18px 20px;
+            line-height: 1.9;
+        }
+
+        /* Wypracowanie (Zadanie 14) */
+        .plain-textarea {
+            width: 100%;
+            min-height: 220px;
+            background: rgba(2, 6, 23, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #f8fafc;
+            border-radius: 12px;
+            padding: 14px;
+            font-size: 0.98rem;
+            font-family: inherit;
+            line-height: 1.65;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .plain-textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+        }
+
+        .email-starter {
+            color: #4ade80;
+            font-style: italic;
+            margin-bottom: 10px;
+            line-height: 1.6;
+            font-size: 0.98rem;
+        }
+
+        .word-counter-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.85rem;
+            padding: 8px 12px;
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 10px;
+            margin-top: 10px;
+        }
+
+        .word-count-badge {
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .word-count-badge.ok {
+            background: rgba(34, 197, 94, 0.18);
+            color: #4ade80;
+            border-color: rgba(34, 197, 94, 0.45);
+        }
+
+        .word-count-badge.danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #f87171;
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        /* Przycisk wyślij */
+        .submit-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            margin-top: 10px;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #16a34a, #0284c7);
+            color: #fff;
+            border: none;
+            padding: 16px 36px;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(22, 163, 74, 0.35);
+            transition: all 0.25s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .submit-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 30px rgba(22, 163, 74, 0.5);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        /* Sekcja wyników */
+        #results-container {
+            display: none;
+            flex-direction: column;
+            gap: 18px;
+            margin-top: 10px;
+        }
+
+        .score-summary-card {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(22, 101, 52, 0.3));
+            border: 1px solid rgba(34, 197, 94, 0.5);
+            border-radius: 20px;
+            padding: 26px;
+            text-align: center;
+        }
+
+        .big-score {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: #4ade80;
+            margin: 10px 0;
+        }
+
+        .pdf-btn {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35);
+            transition: all 0.2s;
+        }
+
+        .pdf-btn:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+        }
+
+        .result-task-item {
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 14px;
+            padding: 18px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .result-task-item.correct {
+            border-left-color: var(--accent-green);
+        }
+
+        .result-task-item.partial {
+            border-left-color: var(--accent-amber);
+        }
+
+        .result-task-item.wrong {
+            border-left-color: var(--accent-red);
+        }
+
+        .result-item-head {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .result-feedback {
+            font-size: 0.92rem;
+            color: #cbd5e1;
+            line-height: 1.55;
+            white-space: pre-line;
+        }
+
+        .result-solution {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.25);
+            font-size: 0.88rem;
+            color: #93c5fd;
+            white-space: pre-line;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-box {
+            background: #0f172a;
+            border: 1px solid var(--primary);
+            border-radius: 18px;
+            max-width: 480px;
+            width: 100%;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-box input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            background: #020617;
+            color: #fff;
+        }
+
+        @media (max-width: 680px) {
+            .student-card {
+                grid-template-columns: 1fr;
+            }
+            .img-options-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Górna nawigacja i stoper -->
+        <div class="top-bar">
+            <a href="egzaminy.html" class="nav-link">← Centrum Egzaminów</a>
+            <div class="timer-badge" id="timer-display">
+                <span>⏱️ Pozostały czas:</span>
+                <span id="time-left">110:00</span>
+                <button type="button" class="timer-pause-btn" id="timer-pause-btn" onclick="toggleTimerPause()">⏸️ Pauza</button>
+            </div>
+        </div>
+
+        <!-- Pasek zapisu / wznowienia -->
+        <div class="draft-bar">
+            <div class="draft-info">
+                <span class="draft-status-dot"></span>
+                <span>Autozapis w przeglądarce:</span>
+                <strong id="draft-status-text" style="color: #cbd5e1;">gotowy</strong>
+            </div>
+            <div class="draft-actions">
+                <button type="button" class="draft-btn" onclick="manualSaveDraft(this)">💾 Zapisz teraz</button>
+                <button type="button" class="draft-btn" onclick="exportDraftFile()">📥 Pobierz zapis (.json)</button>
+                <button type="button" class="draft-btn" onclick="document.getElementById('draft-file-input').click()">📂 Wczytaj z pliku</button>
+                <button type="button" class="draft-btn danger" onclick="resetExamDraft()">🔄 Resetuj</button>
+                <input type="file" id="draft-file-input" accept=".json,application/json" style="display: none;" onchange="importDraftFile(event)">
+            </div>
+        </div>
+
+        <!-- Nagłówek -->
+        <div class="exam-header">
+            <h1>Egzamin Ósmoklasisty – Język angielski 2025</h1>
+            <p>Oficjalny arkusz CKE z 15 maja 2025 r. (OJAP-100-2505). 14 zadań sprawdzających wszystkie umiejętności egzaminacyjne.<br>
+               Nagrania do zadań 1–4 odtwarzane są przez dwugłosowego lektora na kliknięcie przycisku.</p>
+            <div class="exam-meta">
+                <span class="meta-pill">🎧 14 zadań (4 z odsłuchem)</span>
+                <span class="meta-pill">🏆 Maks. 55 punktów</span>
+                <span class="meta-pill">⏱️ Czas pracy: 110 minut</span>
+                <span class="meta-pill">🤖 Ocena AI / Offline + PDF</span>
+            </div>
+        </div>
+
+        <!-- Dane ucznia -->
+        <div class="student-card">
+            <div class="student-field">
+                <label for="student_first_name">Imię ucznia (do raportu PDF)</label>
+                <input type="text" id="student_first_name" placeholder="np. Jan" oninput="saveExamDraft()">
+            </div>
+            <div class="student-field">
+                <label for="student_last_name">Nazwisko ucznia</label>
+                <input type="text" id="student_last_name" placeholder="np. Kowalski" oninput="saveExamDraft()">
+            </div>
+            <div class="student-field">
+                <label for="student_class">Klasa</label>
+                <input type="text" id="student_class" placeholder="np. 8b" oninput="saveExamDraft()">
+            </div>
+        </div>
+
+        <!-- Status klucza AI i ustawień lektora -->
+        <div class="api-banner" id="api-banner">
+            <span id="api-status-text">⚠️ Sprawdzanie klucza Gemini API...</span>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="angielski/pytania_angielski.html" class="btn-small">🎙️ Ustawienia lektora</a>
+                <button type="button" class="btn-small" onclick="toggleKeySettings()">🔑 Ustaw klucz AI</button>
+            </div>
+        </div>
+
+        <form id="exam-form">
+
+            <!-- ================= CZĘŚĆ I: ROZUMIENIE ZE SŁUCHU ================= -->
+            <div class="section-banner">
+                <h2>🎧 Część I: Rozumienie ze słuchu (Zadania 1–4)</h2>
+                <span style="font-size: 0.82rem; color: #86efac;">Kliknij przycisk przy zadaniu, aby odsłuchać nagranie</span>
+            </div>
+
+            <!-- ZADANIE 1 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 1. (Wybór wielokrotny)</span>
+                    <span class="task-points">0–5 pkt</span>
+                </div>
+                <div class="task-content">
+                    Usłyszysz dwukrotnie pięć tekstów. W zadaniach 1.1.–1.5., na podstawie informacji zawartych w nagraniu, z podanych odpowiedzi wybierz właściwą (<strong>A</strong>, <strong>B</strong> albo <strong>C</strong>).
+                </div>
+                <div class="audio-player-bar">
+                    <button type="button" class="audio-play-btn" id="btn-audio-t1" onclick="toggleAudioTrack('t1')">🔊 Odtwórz całe Zadanie 1 (Teksty 1–5)</button>
+                    <span class="audio-status" id="status-audio-t1">Gotowe do odtworzenia (2 głosy w dialogach)</span>
+                </div>
+
+                <!-- 1.1 -->
+                <div class="sub-task-block">
+                    <div class="sub-task-head">
+                        <span class="sub-task-question">1.1. What was in the parcel?</span>
+                        <button type="button" class="audio-mini-btn" id="btn-audio-t1_1" onclick="toggleAudioTrack('t1_1')">🔊 Tekst 1</button>
+                    </div>
+                    <div class="img-options-grid">
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_1" value="A"> <span>A.</span></div>
+                            <img src="assets/ang2025_1_1_A.png" alt="1.1 A – buty sportowe">
+                        </label>
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_1" value="B"> <span>B.</span></div>
+                            <img src="assets/ang2025_1_1_B.png" alt="1.1 B – słuchawki">
+                        </label>
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_1" value="C"> <span>C.</span></div>
+                            <img src="assets/ang2025_1_1_C.png" alt="1.1 C – koszulka">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 1.2 -->
+                <div class="sub-task-block">
+                    <div class="sub-task-head">
+                        <span class="sub-task-question">1.2. How is Jack going to get to school tomorrow?</span>
+                        <button type="button" class="audio-mini-btn" id="btn-audio-t1_2" onclick="toggleAudioTrack('t1_2')">🔊 Tekst 2</button>
+                    </div>
+                    <div class="img-options-grid">
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_2" value="A"> <span>A.</span></div>
+                            <img src="assets/ang2025_1_2_A.png" alt="1.2 A – rower">
+                        </label>
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_2" value="B"> <span>B.</span></div>
+                            <img src="assets/ang2025_1_2_B.png" alt="1.2 B – autobus">
+                        </label>
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_2" value="C"> <span>C.</span></div>
+                            <img src="assets/ang2025_1_2_C.png" alt="1.2 C – samochód">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 1.3 -->
+                <div class="sub-task-block">
+                    <div class="sub-task-head">
+                        <span class="sub-task-question">1.3. Where is the girl calling from?</span>
+                        <button type="button" class="audio-mini-btn" id="btn-audio-t1_3" onclick="toggleAudioTrack('t1_3')">🔊 Tekst 3</button>
+                    </div>
+                    <div class="img-options-grid">
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_3" value="A"> <span>A.</span></div>
+                            <img src="assets/ang2025_1_3_A.png" alt="1.3 A – gabinet lekarski">
+                        </label>
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_3" value="B"> <span>B.</span></div>
+                            <img src="assets/ang2025_1_3_B.png" alt="1.3 B – biblioteka">
+                        </label>
+                        <label class="img-option-label" onclick="selectRadio(this, '.img-option-label')">
+                            <div class="img-option-head"><input type="radio" name="t1_3" value="C"> <span>C.</span></div>
+                            <img src="assets/ang2025_1_3_C.png" alt="1.3 C – sklep z owocami i warzywami">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 1.4 -->
+                <div class="sub-task-block">
+                    <div class="sub-task-head">
+                        <span class="sub-task-question">1.4. The girl</span>
+                        <button type="button" class="audio-mini-btn" id="btn-audio-t1_4" onclick="toggleAudioTrack('t1_4')">🔊 Tekst 4</button>
+                    </div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t1_4" value="A"> <span><strong>A.</strong> offers James some help.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t1_4" value="B"> <span><strong>B.</strong> asks James to agree to something.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t1_4" value="C"> <span><strong>C.</strong> invites James to a party.</span></label>
+                    </div>
+                </div>
+
+                <!-- 1.5 -->
+                <div class="sub-task-block">
+                    <div class="sub-task-head">
+                        <span class="sub-task-question">1.5. What is the boy talking about?</span>
+                        <button type="button" class="audio-mini-btn" id="btn-audio-t1_5" onclick="toggleAudioTrack('t1_5')">🔊 Tekst 5</button>
+                    </div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t1_5" value="A"> <span><strong>A.</strong> a film somebody recommended to him</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t1_5" value="B"> <span><strong>B.</strong> a play he saw at the theatre</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t1_5" value="C"> <span><strong>C.</strong> a book he read for school</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZADANIE 2 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 2. (Dobieranie)</span>
+                    <span class="task-points">0–4 pkt</span>
+                </div>
+                <div class="task-content">
+                    Usłyszysz dwukrotnie cztery wypowiedzi związane z wizytą w ogrodzie zoologicznym. Na podstawie informacji zawartych w nagraniu dopasuj do każdej wypowiedzi (2.1.–2.4.) odpowiadające jej zdanie (<strong>A–E</strong>).<br>
+                    <strong>Uwaga!</strong> Jedno zdanie zostało podane dodatkowo i nie pasuje do żadnej wypowiedzi.
+                </div>
+                <div class="audio-player-bar">
+                    <button type="button" class="audio-play-btn" id="btn-audio-t2" onclick="toggleAudioTrack('t2')">🔊 Odtwórz Zadanie 2 (Wypowiedzi 1–4)</button>
+                    <span class="audio-status" id="status-audio-t2">Gotowe do odtworzenia</span>
+                </div>
+                <div class="match-pool">
+                    <div class="match-pool-item"><strong>A.</strong> While visiting the zoo, I did a written task.</div>
+                    <div class="match-pool-item"><strong>B.</strong> I really enjoyed a film shown at the zoo.</div>
+                    <div class="match-pool-item"><strong>C.</strong> I was surprised by what an animal was doing.</div>
+                    <div class="match-pool-item"><strong>D.</strong> I couldn’t see something I was interested in.</div>
+                    <div class="match-pool-item"><strong>E.</strong> I was scared by a noise when I was looking at some animals.</div>
+                </div>
+                <table class="match-table">
+                    <tr>
+                        <td><strong>2.1.</strong> Wypowiedź 1. <button type="button" class="audio-mini-btn" id="btn-audio-t2_1" onclick="toggleAudioTrack('t2_1')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t2_1">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>2.2.</strong> Wypowiedź 2. <button type="button" class="audio-mini-btn" id="btn-audio-t2_2" onclick="toggleAudioTrack('t2_2')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t2_2">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>2.3.</strong> Wypowiedź 3. <button type="button" class="audio-mini-btn" id="btn-audio-t2_3" onclick="toggleAudioTrack('t2_3')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t2_3">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>2.4.</strong> Wypowiedź 4. <button type="button" class="audio-mini-btn" id="btn-audio-t2_4" onclick="toggleAudioTrack('t2_4')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t2_4">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- ZADANIE 3 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 3. (Dobieranie reakcji)</span>
+                    <span class="task-points">0–4 pkt</span>
+                </div>
+                <div class="task-content">
+                    Usłyszysz dwukrotnie cztery wypowiedzi dotyczące czytania książek (3.1.–3.4.). Do każdej z nich dobierz właściwą reakcję (<strong>A–E</strong>).<br>
+                    <strong>Uwaga!</strong> Jedna reakcja została podana dodatkowo i nie pasuje do żadnej wypowiedzi.
+                </div>
+                <div class="audio-player-bar">
+                    <button type="button" class="audio-play-btn" id="btn-audio-t3" onclick="toggleAudioTrack('t3')">🔊 Odtwórz Zadanie 3 (Wypowiedzi 1–4)</button>
+                    <span class="audio-status" id="status-audio-t3">Gotowe do odtworzenia</span>
+                </div>
+                <div class="match-pool">
+                    <div class="match-pool-item"><strong>A.</strong> You may be right, but I prefer historical novels.</div>
+                    <div class="match-pool-item"><strong>B.</strong> You’re welcome. I’m glad you liked it.</div>
+                    <div class="match-pool-item"><strong>C.</strong> Oh, really? I need to congratulate him then.</div>
+                    <div class="match-pool-item"><strong>D.</strong> Oh, thank you. It was easier than I expected.</div>
+                    <div class="match-pool-item"><strong>E.</strong> Why don’t you take a detective story with you?</div>
+                </div>
+                <table class="match-table">
+                    <tr>
+                        <td><strong>3.1.</strong> Wypowiedź 1. <button type="button" class="audio-mini-btn" id="btn-audio-t3_1" onclick="toggleAudioTrack('t3_1')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t3_1">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>3.2.</strong> Wypowiedź 2. <button type="button" class="audio-mini-btn" id="btn-audio-t3_2" onclick="toggleAudioTrack('t3_2')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t3_2">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>3.3.</strong> Wypowiedź 3. <button type="button" class="audio-mini-btn" id="btn-audio-t3_3" onclick="toggleAudioTrack('t3_3')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t3_3">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>3.4.</strong> Wypowiedź 4. <button type="button" class="audio-mini-btn" id="btn-audio-t3_4" onclick="toggleAudioTrack('t3_4')" style="margin-left:8px;">🔊</button></td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t3_4">
+                                <option value="">– wybierz –</option>
+                                <option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- ZADANIE 4 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 4. (Otwarte – notatka z nagrania)</span>
+                    <span class="task-points">0–3 pkt</span>
+                </div>
+                <div class="task-content">
+                    Usłyszysz dwukrotnie rozmowę przyjaciół na temat wyjazdu na mecz piłki nożnej. Na podstawie informacji zawartych w nagraniu uzupełnij luki 4.1.–4.3. w notatce, tak aby jak najbardziej precyzyjnie oddać sens wysłuchanego tekstu. <strong>Luki należy uzupełnić w języku angielskim.</strong>
+                </div>
+                <div class="audio-player-bar">
+                    <button type="button" class="audio-play-btn" id="btn-audio-t4" onclick="toggleAudioTrack('t4')">🔊 Odtwórz Zadanie 4 (Rozmowa przyjaciół)</button>
+                    <span class="audio-status" id="status-audio-t4">Gotowe do odtworzenia (Boy + Girl)</span>
+                </div>
+                <div class="note-card">
+                    <div style="margin-bottom: 12px;">
+                        <img src="assets/ang2025_4.png" alt="Piłka nożna na bramce" style="max-width: 240px; width: 100%; border-radius: 10px; border: 1px solid rgba(148,163,184,0.35);">
+                    </div>
+                    <p>
+                        The boy’s dad wants to park the car next to
+                        <strong>4.1.</strong> <input type="text" class="inline-gap-input" id="t4_1" placeholder="uzupełnij po angielsku">,
+                        so they need to leave home early.
+                    </p>
+                    <p>
+                        After the match, they are going to have
+                        <strong>4.2.</strong> <input type="text" class="inline-gap-input" id="t4_2" placeholder="uzupełnij po angielsku"> for lunch.
+                    </p>
+                    <p>
+                        A ticket for someone under 16 costs
+                        <strong>4.3.</strong> <input type="text" class="inline-gap-input" id="t4_3" placeholder="liczba / słowo"> pounds.
+                    </p>
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:6px; text-align:right;">Źródło: computerweekly.com</div>
+                </div>
+            </div>
+
+            <!-- ================= CZĘŚĆ II: ZNAJOMOŚĆ FUNKCJI JĘZYKOWYCH ================= -->
+            <div class="section-banner">
+                <h2>💬 Część II: Znajomość funkcji językowych (Zadania 5–6)</h2>
+                <span style="font-size: 0.82rem; color: #86efac;">Reagowanie na sytuacje i uzupełnianie dialogów</span>
+            </div>
+
+            <!-- ZADANIE 5 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 5. (Wybór wielokrotny)</span>
+                    <span class="task-points">0–4 pkt</span>
+                </div>
+                <div class="task-content">
+                    Dla każdej z opisanych sytuacji (5.1.–5.4.) wybierz właściwą reakcję (<strong>A</strong>, <strong>B</strong> albo <strong>C</strong>).
+                </div>
+
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">5.1. Kolega chce pójść do kina na film, który Ci się nie podobał. Jak mu to odradzisz?</span></div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_1" value="A"> <span><strong>A.</strong> You aren’t allowed to watch it.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_1" value="B"> <span><strong>B.</strong> I can’t go and see it with you.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_1" value="C"> <span><strong>C.</strong> Don’t waste your time on it.</span></label>
+                    </div>
+                </div>
+
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">5.2. Chcesz poczęstować koleżankę tortem. Co powiesz?</span></div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_2" value="A"> <span><strong>A.</strong> Help yourself.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_2" value="B"> <span><strong>B.</strong> Thanks a lot.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_2" value="C"> <span><strong>C.</strong> The same to you.</span></label>
+                    </div>
+                </div>
+
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">5.3. Rozmawiasz z przyjaciółmi o koncercie, na którym niedawno byliście. Jak wyrazisz swoją opinię o nim?</span></div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_3" value="A"> <span><strong>A.</strong> That would be great.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_3" value="B"> <span><strong>B.</strong> It’s nice to hear about it.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_3" value="C"> <span><strong>C.</strong> I really enjoyed it.</span></label>
+                    </div>
+                </div>
+
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">5.4. Podczas dyskusji z kolegą chcesz przyznać mu rację. Co powiesz?</span></div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_4" value="A"> <span><strong>A.</strong> You’re right.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_4" value="B"> <span><strong>B.</strong> You can’t be serious.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t5_4" value="C"> <span><strong>C.</strong> You should agree with me.</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZADANIE 6 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 6. (Otwarte – uzupełnianie dialogów)</span>
+                    <span class="task-points">0–2 pkt</span>
+                </div>
+                <div class="task-content">
+                    Uzupełnij dialogi. Wpisz w każdą lukę (6.1.–6.2.) brakujący fragment wypowiedzi, tak aby otrzymać spójne i logiczne teksty. Wykorzystaj wyrazy podane w nawiasie, ale <strong>nie zmieniaj ich formy</strong>. Luki należy uzupełnić w języku angielskim.<br>
+                    <strong>Uwaga!</strong> W każdą lukę możesz wpisać <strong>maksymalnie trzy wyrazy</strong>, wliczając w to wyraz już podany.
+                </div>
+
+                <div class="sub-task-block" style="line-height: 1.9;">
+                    <strong>X:</strong> Where is Tom from?<br>
+                    <strong>Y:</strong> He <strong>6.1. (born)</strong> <input type="text" class="inline-gap-input" id="t6_1" placeholder="wpisz maks. 3 wyrazy"> in Spain, but he lives in London.
+                </div>
+
+                <div class="sub-task-block" style="line-height: 1.9;">
+                    <strong>X:</strong> Brian, <strong>6.2. (borrow)</strong> <input type="text" class="inline-gap-input" id="t6_2" placeholder="wpisz maks. 3 wyrazy"> your scooter this afternoon?<br>
+                    <strong>Y:</strong> Sure, but don’t let anyone else use it!
+                </div>
+            </div>
+
+            <!-- ================= CZĘŚĆ III: ROZUMIENIE TEKSTÓW PISANYCH ================= -->
+            <div class="section-banner">
+                <h2>📖 Część III: Rozumienie tekstów pisanych (Zadania 7–10)</h2>
+                <span style="font-size: 0.82rem; color: #86efac;">Czytanie ze zrozumieniem i przekazywanie informacji po polsku</span>
+            </div>
+
+            <!-- ZADANIE 7 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 7. (Wybór wielokrotny)</span>
+                    <span class="task-points">0–4 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przeczytaj teksty. W zadaniach 7.1.–7.4. z podanych odpowiedzi wybierz właściwą, zgodną z treścią tekstu (<strong>A</strong>, <strong>B</strong> albo <strong>C</strong>).
+                </div>
+
+                <!-- 7.1 -->
+                <div class="sub-task-block">
+                    <div class="reading-snippet" style="border-color: rgba(245,158,11,0.45);">
+                        <div style="font-weight:800; color:#fbbf24; margin-bottom:8px; letter-spacing:0.4px;">SARAH’S BLOG</div>
+                        Last month I took part in a cooking competition at my school! We had to send in a recipe for our favourite after-school snack. The recipes didn’t have to be original: they could be our family recipes or something we had found in a cookbook. I decided to send in a recipe for a toasted sandwich. It’s a snack I saw on a TV cooking programme. The judges liked it and I was invited to make it in the school cafeteria last Friday. I didn’t get into the top three, but I had a lot of fun. And now the really great thing: Tom Burns, the celebrity chef, was one of the judges and he talked to me during the event. He said he really liked my sandwich!
+                    </div>
+                    <div class="sub-task-question" style="margin-bottom:10px;">7.1. In the cooking competition, Sarah</div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_1" value="A"> <span><strong>A.</strong> won the first prize.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_1" value="B"> <span><strong>B.</strong> met a famous person.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_1" value="C"> <span><strong>C.</strong> made a snack from her family cookbook.</span></label>
+                    </div>
+                </div>
+
+                <!-- 7.2 -->
+                <div class="sub-task-block">
+                    <div class="reading-snippet" style="border-color: rgba(249,115,22,0.45);">
+                        No matter what you are going to celebrate, we’ll help you make it unforgettable. For example, it’s your brother’s birthday and you don’t know what to get him. Why don’t you buy a personalised present? We have lots of things to choose from. The most popular are flash drives and power banks. But we also offer mugs, bags, calendars, etc. Just select a product and we will add your photo or text. A few clicks and it’s done!
+                    </div>
+                    <div class="sub-task-question" style="margin-bottom:10px;">7.2. This advertisement is for someone who wants to</div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_2" value="A"> <span><strong>A.</strong> learn how to make a gadget.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_2" value="B"> <span><strong>B.</strong> find a place to organize a birthday party.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_2" value="C"> <span><strong>C.</strong> give someone a special gift.</span></label>
+                    </div>
+                </div>
+
+                <!-- 7.3 -->
+                <div class="sub-task-block">
+                    <div class="reading-snippet" style="background: rgba(250, 204, 21, 0.12); border-color: rgba(250, 204, 21, 0.45); color: #fef9c3;">
+                        Jim,<br>
+                        I won’t be able to drive Amy to her friend’s birthday party at the Kids’ Club.<br>
+                        Please take her to the party on your way to football practice. She has to be there at 5 p.m.<br>
+                        Don’t forget to take the money I’ve left you for a taxi – it’s on the kitchen table.<br>
+                        I know I can count on you!<br>
+                        <em>Mum</em>
+                    </div>
+                    <div class="sub-task-question" style="margin-bottom:10px;">7.3. Mum wrote the note to</div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_3" value="A"> <span><strong>A.</strong> give Jim some instructions.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_3" value="B"> <span><strong>B.</strong> encourage Jim to go to training.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_3" value="C"> <span><strong>C.</strong> thank Jim for his help.</span></label>
+                    </div>
+                </div>
+
+                <!-- 7.4 -->
+                <div class="sub-task-block">
+                    <div class="reading-snippet" style="border-color: rgba(56,189,248,0.4);">
+                        <div style="text-align:center; font-weight:800; color:#7dd3fc; margin-bottom:8px;"><em>Holly’s World</em> &nbsp;•&nbsp; Episode 13</div>
+                        Holly discovers that <em>Calico</em>, her grandma’s café, is going out of business because a new shopping centre has opened nearby and customers just don’t come to <em>Calico</em> anymore. The café was a special place because it brought people from the village together. To help her grandma, Holly decides to organize a singing competition at the café. Will customers choose the café or the shopping centre?
+                    </div>
+                    <div class="sub-task-question" style="margin-bottom:10px;">7.4. Episode 13 of <em>Holly’s World</em> is about</div>
+                    <div class="options-list">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_4" value="A"> <span><strong>A.</strong> Holly’s idea how to make her grandma’s café popular again.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_4" value="B"> <span><strong>B.</strong> an event organized at the shopping centre.</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t7_4" value="C"> <span><strong>C.</strong> Holly’s work as a waitress in <em>Calico</em>.</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZADANIE 8 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 8. (Uzupełnianie tekstu zdaniami)</span>
+                    <span class="task-points">0–3 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przeczytaj tekst, z którego usunięto trzy zdania. Wpisz w każdą lukę (8.1.–8.3.) literę, którą oznaczono brakujące zdanie (<strong>A–D</strong>), tak aby otrzymać spójny i logiczny tekst.<br>
+                    <strong>Uwaga!</strong> Jedno zdanie zostało podane dodatkowo i nie pasuje do żadnej luki.
+                </div>
+
+                <div class="reading-snippet">
+                    <div style="text-align:center; font-weight:800; color:#86efac; margin-bottom:12px; letter-spacing:0.5px;">DISCOVERY IN A CHIMNEY*</div>
+                    <p style="margin-bottom:10px;">
+                        While renovating a house in Surrey, a builder made an interesting discovery in an unused chimney.
+                        <strong>8.1.</strong>
+                        <select class="inline-gap-select" id="t8_1">
+                            <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                        </select>
+                        In it, a 7-year-old boy called Tom asked Santa Claus to bring him a few coloured pencils and a woollen hat. The builder was surprised at how little the boy had asked for, especially compared to what kids today want for Christmas.
+                        <strong>8.2.</strong>
+                        <select class="inline-gap-select" id="t8_2">
+                            <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                        </select>
+                        Tom – now an old man – read his own letter on the internet and phoned the builder. During their conversation, it turned out that young Tom had never got the presents. So the builder decided to make Tom’s childhood dream come true. He gave the old man a huge box of coloured pencils and a nice woollen hat. When Tom saw the presents, he was really happy.
+                        <strong>8.3.</strong>
+                        <select class="inline-gap-select" id="t8_3">
+                            <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option>
+                        </select>
+                        “But I’ll keep the hat,” he said smiling. “It will remind me that dreams can come true.”
+                    </p>
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                        <span>* Chimney – komin.</span>
+                        <span>Na podstawie: www.newsinlevels.com</span>
+                    </div>
+                </div>
+
+                <div class="match-pool">
+                    <div class="match-pool-item"><strong>A.</strong> To show how much times have changed, he posted a photo of the letter online.</div>
+                    <div class="match-pool-item"><strong>B.</strong> He decided to give his new pencils to a boy from a poor family he knew.</div>
+                    <div class="match-pool-item"><strong>C.</strong> The old man never met the builder, but decided to write a letter to him.</div>
+                    <div class="match-pool-item"><strong>D.</strong> It was a dirty old envelope which contained a 70-year-old letter.</div>
+                </div>
+            </div>
+
+            <!-- ZADANIE 9 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 9. (Dobieranie tekstów)</span>
+                    <span class="task-points">0–4 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przeczytaj opisy trzech statków (<strong>A–C</strong>) oraz zdania 9.1.–9.4. Do każdego zdania dopasuj właściwy opis.<br>
+                    <strong>Uwaga!</strong> Jeden z opisów pasuje do dwóch zdań.
+                </div>
+
+                <div class="match-pool">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+                        <div style="font-weight:800; color:#86efac; font-size:1.05rem; letter-spacing:0.6px;">MUSEUM SHIPS</div>
+                        <img src="assets/ang2025_9.png" alt="Museum Ships" style="max-width:200px; width:100%; border-radius:10px; border:1px solid rgba(148,163,184,0.35);">
+                    </div>
+                    <div class="match-pool-item" style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px dashed rgba(148,163,184,0.2);">
+                        <strong style="color:#4ade80;">A.</strong> The <em>Mary Rose</em> was King Henry VIII’s famous flagship, named after his sister Mary. In 1545, during the war against France, it sank near the English coast. The ship lay underwater for over 400 years. In October 1982, a special machine lifted the <em>Mary Rose</em> out of the sea. The event was watched live on television by 60 million people worldwide. The ship and all the objects found in it can be admired in the Mary Rose Museum located in Portsmouth.
+                    </div>
+                    <div class="match-pool-item" style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px dashed rgba(148,163,184,0.2);">
+                        <strong style="color:#4ade80;">B.</strong> The <em>Cutty Sark</em>, the fastest sailing ship of its time, has been visited by thousands of tourists since it was opened to the public in 1954. In 2007 the deck was damaged by fire, but fortunately most of the ship’s original structure was saved. On board you will meet people dressed up as characters from the ship’s past and hear their fascinating stories about the everyday activities of the ship’s crew during their long journeys.
+                    </div>
+                    <div class="match-pool-item">
+                        <strong style="color:#4ade80;">C.</strong> The <em>Golden Hinde</em> was the ship on which Sir Francis Drake sailed around the world between 1577 and 1580. It was originally known as the <em>Pelican</em>, but Drake renamed it. When it returned to Britain, the ship was put on public display in London. It remained there for 70 years until it was destroyed by wind, rain and water. In 1973 another <em>Golden Hinde</em> was built using traditional methods. It looks just like the one Drake sailed on. Through various practical activities on board, visitors can experience the life of a 16<sup>th</sup>-century sailor.
+                    </div>
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:10px; text-align:right;">Na podstawie: www.maryrose.org; www.rmg.co.uk; www.goldenhinde.co.uk • Źródło: thetudorials.com</div>
+                </div>
+
+                <table class="match-table">
+                    <tr>
+                        <td><strong>9.1.</strong> On this ship, people in historical costumes talk about life at sea.</td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t9_1">
+                                <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>9.2.</strong> This ship’s name was changed.</td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t9_2">
+                                <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>9.3.</strong> This ship was raised from the bottom of the sea.</td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t9_3">
+                                <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><strong>9.4.</strong> A copy was made of this ship.</td>
+                        <td style="text-align:right;">
+                            <select class="letter-select" id="t9_4">
+                                <option value="">– wybierz –</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- ZADANIE 10 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 10. (Otwarte – mediacja na język polski)</span>
+                    <span class="task-points">0–3 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przeczytaj teksty 1. i 2. Uzupełnij w e-mailu Ani luki 10.1.–10.3. zgodnie z treścią tekstów, tak aby jak najbardziej precyzyjnie oddać sens podanych informacji. <strong>Luki należy uzupełnić w języku polskim.</strong>
+                </div>
+
+                <div class="reading-snippet" style="border-color: rgba(148,163,184,0.4);">
+                    <div style="font-weight:800; color:#86efac; margin-bottom:6px; text-align:center;">Tekst 1. – EXCELLENT THEATRE EXPERIENCE!</div>
+                    <div style="color:#fbbf24; font-size:0.9rem; margin-bottom:8px;">King’s Cross Theatre, London &nbsp;|&nbsp; ★★★★ ‘Unbeatable. A delightful production’ <em>Evening Standard</em></div>
+                    This is a wonderful adaptation of Edith Nesbit’s classic novel <em>The Railway Children</em>, performed on a stage built in an unused part of a real railway station.<br><br>
+                    At the beginning of the play we meet Bobbie, Peter and Phyllis in their comfortable London house. When their father suddenly disappears, they have to move to the country to live in a much smaller house near a railway station. Their mother writes stories to earn money for the family. The children spend a lot of their free time at the station, where they discover new and exciting things about trains. However, the mystery remains – where is their father? To find out, come and see the play!<br><br>
+                    There are amazing special effects, and in the last scene a real old steam train comes onto the stage!
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:8px; text-align:right;">Na podstawie: www.londontheatredirect.com</div>
+                </div>
+
+                <div class="reading-snippet" style="border-color: rgba(56,189,248,0.45);">
+                    <div style="font-weight:800; color:#7dd3fc; margin-bottom:6px;">Tekst 2. – Mike <span style="font-weight:400; color:#94a3b8; font-size:0.85rem;">(16 March, 2.34 p.m.)</span></div>
+                    I decided to go and see <em>The Railway Children</em> with my cousin. The tickets were quite expensive, but it was worth it. The real steam train was an absolute hit! After the play we were able to get inside it! Then we visited a bookshop in the main hall of the train station, which offered books at half price.
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:6px; text-align:right;">Źródło: raisingteenstoday.com</div>
+                </div>
+
+                <div class="email-box">
+                    <div class="email-meta">
+                        <strong>Od:</strong><span>anna@mail.com</span>
+                        <strong>Do:</strong><span>marek@mail.com</span>
+                        <strong>Temat:</strong><span>Przedstawienie</span>
+                    </div>
+                    <div class="email-body">
+                        <p>Cześć Marku!</p>
+                        <p>
+                            Zarezerwowałam właśnie bilety na przedstawienie, na które chciałabym Cię zabrać, kiedy przyjedziesz do Londynu. Jest ono niezwykłe, bo scena teatralna znajduje się w nieużywanej części
+                            <strong>10.1.</strong> <input type="text" class="inline-gap-input" id="t10_1" placeholder="po polsku">.
+                        </p>
+                        <p>
+                            Sztuka jest adaptacją znanej książki. Główni bohaterowie to trójka dzieci, które muszą opuścić swój dom w mieście i zamieszkać na wsi, po tym jak nagle
+                            <strong>10.2.</strong> <input type="text" class="inline-gap-input" id="t10_2" placeholder="po polsku">. Warto obejrzeć tę sztukę, żeby poznać rozwiązanie tej tajemnicy.
+                        </p>
+                        <p>
+                            Czytałam opinie kilku widzów i wszyscy są zachwyceni. Jedna z osób napisała też, że po przedstawieniu można było
+                            <strong>10.3.</strong> <input type="text" class="inline-gap-input" id="t10_3" placeholder="po polsku"> ze zniżką.
+                        </p>
+                        <p style="margin-bottom:0;">Ania</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= CZĘŚĆ IV: ZNAJOMOŚĆ ŚRODKÓW JĘZYKOWYCH ================= -->
+            <div class="section-banner">
+                <h2>🧩 Część IV: Znajomość środków językowych (Zadania 11–13)</h2>
+                <span style="font-size: 0.82rem; color: #86efac;">Słownictwo i gramatyka</span>
+            </div>
+
+            <!-- ZADANIE 11 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 11. (Dobieranie wyrazów z ramki)</span>
+                    <span class="task-points">0–3 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przeczytaj tekst. Spośród wyrazów podanych w ramce wybierz te, które są poprawnym uzupełnieniem luk 11.1.–11.3. (<strong>A–F</strong>).<br>
+                    <strong>Uwaga!</strong> Trzy wyrazy zostały podane dodatkowo i nie pasują do żadnej luki.
+                </div>
+
+                <div class="word-bank">
+                    <div>A. at</div>
+                    <div>B. every</div>
+                    <div>C. fastest</div>
+                    <div>D. give</div>
+                    <div>E. largest</div>
+                    <div>F. let</div>
+                </div>
+
+                <div class="reading-snippet">
+                    <div style="text-align:center; font-weight:800; color:#86efac; margin-bottom:10px;">A FURRY CHAMPION</div>
+                    <div class="reading-snippet-flex">
+                        <div class="text-col">
+                            Meet Paris, the cutest dog goalkeeper in the world. She’s a 12-year-old Beagle with a special talent for football. She’s really good at catching footballs with her front paws. In fact, last year she broke the Guinness World Record for the <strong>11.1.</strong>
+                            <select class="inline-gap-select" id="t11_1">
+                                <option value="">–</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option>
+                            </select>
+                            number of footballs caught by a dog in one minute. Her owner says that Paris practises for 15 minutes <strong>11.2.</strong>
+                            <select class="inline-gap-select" id="t11_2">
+                                <option value="">–</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option>
+                            </select>
+                            afternoon. She doesn’t train longer than that, as her owner doesn’t want her to get bored.<br><br>
+                            Can your dog do similar tricks? If so, <strong>11.3.</strong>
+                            <select class="inline-gap-select" id="t11_3">
+                                <option value="">–</option><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option><option value="E">E</option><option value="F">F</option>
+                            </select>
+                            us know in the comments below!
+                            <div style="font-size:0.78rem; color:#94a3b8; margin-top:8px;">Na podstawie: www.dogtime.com • Źródło: pl.pinterest.com</div>
+                        </div>
+                        <div class="img-col">
+                            <img src="assets/ang2025_11.png" alt="A Furry Champion – pies bramkarz">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZADANIE 12 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 12. (Wybór wielokrotny)</span>
+                    <span class="task-points">0–3 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przeczytaj tekst. Wybierz poprawne uzupełnienie luk 12.1.–12.3. (<strong>A</strong>, <strong>B</strong> albo <strong>C</strong>).
+                </div>
+
+                <div class="reading-snippet" style="border-color: rgba(239,68,68,0.4);">
+                    <div style="text-align:center; margin-bottom:12px;">
+                        <img src="assets/ang2025_12.png" alt="Quilling – narzędzia i praca z papieru" style="max-width:680px; width:100%; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:#fff; padding:4px;">
+                    </div>
+                    <div style="text-align:center; font-weight:800; color:#fca5a5; margin-bottom:10px;">QUILLING – ART FOR EVERYONE</div>
+                    If you want to give someone a unique present, try quilling. This is a way of <strong>12.1.</strong> ______ lovely “pictures” from coloured strips of paper which you stick to a paper board. Quilling is quite cheap. It’s enough to have strips of paper in various colours, scissors, glue and two metal tools for holding the strips of paper and giving <strong>12.2.</strong> ______ the shapes you want. All these things can be bought in an ordinary stationery shop, where you buy your exercise books and pens for school. Quilling may be difficult <strong>12.3.</strong> ______, but with a little practice, you can become a real artist.
+                    <div style="font-size:0.78rem; color:#94a3b8; margin-top:8px; text-align:right;">Źródło: quillingcards.net; loveart.pl; www.amazon.in</div>
+                </div>
+
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">12.1.</span></div>
+                    <div class="options-grid">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_1" value="A"> <span><strong>A.</strong> creating</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_1" value="B"> <span><strong>B.</strong> created</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_1" value="C"> <span><strong>C.</strong> create</span></label>
+                    </div>
+                </div>
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">12.2.</span></div>
+                    <div class="options-grid">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_2" value="A"> <span><strong>A.</strong> they</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_2" value="B"> <span><strong>B.</strong> their</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_2" value="C"> <span><strong>C.</strong> them</span></label>
+                    </div>
+                </div>
+                <div class="sub-task-block">
+                    <div class="sub-task-head"><span class="sub-task-question">12.3.</span></div>
+                    <div class="options-grid">
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_3" value="A"> <span><strong>A.</strong> at first</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_3" value="B"> <span><strong>B.</strong> at all</span></label>
+                        <label class="option-label" onclick="selectRadio(this)"><input type="radio" name="t12_3" value="C"> <span><strong>C.</strong> at last</span></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ZADANIE 13 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 13. (Otwarte – tłumaczenie fragmentów zdań)</span>
+                    <span class="task-points">0–3 pkt</span>
+                </div>
+                <div class="task-content">
+                    Przetłumacz na język angielski fragmenty podane w nawiasach, tak aby otrzymać zdania logiczne i gramatycznie poprawne. <strong>Wymagana jest pełna poprawność ortograficzna wpisywanych fragmentów zdań.</strong><br>
+                    <strong>Uwaga!</strong> W każdą lukę możesz wpisać <strong>maksymalnie trzy wyrazy</strong>.
+                </div>
+
+                <div class="sub-task-block" style="line-height:1.9;">
+                    <strong>13.1.</strong> Where <strong>(widziałeś)</strong>
+                    <input type="text" class="inline-gap-input" id="t13_1" placeholder="maks. 3 wyrazy"> Tom yesterday?
+                </div>
+                <div class="sub-task-block" style="line-height:1.9;">
+                    <strong>13.2.</strong> I often use <strong>(rower mojego brata)</strong>
+                    <input type="text" class="inline-gap-input" id="t13_2" placeholder="maks. 3 wyrazy"> to go to the supermarket.
+                </div>
+                <div class="sub-task-block" style="line-height:1.9;">
+                    <strong>13.3.</strong> Excuse me, these trousers are not <strong>(wystarczająco długie)</strong>
+                    <input type="text" class="inline-gap-input" id="t13_3" placeholder="maks. 3 wyrazy"> for me. Can I try on another pair?
+                </div>
+            </div>
+
+            <!-- ================= CZĘŚĆ V: WYPOWIEDŹ PISEMNA ================= -->
+            <div class="section-banner">
+                <h2>✍️ Część V: Tworzenie wypowiedzi pisemnej (Zadanie 14)</h2>
+                <span style="font-size: 0.82rem; color: #86efac;">E-mail do kolegi poznanego za granicą (50–120 wyrazów)</span>
+            </div>
+
+            <!-- ZADANIE 14 -->
+            <div class="task-card">
+                <div class="task-header">
+                    <span class="task-title">Zadanie 14. (Wypowiedź pisemna – E-mail)</span>
+                    <span class="task-points">0–10 pkt</span>
+                </div>
+                <div class="task-content">
+                    Właśnie wróciłeś/wróciłaś z zagranicznej wycieczki szkolnej.<br>
+                    <strong>W e-mailu do kolegi poznanego za granicą:</strong>
+                    <ul style="margin: 8px 0 10px 22px;">
+                        <li>wyjaśnij, dlaczego uważasz wycieczkę za udaną</li>
+                        <li>napisz, jaki problem Twoja grupa miała w drodze powrotnej</li>
+                        <li>zaproś kolegę do siebie i zaproponuj, jak spędzicie wolny czas.</li>
+                    </ul>
+                    <em>Napisz swoją wypowiedź w języku angielskim. Podpisz się jako <strong>XYZ</strong>.</em><br>
+                    Rozwiń swoją wypowiedź w każdym z trzech podpunktów, tak aby osoba nieznająca polecenia w języku polskim uzyskała wszystkie wskazane w nim informacje. Pamiętaj, że długość wypowiedzi powinna wynosić <strong>od 50 do 120 wyrazów</strong> (nie licząc wyrazów podanych na początku wypowiedzi ani podpisu XYZ).
+                </div>
+
+                <div class="email-box">
+                    <div class="email-meta">
+                        <strong>Do:</strong><span>jack@xyz.uk</span>
+                        <strong>Temat:</strong><span>My trip abroad</span>
+                    </div>
+                    <div class="email-body">
+                        <div class="email-starter">
+                            Hi Jack,<br>
+                            I had a great time during my school trip abroad.
+                        </div>
+                        <textarea class="plain-textarea" id="t14_essay" oninput="updateEssayWordCount()" placeholder="Write your e-mail here (50–120 words) and sign as XYZ..."></textarea>
+                        <div class="word-counter-bar">
+                            <span style="color: #94a3b8;">Licznik wyrazów CKE (bez początku i podpisu XYZ; skróty typu <em>I've</em>, <em>don't</em> = 1 wyraz)</span>
+                            <span id="word-count-badge" class="word-count-badge">0 wyrazów (wymóg: 50–120)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRZYCISK ZAKOŃCZ -->
+            <div class="submit-section">
+                <button type="button" class="submit-btn" id="submit-btn" onclick="gradeExam()">
+                    ✅ Zakończ i sprawdź egzamin
+                </button>
+            </div>
+        </form>
+
+        <!-- WYNIKI -->
+        <div id="results-container">
+            <div class="score-summary-card">
+                <div style="font-size: 0.95rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px;">Wynik końcowy egzaminu</div>
+                <div class="big-score" id="final-score-text">0 / 55 pkt</div>
+                <div id="final-percent-text" style="font-size: 1.1rem; color: #86efac; font-weight: 600;"></div>
+                <button type="button" class="pdf-btn" id="pdf-btn" onclick="generatePdfReport()">
+                    📄 Pobierz oficjalny raport PDF
+                </button>
+            </div>
+            <div id="results-list" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        </div>
+    </div>
+
+    <!-- MODAL KLUCZA API -->
+    <div class="modal-overlay" id="api-modal">
+        <div class="modal-box">
+            <h3 style="color: #4ade80;">🔑 Konfiguracja klucza Gemini API</h3>
+            <p style="font-size: 0.88rem; color: #cbd5e1; line-height: 1.5;">
+                Klucz jest zapisywany lokalnie wyłącznie w Twojej przeglądarce (<code>localStorage</code>). Umożliwia ocenę e-maila (Zadanie 14) oraz elastyczną ocenę zadań otwartych (4, 6, 10, 13) przez AI. Bez klucza zadania 4, 6, 10 i 13 sprawdzą się automatycznie w trybie offline.
+            </p>
+            <input type="password" id="api-key-input" placeholder="Wklej swój klucz Gemini API (AIza...)">
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" class="draft-btn" onclick="closeKeyModal()">Anuluj</button>
+                <button type="button" class="btn-small" onclick="saveKeyModal()">💾 Zapisz klucz</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="na_serwer/pyt/czytanie_angielski.js"></script>
+    <script>
+        // =========================================================
+        // 1. TRANSKRYPCJA NAGRAŃ (WYŁĄCZNIE DO SYNTEZY MOWY TTS)
+        // =========================================================
+        const AUDIO_TRACKS = {
+            t1_1: [
+                { role: 'narrator', text: 'Text 1.' },
+                { role: 'woman', text: "Sam, your parcel's finally arrived." },
+                { role: 'boy', text: 'Great, just in time for tomorrow!' },
+                { role: 'woman', text: "But, please take your headphones off. We can't talk properly when you're wearing them." },
+                { role: 'boy', text: "OK. I'll open the parcel and try the trainers on. I hope they are the right size." },
+                { role: 'woman', text: 'How do they feel?' },
+                { role: 'boy', text: 'Mum, they are just perfect and they match my T-shirt. Thanks.' },
+                { role: 'woman', text: "You're welcome. I hope they will help you win the competition." }
+            ],
+            t1_2: [
+                { role: 'narrator', text: 'Text 2.' },
+                { role: 'woman', text: "Jack, I'm sorry but I won't be able to drive you to school tomorrow. I have to leave home half an hour earlier than usual. Could you go by bike?" },
+                { role: 'boy', text: 'Unfortunately, something is wrong with the back wheel, but I can take the bus.' },
+                { role: 'woman', text: "I'll just check the weather forecast. Oh no, it says it's going to rain all day. It's a 15-minute walk to the bus stop, you'll get terribly wet." },
+                { role: 'boy', text: "So can I go with you? I don't mind getting to school earlier." },
+                { role: 'woman', text: "OK. Let's do that. I'll drive you then. And we'll try to get your bike fixed at the weekend." }
+            ],
+            t1_3: [
+                { role: 'narrator', text: 'Text 3.' },
+                { role: 'girl', text: "Hi Dad! I'm calling to say that I'll be back a bit late today." },
+                { role: 'man', text: "Why? What's the matter?" },
+                { role: 'girl', text: "I still have to return the books I borrowed last month and now I'm waiting to buy some fruit for the class party tomorrow. It will take a while because there are a few people in front of me in the queue. But as soon as I'm done with everything, I'll come straight home." },
+                { role: 'man', text: "OK, but please be back before 5 and remember that you have a doctor's appointment at 6.30." }
+            ],
+            t1_4: [
+                { role: 'narrator', text: 'Text 4.' },
+                { role: 'girl', text: "Hi, James! Thanks for inviting me to your party. I'm looking forward to it. There's just one thing. My cousin is staying at my place this weekend, because he's helping me redecorate my room. Can I bring him with me? I don't want to leave him alone for the whole evening and I'm sure we'll all enjoy his company. Please call me back." }
+            ],
+            t1_5: [
+                { role: 'narrator', text: 'Text 5.' },
+                { role: 'boy', text: "The mystery kept me fascinated until the very end. It is based on Agatha Christie's book with the same title and Philip Ronin is the director. I had a very good place in the second row, so the actors were just a few metres from me. The stage was almost empty, with only a table and two chairs on it. I had to use my imagination, so it was different from watching a film. Next month I'm going to read the book for school. I wonder if I will like it." }
+            ],
+            t2_1: [
+                { role: 'narrator', text: 'Speaker 1.' },
+                { role: 'boy', text: "Last Saturday I went to the zoo which has recently opened in my city. I really wanted to watch the elephant feeding session at noon. But first I had to wait in a long queue to buy a ticket to get into the zoo. When I finally got to the elephants, the feeding was over! It's a pity I didn't buy the ticket online!" }
+            ],
+            t2_2: [
+                { role: 'narrator', text: 'Speaker 2.' },
+                { role: 'girl', text: 'Once, my grandparents took me and my older sister to the zoo. I was about 10 years old then. We were admiring the lions when suddenly I heard a very loud sound right behind me. I thought it was a wild animal so I was really afraid. But actually it was just my sister watching a loud video on her phone.' }
+            ],
+            t2_3: [
+                { role: 'narrator', text: 'Speaker 3.' },
+                { role: 'boy', text: "My class went to the zoo last week, and a guide showed us around. He gave us some sheets of paper with fun facts about the animals. But some parts of the texts were missing so we had to listen to him carefully to fill in the gaps on the sheets. I loved it and I'm looking forward to our next visit to the zoo." }
+            ],
+            t2_4: [
+                { role: 'narrator', text: 'Speaker 4.' },
+                { role: 'girl', text: "While I was at the zoo yesterday, I saw a monkey playing with a teddy bear, like children do. The monkey carried it and tried to give it food. It was amazing! I had no idea monkeys can play like that! I even recorded a film on my phone and shared it on my social media. It's really funny." }
+            ],
+            t3_1: [
+                { role: 'narrator', text: 'Number 1.' },
+                { role: 'woman', text: 'Could you recommend something to read on holiday?' }
+            ],
+            t3_2: [
+                { role: 'narrator', text: 'Number 2.' },
+                { role: 'man', text: 'I think fantasy books are great.' }
+            ],
+            t3_3: [
+                { role: 'narrator', text: 'Number 3.' },
+                { role: 'woman', text: 'Congratulations on winning the reading competition.' }
+            ],
+            t3_4: [
+                { role: 'narrator', text: 'Number 4.' },
+                { role: 'man', text: 'Thank you for the fantastic novel you gave me.' }
+            ],
+            t4: [
+                { role: 'boy', text: 'Hi, Emma, the Milton football team are playing an important match tomorrow. Do you want to come and watch it with me and my dad?' },
+                { role: 'girl', text: "Sure, I'd love to. But how are we going to get to the stadium?" },
+                { role: 'boy', text: "In my dad's car. He says we'll have to leave early if we want to find a place in the car park next to the cinema." },
+                { role: 'girl', text: "Can't we park next to the stadium?" },
+                { role: 'boy', text: "Well, that car park is only for team members. We'll pick you up at eleven o'clock, OK?" },
+                { role: 'girl', text: 'Great. And what about lunch? We might be hungry after the match.' },
+                { role: 'boy', text: "Don't worry, we can buy some hot dogs from the food truck at the stadium. Or we can go for pancakes at the snack bar right across the road." },
+                { role: 'girl', text: "I'm not a great fan of hot dogs, but pancakes would be great." },
+                { role: 'boy', text: 'OK, good idea, I like them too.' },
+                { role: 'girl', text: 'And how much are the tickets?' },
+                { role: 'boy', text: "An adult ticket costs 12 pounds, but it's only 5 pounds if you are under 16. So that will be 22 pounds for the three of us." },
+                { role: 'girl', text: "That's not expensive. I'll have enough money left to buy a Milton team scarf after the match." }
+            ]
+        };
+        AUDIO_TRACKS.t1 = [...AUDIO_TRACKS.t1_1, ...AUDIO_TRACKS.t1_2, ...AUDIO_TRACKS.t1_3, ...AUDIO_TRACKS.t1_4, ...AUDIO_TRACKS.t1_5];
+        AUDIO_TRACKS.t2 = [...AUDIO_TRACKS.t2_1, ...AUDIO_TRACKS.t2_2, ...AUDIO_TRACKS.t2_3, ...AUDIO_TRACKS.t2_4];
+        AUDIO_TRACKS.t3 = [...AUDIO_TRACKS.t3_1, ...AUDIO_TRACKS.t3_2, ...AUDIO_TRACKS.t3_3, ...AUDIO_TRACKS.t3_4];
+
+        // =========================================================
+        // 2. DWUGŁOSOWY ODTWARZACZ LEKTORA (OPARTY O czytanie_angielski.js)
+        // =========================================================
+        let activeAudioTrackId = null;
+        let audioPlaybackCancelled = false;
+
+        function selectDualEnglishVoices() {
+            const synth = window.speechSynthesis;
+            if (!synth) return { male: null, female: null, narrator: null };
+            const all = synth.getVoices();
+            const en = all.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+            const pool = en.length ? en : all;
+            const preferred = (typeof getPreferredVoice === 'function') ? getPreferredVoice() : pool[0];
+
+            const maleRe = /\b(male|david|mark|george|daniel|ryan|guy|arthur|oliver|liam|brian|andrew|christopher|eric|roger|steffan|thomas)\b/i;
+            const femaleRe = /\b(female|zira|hazel|susan|jenny|aria|sonia|libby|samantha|victoria|kate|emma|ana|clara|michelle|natasha)\b/i;
+
+            let maleVoice = pool.find(v => maleRe.test(v.name));
+            let femaleVoice = pool.find(v => femaleRe.test(v.name) && v !== maleVoice);
+
+            if (!maleVoice && pool.length > 0) {
+                maleVoice = pool.find(v => v !== femaleVoice) || pool[0];
+            }
+            if (!femaleVoice && pool.length > 1) {
+                femaleVoice = pool.find(v => v !== maleVoice) || pool[1];
+            }
+            if (!femaleVoice) femaleVoice = maleVoice;
+
+            return {
+                male: maleVoice,
+                female: femaleVoice,
+                narrator: preferred || maleVoice || femaleVoice
+            };
+        }
+
+        function resetAudioButtonsUI() {
+            document.querySelectorAll('.audio-play-btn').forEach(b => {
+                b.classList.remove('playing');
+                if (b.dataset.origLabel) b.innerHTML = b.dataset.origLabel;
+            });
+            document.querySelectorAll('.audio-mini-btn').forEach(b => {
+                b.classList.remove('playing');
+                if (b.dataset.origLabel) b.innerHTML = b.dataset.origLabel;
+            });
+            ['t1', 't2', 't3', 't4'].forEach(id => {
+                const st = document.getElementById(`status-audio-${id}`);
+                if (st && st.dataset.origStatus) st.innerText = st.dataset.origStatus;
+            });
+        }
+
+        function stopAudioTrack() {
+            audioPlaybackCancelled = true;
+            activeAudioTrackId = null;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (typeof stopDacKeepAlive === 'function') {
+                stopDacKeepAlive();
+            }
+            resetAudioButtonsUI();
+        }
+
+        function speakSegmentPromise(segment, voices, baseRate) {
+            return new Promise((resolve) => {
+                if (audioPlaybackCancelled) return resolve();
+                const safeText = (typeof prepareAcousticText === 'function')
+                    ? prepareAcousticText(segment.text)
+                    : segment.text;
+                if (!safeText) return resolve();
+
+                const utt = new SpeechSynthesisUtterance(safeText);
+                const isMale = segment.role === 'boy' || segment.role === 'man';
+                const isFemale = segment.role === 'girl' || segment.role === 'woman';
+
+                let chosenVoice = voices.narrator;
+                if (isMale && voices.male) chosenVoice = voices.male;
+                else if (isFemale && voices.female) chosenVoice = voices.female;
+
+                if (chosenVoice) {
+                    utt.voice = chosenVoice;
+                    utt.lang = chosenVoice.lang || 'en-GB';
+                } else {
+                    utt.lang = 'en-GB';
+                }
+
+                utt.rate = baseRate;
+                if (voices.male && voices.female && voices.male.name === voices.female.name) {
+                    utt.pitch = isMale ? 0.88 : (isFemale ? 1.15 : 1.0);
+                } else {
+                    utt.pitch = isMale ? 0.96 : (isFemale ? 1.05 : 1.0);
+                }
+
+                let settled = false;
+                const done = () => {
+                    if (settled) return;
+                    settled = true;
+                    resolve();
+                };
+
+                utt.onend = done;
+                utt.onerror = done;
+
+                setTimeout(() => {
+                    if (audioPlaybackCancelled) return done();
+                    window.speechSynthesis.speak(utt);
+                }, 40);
+            });
+        }
+
+        async function toggleAudioTrack(trackId) {
+            if (!('speechSynthesis' in window)) {
+                alert('Twoja przeglądarka nie obsługuje syntezy mowy (Web Speech API).');
+                return;
+            }
+
+            if (activeAudioTrackId === trackId) {
+                stopAudioTrack();
+                return;
+            }
+
+            stopAudioTrack();
+            const segments = AUDIO_TRACKS[trackId];
+            if (!segments || segments.length === 0) return;
+
+            audioPlaybackCancelled = false;
+            activeAudioTrackId = trackId;
+
+            const btn = document.getElementById(`btn-audio-${trackId}`);
+            if (btn) {
+                if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.innerHTML;
+                btn.classList.add('playing');
+                btn.innerHTML = '⏹️ Zatrzymaj';
+            }
+
+            const mainGroup = trackId.split('_')[0];
+            const statusEl = document.getElementById(`status-audio-${mainGroup}`);
+            if (statusEl) {
+                if (!statusEl.dataset.origStatus) statusEl.dataset.origStatus = statusEl.innerText;
+                statusEl.innerText = '▶️ Odtwarzanie nagrania...';
+            }
+
+            if (typeof startDacKeepAlive === 'function') startDacKeepAlive();
+            const voices = selectDualEnglishVoices();
+            const baseRate = (typeof getPreferredRate === 'function') ? getPreferredRate() : 1.0;
+
+            for (let i = 0; i < segments.length; i++) {
+                if (audioPlaybackCancelled) break;
+                const seg = segments[i];
+                if (statusEl && !audioPlaybackCancelled) {
+                    const roleNames = { boy: 'Boy', girl: 'Girl', man: 'Man / Dad', woman: 'Woman / Mum', narrator: 'Narrator' };
+                    statusEl.innerText = `▶️ Kwestia ${i + 1}/${segments.length} (${roleNames[seg.role] || 'Speaker'})`;
+                }
+                await speakSegmentPromise(seg, voices, baseRate);
+                if (!audioPlaybackCancelled && i < segments.length - 1) {
+                    await new Promise(r => setTimeout(r, 280));
+                }
+            }
+
+            if (!audioPlaybackCancelled) {
+                stopAudioTrack();
+            }
+        }
+
+        // =========================================================
+        // 3. STOPER (110 MINUT) I AUTOZAPIS STANU
+        // =========================================================
+        const EXAM_DRAFT_KEY = 'egzang2025_draft_v1';
+        let timeLeft = 110 * 60;
+        let isTimerPaused = false;
+        let examResults = { totalPoints: 0, maxPoints: 55, tasks: [] };
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            const el = document.getElementById('time-left');
+            if (el) el.innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function toggleTimerPause() {
+            isTimerPaused = !isTimerPaused;
+            const btn = document.getElementById('timer-pause-btn');
+            if (btn) btn.innerText = isTimerPaused ? '▶️ Wznów' : '⏸️ Pauza';
+            saveExamDraft(false);
+        }
+
+        setInterval(() => {
+            if (!isTimerPaused && timeLeft > 0) {
+                timeLeft--;
+                updateTimerDisplay();
+            }
+        }, 1000);
+
+        const RADIO_NAMES = ['t1_1', 't1_2', 't1_3', 't1_4', 't1_5', 't5_1', 't5_2', 't5_3', 't5_4', 't7_1', 't7_2', 't7_3', 't7_4', 't12_1', 't12_2', 't12_3'];
+        const SELECT_IDS = ['t2_1', 't2_2', 't2_3', 't2_4', 't3_1', 't3_2', 't3_3', 't3_4', 't8_1', 't8_2', 't8_3', 't9_1', 't9_2', 't9_3', 't9_4', 't11_1', 't11_2', 't11_3'];
+        const TEXT_IDS = ['t4_1', 't4_2', 't4_3', 't6_1', 't6_2', 't10_1', 't10_2', 't10_3', 't13_1', 't13_2', 't13_3', 't14_essay'];
+
+        function selectRadio(labelEl, selector = '.option-label') {
+            const input = labelEl.querySelector('input[type="radio"]');
+            const groupName = input.name;
+            document.querySelectorAll(`input[name="${groupName}"]`).forEach(r => {
+                const lbl = r.closest(selector) || r.closest('label');
+                if (lbl) lbl.classList.remove('selected');
+            });
+            input.checked = true;
+            labelEl.classList.add('selected');
+            saveExamDraft();
+        }
+
+        function getStudentInfo() {
+            const first = (document.getElementById('student_first_name')?.value || '').trim();
+            const last = (document.getElementById('student_last_name')?.value || '').trim();
+            const cls = (document.getElementById('student_class')?.value || '').trim();
+            return {
+                first, last, cls,
+                fullName: [first, last].filter(Boolean).join(' ') || 'Anonimowy uczeń',
+                hasAny: Boolean(first || last || cls)
+            };
+        }
+
+        function setDraftStatus(msg, color = '#94a3b8') {
+            const el = document.getElementById('draft-status-text');
+            if (el) {
+                el.innerText = msg;
+                el.style.color = color;
+            }
+        }
+
+        function collectExamState() {
+            const radios = {};
+            RADIO_NAMES.forEach(name => {
+                const checked = document.querySelector(`input[name="${name}"]:checked`);
+                if (checked) radios[name] = checked.value;
+            });
+            const selects = {};
+            SELECT_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) selects[id] = el.value;
+            });
+            const textInputs = {};
+            TEXT_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) textInputs[id] = el.value;
+            });
+            return {
+                version: 1,
+                exam: 'egzang2025',
+                savedAt: new Date().toLocaleString('pl-PL'),
+                timeLeft,
+                isTimerPaused,
+                student_first_name: document.getElementById('student_first_name')?.value || '',
+                student_last_name: document.getElementById('student_last_name')?.value || '',
+                student_class: document.getElementById('student_class')?.value || '',
+                radios,
+                selects,
+                textInputs
+            };
+        }
+
+        let draftSaveTimeout = null;
+        function saveExamDraft(immediate = false) {
+            const doSave = () => {
+                try {
+                    const state = collectExamState();
+                    localStorage.setItem(EXAM_DRAFT_KEY, JSON.stringify(state));
+                    setDraftStatus(`zapisano (${state.savedAt})`, '#4ade80');
+                } catch (e) {
+                    setDraftStatus('błąd zapisu', '#f87171');
+                }
+            };
+            if (immediate) {
+                clearTimeout(draftSaveTimeout);
+                doSave();
+            } else {
+                clearTimeout(draftSaveTimeout);
+                draftSaveTimeout = setTimeout(doSave, 300);
+            }
+        }
+
+        function manualSaveDraft(btn) {
+            saveExamDraft(true);
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = '✅ Zapisano!';
+                setTimeout(() => { btn.innerHTML = orig; }, 1400);
+            }
+        }
+
+        function applyExamState(state) {
+            if (!state || typeof state !== 'object') return;
+            document.querySelectorAll('#exam-form input[type="radio"]').forEach(r => {
+                r.checked = false;
+                const lbl = r.closest('label');
+                if (lbl) lbl.classList.remove('selected');
+            });
+            if (state.radios) {
+                Object.entries(state.radios).forEach(([name, val]) => {
+                    const inp = document.querySelector(`input[name="${name}"][value="${val}"]`);
+                    if (inp) {
+                        inp.checked = true;
+                        const lbl = inp.closest('label');
+                        if (lbl) lbl.classList.add('selected');
+                    }
+                });
+            }
+            SELECT_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = (state.selects && state.selects[id]) ? state.selects[id] : '';
+            });
+            TEXT_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = (state.textInputs && state.textInputs[id]) ? state.textInputs[id] : '';
+            });
+            ['student_first_name', 'student_last_name', 'student_class'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = state[id] || '';
+            });
+            if (typeof state.timeLeft === 'number' && state.timeLeft >= 0) timeLeft = state.timeLeft;
+            if (typeof state.isTimerPaused === 'boolean') {
+                isTimerPaused = state.isTimerPaused;
+                const pBtn = document.getElementById('timer-pause-btn');
+                if (pBtn) pBtn.innerText = isTimerPaused ? '▶️ Wznów' : '⏸️ Pauza';
+            }
+            updateTimerDisplay();
+            updateEssayWordCount();
+        }
+
+        function exportDraftFile() {
+            const state = collectExamState();
+            saveExamDraft(true);
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const now = new Date();
+            const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+            a.href = url;
+            a.download = `E8_Angielski_2025_Zapis_${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            setDraftStatus('Pobrano kopię zapasową (.json)', '#38bdf8');
+        }
+
+        function importDraftFile(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    applyExamState(parsed);
+                    saveExamDraft(true);
+                    setDraftStatus(`Wczytano z pliku (${parsed.savedAt || file.name})`, '#4ade80');
+                } catch (err) {
+                    alert('Nieprawidłowy plik zapisu egzaminu (.json).');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+            event.target.value = '';
+        }
+
+        function resetExamDraft() {
+            if (!confirm('Czy na pewno chcesz wyczyścić wszystkie odpowiedzi i zresetować czas do 110:00?')) return;
+            localStorage.removeItem(EXAM_DRAFT_KEY);
+            isTimerPaused = false;
+            timeLeft = 110 * 60;
+            const pBtn = document.getElementById('timer-pause-btn');
+            if (pBtn) pBtn.innerText = '⏸️ Pauza';
+            applyExamState({
+                timeLeft: 110 * 60,
+                isTimerPaused: false,
+                radios: {},
+                selects: {},
+                textInputs: {},
+                student_first_name: '',
+                student_last_name: '',
+                student_class: ''
+            });
+            const res = document.getElementById('results-container');
+            if (res) res.style.display = 'none';
+            setDraftStatus('Wyczyszczono (nowe podejście)', '#94a3b8');
+        }
+
+        // =========================================================
+        // 4. LICZNIK WYRAZÓW ZGODNY Z ZASADAMI CKE (ZADANIE 14)
+        // =========================================================
+        function countWordsCKE(text) {
+            if (!text) return 0;
+            let cleaned = text.replace(/(?:\r?\n|\s)+xyz[.!]?\s*$/i, '').trim();
+            cleaned = cleaned.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, ' ');
+            const tokens = cleaned.trim().split(/\s+/).filter(tok => /[a-zA-Z0-9ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(tok));
+            return tokens.length;
+        }
+
+        function updateEssayWordCount() {
+            const ta = document.getElementById('t14_essay');
+            const badge = document.getElementById('word-count-badge');
+            if (!ta || !badge) return;
+            const count = countWordsCKE(ta.value);
+            badge.classList.remove('ok', 'danger');
+            if (count >= 50 && count <= 120) {
+                badge.classList.add('ok');
+                badge.innerText = `${count} wyrazów (norma CKE: 50–120 ✓)`;
+            } else if (count > 0 && count < 40) {
+                badge.classList.add('danger');
+                badge.innerText = `${count} wyrazów (poniżej 40! oceniana tylko treść)`;
+            } else if (count > 120) {
+                badge.innerText = `${count} wyrazów (powyżej 120 – skróć wypowiedź)`;
+            } else {
+                badge.innerText = `${count} wyrazów (wymóg: 50–120)`;
+            }
+        }
+
+        // =========================================================
+        // 5. ZARZĄDZANIE KLUCZEM GEMINI API
+        // =========================================================
+        function getStoredGeminiKey() {
+            return (localStorage.getItem('gemini_api_key') || '').trim();
+        }
+
+        function checkApiBanner() {
+            const key = getStoredGeminiKey();
+            const banner = document.getElementById('api-banner');
+            const text = document.getElementById('api-status-text');
+            if (key.length > 10) {
+                const model = localStorage.getItem('gemini_selected_model') || 'gemini-3.8-flash';
+                banner.classList.add('connected');
+                text.innerHTML = `✅ <strong>Klucz Gemini AI aktywny</strong> (model: <code>${model}</code>) – zadania otwarte (4, 6, 10, 13) i e-mail (14) oceni egzaminator AI wg kryteriów CKE.`;
+            } else {
+                banner.classList.remove('connected');
+                text.innerHTML = '⚠️ Tryb offline (brak klucza Gemini API) – zadania zamknięte oraz otwarte 4, 6, 10, 13 sprawdzą się automatycznie; do oceny e-maila (zad. 14) podaj klucz AI.';
+            }
+        }
+
+        function toggleKeySettings() {
+            document.getElementById('api-key-input').value = getStoredGeminiKey();
+            document.getElementById('api-modal').style.display = 'flex';
+        }
+        function closeKeyModal() {
+            document.getElementById('api-modal').style.display = 'none';
+        }
+        function saveKeyModal() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (val.length > 5) localStorage.setItem('gemini_api_key', val);
+            else localStorage.removeItem('gemini_api_key');
+            closeKeyModal();
+            checkApiBanner();
+        }
+
+        // =========================================================
+        // 6. KLUCZ ZADAŃ ZAMKNIĘTYCH ORAZ OCENA OFFLINE ZADAŃ OTWARTYCH
+        // =========================================================
+        const CLOSED_GROUPS = [
+            {
+                nr: 1, type: 'Rozumienie ze słuchu (Wybór A/B/C)', max: 5,
+                items: [
+                    { sub: '1.1', kind: 'radio', name: 't1_1', correct: 'A', desc: 'A (trainers)', why: 'Sam otwiera paczkę i przymierza buty sportowe („try the trainers on”).' },
+                    { sub: '1.2', kind: 'radio', name: 't1_2', correct: 'C', desc: 'C (samochód)', why: 'Rower ma problem z kołem, a przez deszcz mama decyduje się podwieźć go samochodem („I\'ll drive you then”).' },
+                    { sub: '1.3', kind: 'radio', name: 't1_3', correct: 'C', desc: 'C (sklep z owocami)', why: 'Dziewczyna mówi, że teraz stoi w kolejce po owoce („now I\'m waiting to buy some fruit”).' },
+                    { sub: '1.4', kind: 'radio', name: 't1_4', correct: 'B', desc: 'B (asks James to agree)', why: 'Dziewczyna pyta Jamesa, czy może przyprowadzić kuzyna na przyjęcie („Can I bring him with me?”).' },
+                    { sub: '1.5', kind: 'radio', name: 't1_5', correct: 'B', desc: 'B (a play at the theatre)', why: 'Chłopiec wspomina drugi rząd, aktorów kilka metrów od niego i niemal pustą scenę.' }
+                ]
+            },
+            {
+                nr: 2, type: 'Rozumienie ze słuchu (Dobieranie A–E)', max: 4,
+                items: [
+                    { sub: '2.1', kind: 'select', id: 't2_1', correct: 'D', desc: 'D', why: 'Przez długą kolejkę spóźnił się na karmienie słoni („the feeding was over”).' },
+                    { sub: '2.2', kind: 'select', id: 't2_2', correct: 'E', desc: 'E', why: 'Wystraszyła się głośnego dźwięku podczas oglądania lwów.' },
+                    { sub: '2.3', kind: 'select', id: 't2_3', correct: 'A', desc: 'A', why: 'Przewodnik rozdał karty pracy, w których uczniowie uzupełniali luki.' },
+                    { sub: '2.4', kind: 'select', id: 't2_4', correct: 'C', desc: 'C', why: 'Dziewczyna była zaskoczona, jak małpa bawiła się pluszowym misiem.' }
+                ]
+            },
+            {
+                nr: 3, type: 'Rozumienie ze słuchu – Funkcje (Dobieranie A–E)', max: 4,
+                items: [
+                    { sub: '3.1', kind: 'select', id: 't3_1', correct: 'E', desc: 'E (Why don\'t you take...)', why: 'Prośba o polecenie książki na wakacje („Could you recommend something...?”).' },
+                    { sub: '3.2', kind: 'select', id: 't3_2', correct: 'A', desc: 'A (You may be right...)', why: 'Reakcja na opinię o książkach fantasy.' },
+                    { sub: '3.3', kind: 'select', id: 't3_3', correct: 'D', desc: 'D (Oh, thank you...)', why: 'Podziękowanie za gratulacje z okazji wygranej w konkursie czytelniczym.' },
+                    { sub: '3.4', kind: 'select', id: 't3_4', correct: 'B', desc: 'B (You\'re welcome...)', why: 'Reakcja na podziękowanie za prezent (powieść).' }
+                ]
+            },
+            {
+                nr: 5, type: 'Znajomość funkcji językowych (Wybór A/B/C)', max: 4,
+                items: [
+                    { sub: '5.1', kind: 'radio', name: 't5_1', correct: 'C', desc: 'C (Don\'t waste your time on it.)', why: 'Odradzanie pójścia na słaby film.' },
+                    { sub: '5.2', kind: 'radio', name: 't5_2', correct: 'A', desc: 'A (Help yourself.)', why: 'Zwrot oznaczający „Częstuj się”.' },
+                    { sub: '5.3', kind: 'radio', name: 't5_3', correct: 'C', desc: 'C (I really enjoyed it.)', why: 'Wyrażenie pozytywnej opinii o koncercie z przeszłości.' },
+                    { sub: '5.4', kind: 'radio', name: 't5_4', correct: 'A', desc: 'A (You\'re right.)', why: 'Przyznanie koledze racji w dyskusji.' }
+                ]
+            },
+            {
+                nr: 7, type: 'Rozumienie tekstów pisanych (Wybór A/B/C)', max: 4,
+                items: [
+                    { sub: '7.1', kind: 'radio', name: 't7_1', correct: 'B', desc: 'B (met a famous person)', why: 'Słynny szef kuchni Tom Burns był jurorem i porozmawiał z Sarą.' },
+                    { sub: '7.2', kind: 'radio', name: 't7_2', correct: 'C', desc: 'C (give someone a special gift)', why: 'Reklama spersonalizowanych prezentów ze zdjęciem lub napisem.' },
+                    { sub: '7.3', kind: 'radio', name: 't7_3', correct: 'A', desc: 'A (give Jim some instructions)', why: 'Mama zostawia Jimowi wskazówki, jak odwieźć siostrę na przyjęcie.' },
+                    { sub: '7.4', kind: 'radio', name: 't7_4', correct: 'A', desc: 'A (Holly\'s idea...)', why: 'Holly organizuje konkurs śpiewania, by znów przyciągnąć klientów do kawiarni babci.' }
+                ]
+            },
+            {
+                nr: 8, type: 'Rozumienie tekstów pisanych (Luki A–D)', max: 3,
+                items: [
+                    { sub: '8.1', kind: 'select', id: 't8_1', correct: 'D', desc: 'D', why: 'Opis znaleziska w kominie (stara koperta z listem sprzed 70 lat) – potem „In it, a 7-year-old boy...”.' },
+                    { sub: '8.2', kind: 'select', id: 't8_2', correct: 'A', desc: 'A', why: 'Budowniczy wrzucił zdjęcie listu do sieci – potem „Tom... read his own letter on the internet”.' },
+                    { sub: '8.3', kind: 'select', id: 't8_3', correct: 'B', desc: 'B', why: 'Kontrast między oddaniem kredek potrzebującemu chłopcu a zatrzymaniem czapki („But I\'ll keep the hat”).' }
+                ]
+            },
+            {
+                nr: 9, type: 'Rozumienie tekstów pisanych (Dobieranie A–C)', max: 4,
+                items: [
+                    { sub: '9.1', kind: 'select', id: 't9_1', correct: 'B', desc: 'B (Cutty Sark)', why: 'Na pokładzie ludzie przebrani za historyczne postacie opowiadają o życiu załogi.' },
+                    { sub: '9.2', kind: 'select', id: 't9_2', correct: 'C', desc: 'C (Golden Hinde)', why: 'Statek początkowo nazywał się „Pelican”, ale Drake zmienił jego nazwę.' },
+                    { sub: '9.3', kind: 'select', id: 't9_3', correct: 'A', desc: 'A (Mary Rose)', why: 'W 1982 r. specjalna maszyna podniosła wrak z dna morza.' },
+                    { sub: '9.4', kind: 'select', id: 't9_4', correct: 'C', desc: 'C (Golden Hinde)', why: 'W 1973 r. zbudowano replikę statku tradycyjnymi metodami.' }
+                ]
+            },
+            {
+                nr: 11, type: 'Znajomość środków językowych (Ramka A–F)', max: 3,
+                items: [
+                    { sub: '11.1', kind: 'select', id: 't11_1', correct: 'E', desc: 'E (largest)', why: 'Rekord Guinnessa za największą liczbę piłek złapanych przez psa w minutę („largest number”).' },
+                    { sub: '11.2', kind: 'select', id: 't11_2', correct: 'B', desc: 'B (every)', why: 'Paris trenuje przez 15 minut każdego popołudnia („every afternoon”).' },
+                    { sub: '11.3', kind: 'select', id: 't11_3', correct: 'F', desc: 'F (let)', why: 'Stały zwrot „let us know” (dajcie nam znać).' }
+                ]
+            },
+            {
+                nr: 12, type: 'Znajomość środków językowych (Wybór A/B/C)', max: 3,
+                items: [
+                    { sub: '12.1', kind: 'radio', name: 't12_1', correct: 'A', desc: 'A (creating)', why: 'Po przyimku „of” stosujemy formę gerundialną -ing („a way of creating”).' },
+                    { sub: '12.2', kind: 'radio', name: 't12_2', correct: 'C', desc: 'C (them)', why: 'Zaimek w formie dopełnienia odnoszący się do pasków papieru („giving them the shapes”).' },
+                    { sub: '12.3', kind: 'radio', name: 't12_3', correct: 'A', desc: 'A (at first)', why: 'Wyrażenie „at first” (na początku), w kontraście do późniejszej wprawy.' }
+                ]
+            }
+        ];
+
+        function normText(s) {
+            return (s || '').toLowerCase().replace(/[’`]/g, "'").replace(/[.,!?;:"()\-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function levenshtein(a, b) {
+            const m = a.length, n = b.length;
+            const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+            for (let i = 0; i <= m; i++) dp[i][0] = i;
+            for (let j = 0; j <= n; j++) dp[0][j] = j;
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+                }
+            }
+            return dp[m][n];
+        }
+
+        function matchWithTolerance(userVal, acceptedList, maxDist = 1) {
+            const u = normText(userVal);
+            if (!u) return false;
+            return acceptedList.some(acc => {
+                const a = normText(acc);
+                if (u === a) return true;
+                if (maxDist > 0 && a.length >= 4 && levenshtein(u, a) <= maxDist) return true;
+                return false;
+            });
+        }
+
+        function gradeTask4Offline() {
+            const v1 = document.getElementById('t4_1').value.trim();
+            const v2 = document.getElementById('t4_2').value.trim();
+            const v3 = document.getElementById('t4_3').value.trim();
+
+            const ok1 = matchWithTolerance(v1, ['the cinema', 'a cinema', 'cinema'], 1);
+            const ok2 = matchWithTolerance(v2, ['pancakes', 'some pancakes', 'pancake'], 1);
+            const ok3 = matchWithTolerance(v3, ['5', 'five', '5 pounds', 'five pounds'], 1);
+
+            const score = (ok1 ? 1 : 0) + (ok2 ? 1 : 0) + (ok3 ? 1 : 0);
+            const fb = [
+                `4.1: ${ok1 ? '✓' : '✗'} (${v1 || 'brak'}) — oczekiwano: the cinema`,
+                `4.2: ${ok2 ? '✓' : '✗'} (${v2 || 'brak'}) — oczekiwano: pancakes`,
+                `4.3: ${ok3 ? '✓' : '✗'} (${v3 || 'brak'}) — oczekiwano: 5 / five`
+            ].join('\n');
+            return {
+                score,
+                userAns: `4.1: ${v1 || 'brak'} | 4.2: ${v2 || 'brak'} | 4.3: ${v3 || 'brak'}`,
+                feedback: `🔎 Ocena automatyczna (offline): ${score}/3 pkt\n${fb}`
+            };
+        }
+
+        function gradeTask6Offline() {
+            const v1 = document.getElementById('t6_1').value.trim();
+            const v2 = document.getElementById('t6_2').value.trim();
+
+            const w1 = v1 ? v1.split(/\s+/).length : 0;
+            const w2 = v2 ? v2.split(/\s+/).length : 0;
+
+            const ok1 = w1 <= 3 && matchWithTolerance(v1, ['was born'], 0);
+            const ok2 = w2 <= 3 && matchWithTolerance(v2, ['can i borrow', 'could i borrow', 'may i borrow'], 0);
+
+            const score = (ok1 ? 1 : 0) + (ok2 ? 1 : 0);
+            const fb = [
+                `6.1: ${ok1 ? '✓' : '✗'} (${v1 || 'brak'}) — oczekiwano: was born (maks. 3 wyrazy, bez zmiany „born”)`,
+                `6.2: ${ok2 ? '✓' : '✗'} (${v2 || 'brak'}) — oczekiwano: can I borrow / could I borrow / may I borrow`
+            ].join('\n');
+            return {
+                score,
+                userAns: `6.1: ${v1 || 'brak'} | 6.2: ${v2 || 'brak'}`,
+                feedback: `🔎 Ocena automatyczna (offline): ${score}/2 pkt\n${fb}`
+            };
+        }
+
+        function gradeTask10Offline() {
+            const v1 = document.getElementById('t10_1').value.trim();
+            const v2 = document.getElementById('t10_2').value.trim();
+            const v3 = document.getElementById('t10_3').value.trim();
+
+            const ok1 = matchWithTolerance(v1, ['dworca kolejowego', 'stacji kolejowej', 'prawdziwego dworca kolejowego', 'prawdziwej stacji kolejowej', 'dworca', 'stacji'], 1);
+            const ok2 = matchWithTolerance(v2, [
+                'znika ich ojciec', 'zniknął ich ojciec', 'zaginął ich ojciec', 'znika ich tata',
+                'zniknął ich tata', 'zaginął ich tata', 'ojciec znika', 'tata znika',
+                'ojciec zniknął', 'tata zniknął', 'ich ojciec znika', 'ich ojciec zniknął',
+                'ich ojciec zaginął', 'ich tata zaginął', 'ich tata zniknął', 'zniknął ojciec'
+            ], 1);
+            const ok3 = matchWithTolerance(v3, ['kupić książki', 'kupić książkę', 'kupić tam książki', 'nabyć książki', 'kupować książki'], 1);
+
+            const score = (ok1 ? 1 : 0) + (ok2 ? 1 : 0) + (ok3 ? 1 : 0);
+            const fb = [
+                `10.1: ${ok1 ? '✓' : '✗'} (${v1 || 'brak'}) — oczekiwano: stacji kolejowej / dworca kolejowego`,
+                `10.2: ${ok2 ? '✓' : '✗'} (${v2 || 'brak'}) — oczekiwano: znika / zniknął ich ojciec (tata)`,
+                `10.3: ${ok3 ? '✓' : '✗'} (${v3 || 'brak'}) — oczekiwano: kupić książki`
+            ].join('\n');
+            return {
+                score,
+                userAns: `10.1: ${v1 || 'brak'} | 10.2: ${v2 || 'brak'} | 10.3: ${v3 || 'brak'}`,
+                feedback: `🔎 Ocena automatyczna (offline): ${score}/3 pkt\n${fb}`
+            };
+        }
+
+        function gradeTask13Offline() {
+            const v1 = document.getElementById('t13_1').value.trim();
+            const v2 = document.getElementById('t13_2').value.trim();
+            const v3 = document.getElementById('t13_3').value.trim();
+
+            const w1 = v1 ? v1.split(/\s+/).length : 0;
+            const w2 = v2 ? v2.split(/\s+/).length : 0;
+            const w3 = v3 ? v3.split(/\s+/).length : 0;
+
+            const ok1 = w1 <= 3 && matchWithTolerance(v1, ['did you see'], 0);
+            const ok2 = w2 <= 3 && matchWithTolerance(v2, ["my brother's bike", "my brother's bicycle"], 0);
+            const ok3 = w3 <= 3 && matchWithTolerance(v3, ['long enough'], 0);
+
+            const score = (ok1 ? 1 : 0) + (ok2 ? 1 : 0) + (ok3 ? 1 : 0);
+            const fb = [
+                `13.1: ${ok1 ? '✓' : '✗'} (${v1 || 'brak'}) — wymagane: did you see`,
+                `13.2: ${ok2 ? '✓' : '✗'} (${v2 || 'brak'}) — wymagane: my brother's bike / bicycle`,
+                `13.3: ${ok3 ? '✓' : '✗'} (${v3 || 'brak'}) — wymagane: long enough`
+            ].join('\n');
+            return {
+                score,
+                userAns: `13.1: ${v1 || 'brak'} | 13.2: ${v2 || 'brak'} | 13.3: ${v3 || 'brak'}`,
+                feedback: `🔎 Ocena automatyczna (offline): ${score}/3 pkt\n${fb}`
+            };
+        }
+
+        // =========================================================
+        // 7. OCENA PRZEZ GEMINI AI (WG INFORMATORA CKE)
+        // =========================================================
+        async function callGeminiOnce(modelName, apiKey, prompt) {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+                })
+            });
+            if (!response.ok) {
+                let errMsg = `HTTP ${response.status}`;
+                try {
+                    const errBody = await response.json();
+                    if (errBody?.error?.message) errMsg += `: ${errBody.error.message}`;
+                } catch (_) {}
+                return { ok: false, status: response.status, error: errMsg };
+            }
+            const data = await response.json();
+            let text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            text = text.replace(/```json/gi, '').replace(/```/g, '').trim();
+            if (!text) return { ok: false, status: 200, error: 'Pusta odpowiedź modelu AI.' };
+            let parsed;
+            try {
+                parsed = JSON.parse(text);
+            } catch (_) {
+                const match = text.match(/\{[\s\S]*\}/);
+                if (!match) return { ok: false, status: 200, error: 'Niepoprawny format JSON z modelu AI.' };
+                parsed = JSON.parse(match[0]);
+            }
+            return { ok: true, parsed };
+        }
+
+        async function evaluateWithGemini(taskDescription, rubric, studentAnswer, maxPoints, isEssay = false) {
+            const apiKey = getStoredGeminiKey();
+            if (apiKey.length <= 10) return null;
+
+            const model = localStorage.getItem('gemini_selected_model') || 'gemini-3.8-flash';
+            const cleanModel = model.includes('gemini') ? model : 'gemini-3.8-flash';
+            const fallbackPool = [cleanModel, 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash']
+                .filter((m, idx, arr) => arr.indexOf(m) === idx);
+
+            try {
+                const jsonInstruction = isEssay
+                    ? `Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
+{
+  "score": <suma punktów 0..10>,
+  "breakdown": {
+    "tresc": <0..4>,
+    "spojnosc_logika": <0..2>,
+    "zakres_srodkow": <0..2>,
+    "poprawnosc_srodkow": <0..2>
+  },
+  "errors": ["<cytat z pracy ucznia z błędem językowym/ortograficznym/spójności -> poprawa>"],
+  "feedback": "<szczegółowa recenzja egzaminatora CKE po polsku: odniesienie i rozwinięcie każdego z 3 podpunktów oraz uzasadnienie punktacji>"
+}`
+                    : `Odpowiedz WYŁĄCZNIE poprawnym obiektem JSON:
+{
+  "score": <liczba całkowita 0..${maxPoints}>,
+  "errors": ["<opcjonalny cytat błędu i poprawa>"],
+  "feedback": "<zwięzły komentarz egzaminatora CKE po polsku dla każdego podpunktu>"
+}`;
+
+                const prompt = `Jesteś doświadczonym egzaminatorem CKE oceniającym Egzamin Ósmoklasisty z języka angielskiego ściśle według Informatora CKE od roku szkolnego 2024/2025.
+
+TREŚĆ ZADANIA:
+${taskDescription}
+
+KRYTERIA OCENIANIA CKE (0-${maxPoints} pkt):
+${rubric}
+
+ODPOWIEDŹ UCZNIA:
+"${studentAnswer || '(brak)'}"
+
+${jsonInstruction}`;
+
+                let attempt = null;
+                let usedModel = cleanModel;
+                for (let i = 0; i < fallbackPool.length; i++) {
+                    const candidate = fallbackPool[i];
+                    attempt = await callGeminiOnce(candidate, apiKey, prompt);
+                    usedModel = candidate;
+                    if (attempt.ok) break;
+                    if (attempt.status === 429) await new Promise(r => setTimeout(r, 1200));
+                    if (attempt.status === 400 || attempt.status === 401 || attempt.status === 403) break;
+                }
+
+                if (!attempt || !attempt.ok) {
+                    return { error: `Błąd Gemini (${usedModel}): ${attempt ? attempt.error : 'nieznany błąd'}` };
+                }
+
+                const parsed = attempt.parsed;
+                if (typeof parsed.score === 'number') {
+                    let fb = `🤖 Ocena AI (${usedModel}): ${parsed.feedback}`;
+                    if (isEssay && parsed.breakdown) {
+                        const b = parsed.breakdown;
+                        fb += `\n\nSzczegółowa punktacja CKE:\n• Treść: ${b.tresc ?? '?'}/4 pkt\n• Spójność i logika wypowiedzi: ${b.spojnosc_logika ?? '?'}/2 pkt\n• Zakres środków językowych: ${b.zakres_srodkow ?? '?'}/2 pkt\n• Poprawność środków językowych: ${b.poprawnosc_srodkow ?? '?'}/2 pkt`;
+                    }
+                    if (Array.isArray(parsed.errors) && parsed.errors.length > 0) {
+                        fb += `\n\nWykryte błędy i wskazówki:\n• ` + parsed.errors.join('\n• ');
+                    }
+                    return {
+                        score: Math.max(0, Math.min(maxPoints, Math.round(parsed.score))),
+                        feedback: fb
+                    };
+                }
+                return { error: 'Model AI nie zwrócił poprawnego pola score.' };
+            } catch (err) {
+                return { error: `Błąd połączenia z Gemini API: ${err.message || err}` };
+            }
+        }
+
+        // =========================================================
+        // 8. GŁÓWNA PROCEDURA SPRAWDZANIA EGZAMINU
+        // =========================================================
+        async function gradeExam() {
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '⏳ Trwa sprawdzanie egzaminu...';
+
+            const hasKey = getStoredGeminiKey().length > 10;
+            const taskResults = {};
+
+            // 1. Zadania zamknięte
+            CLOSED_GROUPS.forEach(grp => {
+                let score = 0;
+                const userParts = [];
+                const fbParts = [];
+                const solParts = [];
+
+                grp.items.forEach(item => {
+                    let val = '';
+                    if (item.kind === 'radio') {
+                        val = document.querySelector(`input[name="${item.name}"]:checked`)?.value || '';
+                    } else {
+                        val = document.getElementById(item.id)?.value || '';
+                    }
+                    const isOk = val === item.correct;
+                    if (isOk) score++;
+                    userParts.push(`${item.sub}: ${val || 'brak'}`);
+                    fbParts.push(`${item.sub}: ${isOk ? '✓ poprawnie' : '✗ błędnie'} (${val || 'brak'})`);
+                    if (!isOk) {
+                        solParts.push(`${item.sub} → ${item.desc} (${item.why})`);
+                    }
+                });
+
+                taskResults[grp.nr] = {
+                    nr: grp.nr,
+                    type: grp.type,
+                    max: grp.max,
+                    score,
+                    userAns: userParts.join(', '),
+                    feedback: fbParts.join('\n'),
+                    solution: solParts.length ? solParts.join('\n') : 'Wszystkie odpowiedzi w tym zadaniu są poprawne.'
+                };
+            });
+
+            // 2. Zadania otwarte krótkie (4, 6, 10, 13) - dwutorowo
+            const offline4 = gradeTask4Offline();
+            const offline6 = gradeTask6Offline();
+            const offline10 = gradeTask10Offline();
+            const offline13 = gradeTask13Offline();
+
+            const openSpecs = [
+                {
+                    nr: 4, max: 3, type: 'Rozumienie ze słuchu – Otwarte (0–3 pkt)', offline: offline4,
+                    desc: 'Zadanie 4 (notatka z rozmowy przyjaciół o wyjeździe na mecz piłki nożnej): 4.1. park the car next to ___; 4.2. have ___ for lunch; 4.3. ticket for someone under 16 costs ___ pounds.',
+                    rubric: 'Informator CKE: w rozumieniu ze słuchu kluczowe jest przekazanie komunikatu; drobne błędy ortograficzne niezmieniające znaczenia są dopuszczalne. 4.1: the cinema (1 pkt). 4.2: pancakes (1 pkt). 4.3: 5 / five (1 pkt).',
+                    solution: '4.1: the cinema | 4.2: pancakes | 4.3: 5 / five'
+                },
+                {
+                    nr: 6, max: 2, type: 'Znajomość funkcji – Otwarte (0–2 pkt)', offline: offline6,
+                    desc: 'Zadanie 6 (uzupełnianie dialogów, maks. 3 wyrazy z zachowaniem formy wyrazu z nawiasu): 6.1. He (born) ___ in Spain, but he lives in London.; 6.2. Brian, (borrow) ___ your scooter this afternoon?',
+                    rubric: 'Informator CKE (funkcje językowe): komunikatywność i poprawność językowa są równie istotne, limit 3 wyrazów wliczając podany wyraz, nie wolno zmieniać formy wyrazu z nawiasu. 6.1: was born (1 pkt). 6.2: can I borrow / could I borrow / may I borrow (1 pkt).',
+                    solution: '6.1: was born | 6.2: can / could / may I borrow'
+                },
+                {
+                    nr: 10, max: 3, type: 'Rozumienie tekstów – Mediacja PL (0–3 pkt)', offline: offline10,
+                    desc: 'Zadanie 10 (uzupełnianie e-maila po polsku): 10.1. w nieużywanej części ___; 10.2. po tym jak nagle ___; 10.3. po przedstawieniu można było ___ ze zniżką.',
+                    rubric: 'Informator CKE (mediacja na język polski): odpowiedź musi być komunikatywna po polsku i precyzyjna. 10.1: dworca kolejowego / stacji kolejowej (1 pkt). 10.2: znika / zniknął / zaginął ich ojciec / tata (1 pkt). 10.3: kupić książki (1 pkt).',
+                    solution: '10.1: stacji kolejowej / dworca kolejowego | 10.2: znika / zniknął ich ojciec | 10.3: kupić książki'
+                },
+                {
+                    nr: 13, max: 3, type: 'Środki językowe – Tłumaczenie (0–3 pkt)', offline: offline13,
+                    desc: 'Zadanie 13 (tłumaczenie fragmentów zdań, maks. 3 wyrazy): 13.1. Where (widziałeś) ___ Tom yesterday?; 13.2. I often use (rower mojego brata) ___ to go to the supermarket.; 13.3. these trousers are not (wystarczająco długie) ___ for me.',
+                    rubric: 'Informator CKE (środki językowe): WYMAGANA PEŁNA POPRAWNOŚĆ GRAMATYCZNA I ORTOGRAFICZNA! Maks. 3 wyrazy. 13.1: did you see (1 pkt). 13.2: my brother\'s bike / my brother\'s bicycle (1 pkt). 13.3: long enough (1 pkt).',
+                    solution: "13.1: did you see | 13.2: my brother's bike / bicycle | 13.3: long enough"
+                }
+            ];
+
+            for (const spec of openSpecs) {
+                let finalRes = spec.offline;
+                const isAllEmpty = spec.offline.userAns.split('|').every(part => part.trim().endsWith(': brak'));
+
+                if (hasKey && !isAllEmpty) {
+                    submitBtn.innerHTML = `⏳ Sprawdzanie zadania ${spec.nr} przez AI...`;
+                    const aiRes = await evaluateWithGemini(spec.desc, spec.rubric, spec.offline.userAns, spec.max, false);
+                    if (aiRes && typeof aiRes.score === 'number') {
+                        finalRes = {
+                            score: aiRes.score,
+                            userAns: spec.offline.userAns,
+                            feedback: aiRes.feedback
+                        };
+                    }
+                }
+
+                taskResults[spec.nr] = {
+                    nr: spec.nr,
+                    type: spec.type,
+                    max: spec.max,
+                    score: finalRes.score,
+                    userAns: finalRes.userAns,
+                    feedback: finalRes.feedback,
+                    solution: spec.solution
+                };
+            }
+
+            // 3. Zadanie 14 (E-mail 0-10 pkt)
+            const essayRaw = document.getElementById('t14_essay').value.trim();
+            const essayWords = countWordsCKE(essayRaw);
+            let r14 = { score: 0, feedback: 'Brak wypowiedzi pisemnej.' };
+
+            if (essayRaw) {
+                if (hasKey) {
+                    submitBtn.innerHTML = '⏳ Ocenianie e-maila (Zadanie 14) przez AI...';
+                    const rubric14 = `Zasady oceniania wypowiedzi pisemnej wg Informatora CKE 2024/2025 (0-10 pkt):
+1. Treść (0-4 pkt) - 3 podpunkty: (1) wyjaśnij, dlaczego uważasz wycieczkę za udaną, (2) napisz, jaki problem Twoja grupa miała w drodze powrotnej, (3) zaproś kolegę do siebie i zaproponuj, jak spędzicie wolny czas (dwuczłonowy: zaproszenie + propozycja spędzenia czasu).
+Tabela treści: 3 odniesione & 3 rozwinięte = 4 pkt; 3 odniesione & 2 rozwinięte = 3 pkt; 3 odniesione & 1 rozwinięty lub 2 odniesione & 2 rozwinięte = 2 pkt; 3/0, 2/1, 2/0, 1/1 = 1 pkt.
+2. Spójność i logika wypowiedzi (0-2 pkt).
+3. Zakres środków językowych (0-2 pkt, poziom A2).
+4. Poprawność środków językowych (0-2 pkt).
+ZASADY SZCZEGÓLNE CKE:
+- Liczba wyrazów ucznia (bez początku i XYZ): ${essayWords}. Jeśli MNIEJ niż 40 wyrazów -> oceniana wyłącznie treść; w pozostałych kryteriach (spójność, zakres, poprawność) OBOWIĄZKOWO 0 pkt!
+- Jeśli treść = 0 pkt -> we wszystkich pozostałych kryteriach 0 pkt.
+- Jeśli treść = 1 pkt -> w pozostałych kryteriach maksymalnie po 1 pkt.`;
+
+                    const ai14 = await evaluateWithGemini(
+                        'Zadanie 14 (E-mail do kolegi Jacka poznanego za granicą, 50-120 słów, podpis XYZ). Podpunkty: 1) wyjaśnij, dlaczego uważasz wycieczkę za udaną; 2) napisz, jaki problem Twoja grupa miała w drodze powrotnej; 3) zaproś kolegę do siebie i zaproponuj, jak spędzicie wolny czas.',
+                        rubric14,
+                        `Liczba wyrazów: ${essayWords}\n\nHi Jack,\nI had a great time during my school trip abroad.\n${essayRaw}`,
+                        10,
+                        true
+                    );
+                    if (ai14 && typeof ai14.score === 'number') {
+                        r14 = ai14;
+                    } else {
+                        r14 = { score: 0, feedback: `⚠️ ${ai14?.error || 'Błąd połączenia z Gemini AI.'}` };
+                    }
+                } else {
+                    r14 = {
+                        score: 0,
+                        feedback: `⚠️ Brak klucza Gemini API do automatycznej oceny wypowiedzi pisemnej.\nPoliczono wyrazów (wg CKE): ${essayWords} (wymóg: 50–120).\nKliknij „Ustaw klucz AI” u góry strony, aby AI oceniło e-mail według 4 kryteriów CKE (0–10 pkt).`
+                    };
+                }
+            }
+
+            taskResults[14] = {
+                nr: 14,
+                type: 'Wypowiedź pisemna – E-mail (0–10 pkt)',
+                max: 10,
+                score: r14.score,
+                userAns: essayRaw ? `(${essayWords} wyrazów)\n${essayRaw}` : 'brak',
+                feedback: r14.feedback,
+                solution: 'E-mail powinien rozwijać wszystkie 3 podpunkty (dlaczego wycieczka była udana, problem w drodze powrotnej, zaproszenie i propozycja spędzenia czasu), mieścić się w limicie 50–120 wyrazów i zawierać podpis XYZ.'
+            };
+
+            examResults.tasks = [];
+            let total = 0;
+            for (let nr = 1; nr <= 14; nr++) {
+                const item = taskResults[nr];
+                total += item.score;
+                examResults.tasks.push(item);
+            }
+            examResults.totalPoints = total;
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '✅ Zakończ i sprawdź egzamin';
+            renderResultsUI();
+        }
+
+        function renderResultsUI() {
+            const container = document.getElementById('results-container');
+            const list = document.getElementById('results-list');
+            const scoreEl = document.getElementById('final-score-text');
+            const percentEl = document.getElementById('final-percent-text');
+
+            const percent = Math.round((examResults.totalPoints / examResults.maxPoints) * 100);
+            scoreEl.innerText = `${examResults.totalPoints} / ${examResults.maxPoints} pkt`;
+            percentEl.innerText = `Wynik procentowy: ${percent}%`;
+
+            list.innerHTML = '';
+            examResults.tasks.forEach(t => {
+                let statusClass = 'wrong';
+                if (t.score === t.max) statusClass = 'correct';
+                else if (t.score > 0) statusClass = 'partial';
+
+                const item = document.createElement('div');
+                item.className = `result-task-item ${statusClass}`;
+
+                const header = document.createElement('div');
+                header.className = 'result-item-head';
+                header.innerHTML = `<span>Zadanie ${t.nr} (${t.type})</span><span>${t.score} / ${t.max} pkt</span>`;
+                item.appendChild(header);
+
+                const fb = document.createElement('div');
+                fb.className = 'result-feedback';
+                fb.innerText = t.feedback;
+                item.appendChild(fb);
+
+                if (t.score < t.max) {
+                    const sol = document.createElement('div');
+                    sol.className = 'result-solution';
+                    sol.innerText = `Klucz / wskazówka CKE: ${t.solution}`;
+                    item.appendChild(sol);
+                }
+
+                list.appendChild(item);
+            });
+
+            container.style.display = 'flex';
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // =========================================================
+        // 9. EKSPORT RAPORTU PDF
+        // =========================================================
+        function transliteratePolish(str) {
+            const map = {
+                'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z',
+                'Ą': 'A', 'Ć': 'C', 'Ę': 'E', 'Ł': 'L', 'Ń': 'N', 'Ó': 'O', 'Ś': 'S', 'Ź': 'Z', 'Ż': 'Z'
+            };
+            return String(str).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, m => map[m] || m);
+        }
+
+        async function generatePdfReport() {
+            if (!window.jspdf) {
+                alert('Biblioteka PDF ładuje się, spróbuj za chwilę...');
+                return;
+            }
+
+            const btn = document.getElementById('pdf-btn');
+            const originalText = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '⏳ Generowanie raportu PDF...';
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+            let fontLoaded = false;
+            try {
+                const fontUrl = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.66/fonts/Roboto/Roboto-Regular.ttf';
+                const fontRes = await fetch(fontUrl);
+                if (fontRes.ok) {
+                    const buf = await fontRes.arrayBuffer();
+                    const bytes = new Uint8Array(buf);
+                    let binary = '';
+                    const chunk = 8192;
+                    for (let i = 0; i < bytes.length; i += chunk) {
+                        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+                    }
+                    const base64 = window.btoa(binary);
+                    doc.addFileToVFS('Roboto-Regular.ttf', base64);
+                    doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+                    doc.setFont('Roboto');
+                    fontLoaded = true;
+                }
+            } catch (err) {
+                console.warn('Ładowanie czcionki Roboto nie powiodło się:', err);
+            }
+
+            const sanitize = (text) => {
+                if (!text) return '';
+                let clean = String(text)
+                    .replace(/🤖\s*/g, '[AI] ')
+                    .replace(/🔎\s*/g, '[AUTO] ')
+                    .replace(/⚠️\s*/g, '[!] ')
+                    .replace(/✓/g, '[OK]')
+                    .replace(/✗/g, '[X]')
+                    .replace(/→/g, '->')
+                    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                    .trim();
+                return fontLoaded ? clean : transliteratePolish(clean);
+            };
+
+            const percent = Math.round((examResults.totalPoints / examResults.maxPoints) * 100);
+            const dateStr = new Date().toLocaleDateString('pl-PL');
+            const student = getStudentInfo();
+
+            doc.setFontSize(16);
+            if (!fontLoaded) doc.setFont(undefined, 'bold');
+            doc.text(sanitize('OFICJALNY RAPORT Z EGZAMINU ÓSMOKLASISTY'), 14, 18);
+
+            doc.setFontSize(10.5);
+            doc.setTextColor(30, 41, 59);
+            doc.text(sanitize(`Uczeń: ${student.fullName}  |  Klasa: ${student.cls}`), 14, 25);
+
+            doc.setFontSize(9.5);
+            if (!fontLoaded) doc.setFont(undefined, 'normal');
+            doc.setTextColor(80);
+            doc.text(sanitize(`Przedmiot: Język angielski (OJAP-100-2505, 14 zadań)  |  Data: ${dateStr}`), 14, 31);
+            doc.text(sanitize(`Wynik sumaryczny: ${examResults.totalPoints} / ${examResults.maxPoints} pkt (${percent}%)`), 14, 37);
+
+            doc.setDrawColor(22, 163, 74);
+            doc.setLineWidth(0.8);
+            doc.line(14, 40, 196, 40);
+
+            const tableRows = examResults.tasks.map(t => [
+                sanitize(`Zadanie ${t.nr}`),
+                sanitize(t.type),
+                `${t.score} / ${t.max}`,
+                sanitize(t.score === t.max ? 'Maksimum punktów' : (t.score > 0 ? 'Częściowe punkty' : '0 pkt'))
+            ]);
+
+            doc.autoTable({
+                startY: 44,
+                head: [[sanitize('Zadanie'), sanitize('Typ zadania'), sanitize('Punkty'), sanitize('Ocena')]],
+                body: tableRows,
+                theme: 'striped',
+                headStyles: {
+                    fillColor: [21, 128, 61],
+                    textColor: 255,
+                    font: fontLoaded ? 'Roboto' : 'helvetica',
+                    fontStyle: 'bold'
+                },
+                styles: {
+                    font: fontLoaded ? 'Roboto' : 'helvetica',
+                    fontSize: 8.5,
+                    cellPadding: 2.5,
+                    overflow: 'linebreak'
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            let currentY = doc.lastAutoTable.finalY + 8;
+
+            for (const t of examResults.tasks) {
+                if (currentY > 245) {
+                    doc.addPage();
+                    currentY = 16;
+                }
+
+                let headFill = [220, 38, 38];
+                if (t.score === t.max) headFill = [22, 163, 74];
+                else if (t.score > 0) headFill = [217, 119, 6];
+
+                const taskBody = [
+                    [{ content: sanitize(`ODPOWIEDŹ UCZNIA:\n${t.userAns || 'brak'}`), colSpan: 2, styles: { fillColor: [255, 255, 255] } }],
+                    [{ content: sanitize(`KOMENTARZ:\n${t.feedback}`), colSpan: 2, styles: { fillColor: [240, 253, 244], textColor: [20, 83, 45] } }]
+                ];
+
+                if (t.score < t.max) {
+                    taskBody.push([
+                        { content: sanitize(`KLUCZ / WSKAZÓWKA CKE:\n${t.solution}`), colSpan: 2, styles: { fillColor: [239, 246, 255], textColor: [30, 58, 138] } }
+                    ]);
+                }
+
+                doc.autoTable({
+                    startY: currentY,
+                    head: [[sanitize(`Zadanie ${t.nr} (${t.type})`), { content: sanitize(`Wynik: ${t.score} / ${t.max} pkt`), styles: { halign: 'right' } }]],
+                    body: taskBody,
+                    theme: 'grid',
+                    rowPageBreak: 'avoid',
+                    headStyles: { fillColor: headFill, textColor: 255, font: fontLoaded ? 'Roboto' : 'helvetica', fontStyle: 'bold', fontSize: 9.5 },
+                    styles: { font: fontLoaded ? 'Roboto' : 'helvetica', fontSize: 8.5, cellPadding: 3.5, overflow: 'linebreak' },
+                    margin: { left: 14, right: 14, top: 14, bottom: 16 }
+                });
+                currentY = doc.lastAutoTable.finalY + 6;
+            }
+
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let p = 1; p <= totalPages; p++) {
+                doc.setPage(p);
+                doc.setFontSize(8);
+                doc.setTextColor(140);
+                doc.text(sanitize(`Strona ${p} z ${totalPages}  |  Egzamin Ósmoklasisty CKE – Język angielski 2025`), 196, 290, { align: 'right' });
+            }
+
+            const nameSlug = student.hasAny
+                ? '_' + transliteratePolish([student.first, student.last, student.cls].filter(Boolean).join('_')).replace(/[^a-zA-Z0-9_-]+/g, '')
+                : '';
+            doc.save(`Raport_E8_Angielski_2025${nameSlug}_${dateStr.replace(/\./g, '_')}.pdf`);
+
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        }
+
+        // =========================================================
+        // 10. INICJALIZACJA STRONY
+        // =========================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            checkApiBanner();
+            updateEssayWordCount();
+
+            try {
+                const rawDraft = localStorage.getItem(EXAM_DRAFT_KEY);
+                if (rawDraft) {
+                    const parsedDraft = JSON.parse(rawDraft);
+                    applyExamState(parsedDraft);
+                    setDraftStatus(`Przywrócono sesję z ${parsedDraft.savedAt || 'ostatniej wizyty'}`, '#4ade80');
+                }
+            } catch (e) {
+                console.warn('Błąd odczytu zapisanego stanu egzaminu:', e);
+            }
+
+            const examForm = document.getElementById('exam-form');
+            if (examForm) {
+                examForm.addEventListener('input', () => saveExamDraft());
+                examForm.addEventListener('change', () => saveExamDraft());
+            }
+
+            window.addEventListener('storage', (e) => {
+                if (e.key === 'gemini_api_key' || e.key === 'gemini_selected_model') {
+                    checkApiBanner();
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
