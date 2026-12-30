@@ -3564,7 +3564,7 @@
           fromPinId: w.fromPin.id,
           toElemId: w.toElem.id,
           toPinId: w.toPin.id,
-          routeMode: w.routeMode || 'auto',
+          routeMode: w.routeMode || w.routeType || 'auto',
           splitPos: w.splitPos,
           waypoints: w.waypoints || []
         }))
@@ -3669,7 +3669,7 @@
                     fromPin,
                     toElem,
                     toPin,
-                    routeMode: w.routeMode || 'auto',
+                    routeMode: w.routeMode || w.routeType || 'auto',
                     splitPos: w.splitPos,
                     waypoints: w.waypoints || []
                   });
