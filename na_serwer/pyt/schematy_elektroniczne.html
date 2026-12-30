@@ -1012,6 +1012,7 @@
       window.addEventListener('resize', resizeCanvas);
 
       setupInteractions();
+      loadSettings();
 
       // Wczytaj domyślny preset dydaktyczny
       loadPreset('ohm_law');
@@ -3960,9 +3961,46 @@
         }
       }
 
-      document.getElementById('dispVoltage').textContent = circuitState.voltage.toFixed(2) + ' V';
-      document.getElementById('dispCurrent').textContent = circuitState.current.toFixed(1) + ' mA';
-      document.getElementById('dispPower').textContent = circuitState.power.toFixed(1) + ' mW';
+      let meterV = circuitState.voltage;
+      let meterI = circuitState.current;
+      let meterP = circuitState.power;
+
+      if (circuitState.selectedElement) {
+        const sel = circuitState.selectedElement;
+        if (sel.pins && sel.pins.length >= 2) {
+          const v0 = circuitState.pinPotentials.get(`${sel.id}:${sel.pins[0].id}`) || 0;
+          const v1 = circuitState.pinPotentials.get(`${sel.id}:${sel.pins[1].id}`) || 0;
+          meterV = Math.abs(v0 - v1);
+        } else if (sel.pins && sel.pins.length === 1) {
+          meterV = Math.abs(circuitState.pinPotentials.get(`${sel.id}:${sel.pins[0].id}`) || 0);
+        } else {
+          meterV = 0;
+        }
+
+        let pinCurrent = 0;
+        if (sel.pins && sel.pins.length > 0) {
+          for (const pin of sel.pins) {
+            let sum = 0;
+            let hasWire = false;
+            circuitState.wires.forEach(w => {
+              if ((w.fromElem === sel && w.fromPin === pin) || (w.toElem === sel && w.toPin === pin)) {
+                hasWire = true;
+                sum += Math.abs(circuitState.wireCurrents.get(w) || 0);
+              }
+            });
+            if (hasWire) {
+              pinCurrent = sum;
+              break;
+            }
+          }
+        }
+        meterI = pinCurrent;
+        meterP = meterV * meterI;
+      }
+
+      document.getElementById('dispVoltage').textContent = meterV.toFixed(2) + ' V';
+      document.getElementById('dispCurrent').textContent = meterI.toFixed(1) + ' mA';
+      document.getElementById('dispPower').textContent = meterP.toFixed(1) + ' mW';
       document.getElementById('dispFreq').textContent = circuitState.activeAudio ? '1000 Hz' : '0 Hz';
 
       // Próbkowanie do oscyloskopu
@@ -4079,19 +4117,80 @@
 
     function openSettingsModal_placeholder() {}
 
+    const SETTINGS_STORAGE_KEY = 'schematy_elektroniczne_settings_v1';
+
+    function saveSettings() {
+      try {
+        const data = {
+          showElectrons: circuitState.showElectrons,
+          currentFlowMode: circuitState.currentFlowMode,
+          gridSnap: circuitState.gridSnap,
+          spiceMode: !!circuitState.spiceMode
+        };
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Nie udało się zapisać ustawień:', e);
+      }
+    }
+
+    function applySettingsUI() {
+      const btnAnim = document.getElementById('btnAnimToggle');
+      if (btnAnim) {
+        btnAnim.classList.toggle('active', circuitState.showElectrons);
+        btnAnim.textContent = circuitState.showElectrons ? '⚡ Animacja Ładunków (ON)' : '⚡ Animacja Ładunków (OFF)';
+      }
+
+      const btnFlow = document.getElementById('btnFlowDirToggle');
+      if (btnFlow) {
+        if (circuitState.currentFlowMode === 'conventional') {
+          btnFlow.innerHTML = '⚡ Kierunek: Umowny (+&rarr;-)';
+        } else {
+          btnFlow.innerHTML = '⚡ Kierunek: Elektrony (-&rarr;+)';
+        }
+      }
+
+      const btnGrid = document.getElementById('btnGridToggle');
+      if (btnGrid) {
+        btnGrid.classList.toggle('active', circuitState.gridSnap);
+        btnGrid.textContent = circuitState.gridSnap ? '📐 Siatka Snap (ON)' : '📐 Siatka Snap (OFF)';
+      }
+
+      const btnSpice = document.getElementById('btnSpiceToggle');
+      if (btnSpice) {
+        btnSpice.classList.toggle('active', !!circuitState.spiceMode);
+        btnSpice.textContent = circuitState.spiceMode ? '🔬 Pełny model SPICE (ON)' : '🔬 Pełny model SPICE (OFF)';
+      }
+
+      const btnSettings = document.getElementById('btnSettings');
+      if (btnSettings) {
+        btnSettings.classList.toggle('active', !!circuitState.spiceMode);
+        btnSettings.textContent = circuitState.spiceMode ? '⚙️ Ustawienia (SPICE)' : '⚙️ Ustawienia';
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (typeof data.showElectrons === 'boolean') circuitState.showElectrons = data.showElectrons;
+          if (data.currentFlowMode === 'conventional' || data.currentFlowMode === 'electrons') {
+            circuitState.currentFlowMode = data.currentFlowMode;
+          }
+          if (typeof data.gridSnap === 'boolean') circuitState.gridSnap = data.gridSnap;
+          if (typeof data.spiceMode === 'boolean') circuitState.spiceMode = data.spiceMode;
+        }
+      } catch (e) {
+        console.warn('Nie udało się wczytać ustawień:', e);
+      }
+      applySettingsUI();
+    }
+
     function toggleSpiceMode() {
       circuitState.spiceMode = !circuitState.spiceMode;
       resetSpiceState();
-      const btn = document.getElementById('btnSpiceToggle');
-      if (btn) {
-        btn.classList.toggle('active', circuitState.spiceMode);
-        btn.textContent = circuitState.spiceMode ? '🔬 Pełny model SPICE (ON)' : '🔬 Pełny model SPICE (OFF)';
-      }
-      const btnSettings = document.getElementById('btnSettings');
-      if (btnSettings) {
-        btnSettings.classList.toggle('active', circuitState.spiceMode);
-        btnSettings.textContent = circuitState.spiceMode ? '⚙️ Ustawienia (SPICE)' : '⚙️ Ustawienia';
-      }
+      applySettingsUI();
+      saveSettings();
       showToast(circuitState.spiceMode
         ? '🔬 Włączono pełny model SPICE (adaptacyjny krok dt, Ebers-Moll)'
         : '⚡ Przełączono na tryb uproszczony symulatora');
@@ -4099,28 +4198,25 @@
 
     function toggleElectronAnimation() {
       circuitState.showElectrons = !circuitState.showElectrons;
-      const btn = document.getElementById('btnAnimToggle');
-      btn.classList.toggle('active', circuitState.showElectrons);
-      btn.textContent = circuitState.showElectrons ? '⚡ Animacja Ładunków (ON)' : '⚡ Animacja Ładunków (OFF)';
+      applySettingsUI();
+      saveSettings();
     }
 
     function toggleCurrentDirection() {
       circuitState.currentFlowMode = circuitState.currentFlowMode === 'conventional' ? 'electrons' : 'conventional';
-      const btn = document.getElementById('btnFlowDirToggle');
+      applySettingsUI();
+      saveSettings();
       if (circuitState.currentFlowMode === 'conventional') {
-        btn.innerHTML = '⚡ Kierunek: Umowny (+&rarr;-)';
         showToast('⚡ Ustawiono umowny kierunek prądu: od (+) do (-)');
       } else {
-        btn.innerHTML = '⚡ Kierunek: Elektrony (-&rarr;+)';
         showToast('⚡ Ustawiono fizyczny ruch elektronów: od (-) do (+)');
       }
     }
 
     function toggleGrid() {
       circuitState.gridSnap = !circuitState.gridSnap;
-      const btn = document.getElementById('btnGridToggle');
-      btn.classList.toggle('active', circuitState.gridSnap);
-      btn.textContent = circuitState.gridSnap ? '📐 Siatka Snap (ON)' : '📐 Siatka Snap (OFF)';
+      applySettingsUI();
+      saveSettings();
     }
 
     // --- GOTOWE PRESETY EDUKACYJNE Z UKWADRATOWANYMI POŁĄCZENIAMI ---
