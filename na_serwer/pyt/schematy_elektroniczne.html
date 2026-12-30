@@ -980,6 +980,7 @@
       meterMode: 'DC', // 'DC' lub 'AC'
       meterSamplesV: [],
       meterSamplesI: [],
+      meterFreqSamples: [],
       meterLastTargetId: null,
       pinPotentials: new Map(),
       wireCurrents: new Map(),
@@ -4010,6 +4011,43 @@
         circuitState.meterLastTargetId = targetId;
         circuitState.meterSamplesV = [];
         circuitState.meterSamplesI = [];
+        circuitState.meterFreqSamples = [];
+      }
+
+      const rawMeterV = meterV;
+      const nowSec = performance.now() / 1000;
+      circuitState.meterFreqSamples.push({ t: nowSec, v: rawMeterV });
+      if (circuitState.meterFreqSamples.length > 120) circuitState.meterFreqSamples.shift();
+
+      let measuredFreq = 0;
+      if (circuitState.meterFreqSamples.length >= 10) {
+        let minV = Infinity, maxV = -Infinity;
+        for (const s of circuitState.meterFreqSamples) {
+          if (s.v < minV) minV = s.v;
+          if (s.v > maxV) maxV = s.v;
+        }
+        const span = maxV - minV;
+        if (span > 0.05) {
+          const mid = (minV + maxV) / 2;
+          const hyst = span * 0.05;
+          let state = circuitState.meterFreqSamples[0].v >= mid ? 1 : -1;
+          const crossings = [];
+          for (let i = 1; i < circuitState.meterFreqSamples.length; i++) {
+            const s = circuitState.meterFreqSamples[i];
+            if (state === -1 && s.v >= mid + hyst) {
+              state = 1;
+              crossings.push(s.t);
+            } else if (state === 1 && s.v <= mid - hyst) {
+              state = -1;
+            }
+          }
+          if (crossings.length >= 2) {
+            const dt = crossings[crossings.length - 1] - crossings[0];
+            if (dt > 0) {
+              measuredFreq = (crossings.length - 1) / dt;
+            }
+          }
+        }
       }
 
       if (circuitState.meterMode === 'AC') {
@@ -4033,7 +4071,10 @@
       document.getElementById('dispVoltage').textContent = meterV.toFixed(2) + ' V';
       document.getElementById('dispCurrent').textContent = meterI.toFixed(1) + ' mA';
       document.getElementById('dispPower').textContent = meterP.toFixed(1) + ' mW';
-      document.getElementById('dispFreq').textContent = circuitState.activeAudio ? '1000 Hz' : '0 Hz';
+      const freqText = measuredFreq >= 1000
+        ? (measuredFreq / 1000).toFixed(2) + ' kHz'
+        : (measuredFreq > 0 ? measuredFreq.toFixed(1) + ' Hz' : (circuitState.activeAudio ? '1000 Hz' : '0 Hz'));
+      document.getElementById('dispFreq').textContent = freqText;
 
       // Próbkowanie do oscyloskopu
       let scopeVoltage = circuitState.voltage;
