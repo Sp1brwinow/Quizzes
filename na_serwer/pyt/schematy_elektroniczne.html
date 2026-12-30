@@ -860,7 +860,10 @@
       <div class="right-section">
         <div class="section-header">
           <span>📟 Multimetr Laboratoryjny</span>
-          <span style="font-size: 0.7rem; color: var(--accent-green);">ON-LINE</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button class="tool-btn" id="btnMeterMode" onclick="toggleMeterMode()" title="Przełącz tryb pomiaru DC / AC (RMS)" style="padding: 2px 8px; font-size: 0.68rem;">DC</button>
+            <span style="font-size: 0.7rem; color: var(--accent-green);">ON-LINE</span>
+          </div>
         </div>
         
         <div class="meter-display">
@@ -974,6 +977,10 @@
       gridSize: 20,
       showElectrons: true,
       currentFlowMode: 'conventional', // 'conventional' (+ -> -) lub 'electrons' (- -> +)
+      meterMode: 'DC', // 'DC' lub 'AC'
+      meterSamplesV: [],
+      meterSamplesI: [],
+      meterLastTargetId: null,
       pinPotentials: new Map(),
       wireCurrents: new Map(),
       electronOffset: 0,
@@ -3998,6 +4005,31 @@
         meterP = meterV * meterI;
       }
 
+      const targetId = circuitState.selectedElement ? circuitState.selectedElement.id : null;
+      if (circuitState.meterLastTargetId !== targetId) {
+        circuitState.meterLastTargetId = targetId;
+        circuitState.meterSamplesV = [];
+        circuitState.meterSamplesI = [];
+      }
+
+      if (circuitState.meterMode === 'AC') {
+        circuitState.meterSamplesV.push(meterV);
+        circuitState.meterSamplesI.push(meterI);
+        if (circuitState.meterSamplesV.length > 60) circuitState.meterSamplesV.shift();
+        if (circuitState.meterSamplesI.length > 60) circuitState.meterSamplesI.shift();
+
+        const calcAcRms = (arr) => {
+          if (arr.length === 0) return 0;
+          const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+          const sq = arr.reduce((a, b) => a + (b - mean) * (b - mean), 0) / arr.length;
+          return Math.sqrt(sq);
+        };
+
+        meterV = calcAcRms(circuitState.meterSamplesV);
+        meterI = calcAcRms(circuitState.meterSamplesI);
+        meterP = meterV * meterI;
+      }
+
       document.getElementById('dispVoltage').textContent = meterV.toFixed(2) + ' V';
       document.getElementById('dispCurrent').textContent = meterI.toFixed(1) + ' mA';
       document.getElementById('dispPower').textContent = meterP.toFixed(1) + ' mW';
@@ -4125,7 +4157,8 @@
           showElectrons: circuitState.showElectrons,
           currentFlowMode: circuitState.currentFlowMode,
           gridSnap: circuitState.gridSnap,
-          spiceMode: !!circuitState.spiceMode
+          spiceMode: !!circuitState.spiceMode,
+          meterMode: circuitState.meterMode
         };
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data));
       } catch (e) {
@@ -4166,6 +4199,13 @@
         btnSettings.classList.toggle('active', !!circuitState.spiceMode);
         btnSettings.textContent = circuitState.spiceMode ? '⚙️ Ustawienia (SPICE)' : '⚙️ Ustawienia';
       }
+
+      const btnMeterMode = document.getElementById('btnMeterMode');
+      if (btnMeterMode) {
+        const isAc = circuitState.meterMode === 'AC';
+        btnMeterMode.classList.toggle('active', isAc);
+        btnMeterMode.textContent = isAc ? 'AC (RMS)' : 'DC';
+      }
     }
 
     function loadSettings() {
@@ -4179,6 +4219,7 @@
           }
           if (typeof data.gridSnap === 'boolean') circuitState.gridSnap = data.gridSnap;
           if (typeof data.spiceMode === 'boolean') circuitState.spiceMode = data.spiceMode;
+          if (data.meterMode === 'DC' || data.meterMode === 'AC') circuitState.meterMode = data.meterMode;
         }
       } catch (e) {
         console.warn('Nie udało się wczytać ustawień:', e);
@@ -4217,6 +4258,17 @@
       circuitState.gridSnap = !circuitState.gridSnap;
       applySettingsUI();
       saveSettings();
+    }
+
+    function toggleMeterMode() {
+      circuitState.meterMode = circuitState.meterMode === 'DC' ? 'AC' : 'DC';
+      circuitState.meterSamplesV = [];
+      circuitState.meterSamplesI = [];
+      applySettingsUI();
+      saveSettings();
+      showToast(circuitState.meterMode === 'AC'
+        ? '📟 Multimetr: Tryb AC (wartość skuteczna RMS)'
+        : '📟 Multimetr: Tryb DC (napięcie i prąd stały)');
     }
 
     // --- GOTOWE PRESETY EDUKACYJNE Z UKWADRATOWANYMI POŁĄCZENIAMI ---
