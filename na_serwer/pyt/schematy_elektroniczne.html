@@ -865,7 +865,7 @@
       <div class="right-section">
         <div class="section-header">
           <span>📈 Przebieg Sygnału (Oscyloskop)</span>
-          <span style="font-size: 0.7rem; color: var(--accent-yellow);">10 ms / div</span>
+          <span id="scopeProbeLabel" style="font-size: 0.7rem; color: var(--accent-green); cursor: pointer;" onclick="clearScopeProbe()" title="Kliknij, aby wrócić do trybu globalnego">Globalny</span>
         </div>
         <div class="scope-box">
           <canvas id="scopeCanvas"></canvas>
@@ -964,6 +964,7 @@
       current: 0,
       power: 0,
       freq: 0,
+      scopeWire: null,
       scopeData: new Array(100).fill(0)
     };
 
@@ -2434,6 +2435,7 @@
               <option value="direct" ${(wire.routeMode || wire.routeType) === 'direct' ? 'selected' : ''}>Linia prosta (Skośna)</option>
             </select>
           </div>
+          <button class="tool-btn ${circuitState.scopeWire === wire ? 'active' : ''}" onclick="toggleSelectedWireScopeProbe()" style="margin-top: 4px; width: 100%;">📈 ${circuitState.scopeWire === wire ? 'Odłącz sondę oscyloskopu' : 'Podłącz sondę oscyloskopu'}</button>
           <button class="tool-btn" onclick="toggleSelectedWireRoute()" style="margin-top: 4px; width: 100%;">🔀 Przełącz załamanie (Spacja)</button>
           <button class="tool-btn" onclick="deleteSelected()" style="margin-top: 4px; width: 100%; color: var(--accent-red); border-color: rgba(248,113,113,0.3);">🗑️ Usuń ten przewód</button>
         </div>
@@ -2468,6 +2470,33 @@
       showToast(`Odbito lustrzanie: ${elem.name}`);
     }
 
+    function toggleSelectedWireScopeProbe() {
+      const wire = circuitState.selectedWire;
+      if (!wire) return;
+      if (circuitState.scopeWire === wire) {
+        clearScopeProbe();
+      } else {
+        circuitState.scopeWire = wire;
+        const label = document.getElementById('scopeProbeLabel');
+        if (label) {
+          label.textContent = `Sonda: ${wire.fromElem.name || wire.fromElem.type} ✕`;
+        }
+        selectWire(wire);
+        showToast('📈 Podłączono sondę oscyloskopu do przewodu');
+      }
+    }
+
+    function clearScopeProbe() {
+      circuitState.scopeWire = null;
+      const label = document.getElementById('scopeProbeLabel');
+      if (label) {
+        label.textContent = 'Globalny';
+      }
+      if (circuitState.selectedWire) {
+        selectWire(circuitState.selectedWire);
+      }
+    }
+
     function deleteSelected() {
       if (circuitState.selectedElement) {
         const elem = circuitState.selectedElement;
@@ -2478,6 +2507,9 @@
         showToast(`🗑️ Usunięto: ${elem.name}`);
       } else if (circuitState.selectedWire) {
         const wire = circuitState.selectedWire;
+        if (circuitState.scopeWire === wire) {
+          clearScopeProbe();
+        }
         circuitState.wires = circuitState.wires.filter(w => w !== wire);
         deselectAll();
         showToast('✂️ Usunięto przewód');
@@ -2487,6 +2519,9 @@
     function clearCircuit() {
       circuitState.elements = [];
       circuitState.wires = [];
+      circuitState.scopeWire = null;
+      const scopeLabel = document.getElementById('scopeProbeLabel');
+      if (scopeLabel) scopeLabel.textContent = 'Globalny';
       cancelWireConnection();
       deselectAll();
       showToast('Wyczyszczono cały schemat.');
@@ -3079,9 +3114,15 @@
       document.getElementById('dispFreq').textContent = circuitState.activeAudio ? '1000 Hz' : '0 Hz';
 
       // Próbkowanie do oscyloskopu
+      let scopeVoltage = circuitState.voltage;
+      if (circuitState.scopeWire && circuitState.wires.includes(circuitState.scopeWire)) {
+        const pw = circuitState.scopeWire;
+        const nFrom = pinToNode.get(`${pw.fromElem.id}:${pw.fromPin.id}`);
+        scopeVoltage = nFrom !== undefined ? Math.abs(V[nFrom] || 0) : 0;
+      }
       circuitState.scopeData.shift();
-      const signal = circuitState.voltage > 0 ? 
-        (Math.sin(circuitState.time * 15) * (circuitState.voltage * 0.4) + circuitState.voltage * 0.5) : 0;
+      const signal = scopeVoltage > 0 ? 
+        (Math.sin(circuitState.time * 15) * (scopeVoltage * 0.4) + scopeVoltage * 0.5) : 0;
       circuitState.scopeData.push(signal);
     }
 
