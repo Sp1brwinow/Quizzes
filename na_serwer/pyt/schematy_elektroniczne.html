@@ -625,6 +625,13 @@
         <button class="btn-action active" id="btnGridToggle" onclick="toggleGrid()" style="width: 100%; justify-content: flex-start;">
           📐 Siatka Snap (ON)
         </button>
+        <div style="height: 1px; background: var(--border-color); margin: 2px 0;"></div>
+        <button class="btn-action" id="btnSpiceToggle" onclick="toggleSpiceMode()" title="Przełącz między prostym solverem a pełnym solverem SPICE (adaptacyjny krok dt, metoda trapezów, model Ebers-Molla)" style="width: 100%; justify-content: flex-start;">
+          🔬 Pełny model SPICE (OFF)
+        </button>
+        <div style="font-size: 0.7rem; color: var(--text-muted); line-height: 1.35; padding: 0 2px;">
+          Tryb SPICE używa metody trapezów, pełnego jakobianu Ebers-Molla (BJT) oraz adaptacyjnego kroku czasowego &Delta;t (wymagane np. dla multiwibratora).
+        </div>
       </div>
     </div>
   </div>
@@ -980,7 +987,12 @@
       power: 0,
       freq: 0,
       scopeWire: null,
-      scopeData: new Array(100).fill(0)
+      scopeData: new Array(100).fill(0),
+      spiceMode: false,
+      spiceTime: 0,
+      spiceDt: 0.001,
+      spicePrevV: null,
+      spiceTopologyKey: ''
     };
 
     let canvas, ctx, container;
@@ -2535,6 +2547,7 @@
       circuitState.elements = [];
       circuitState.wires = [];
       circuitState.scopeWire = null;
+      resetSpiceState();
       const scopeLabel = document.getElementById('scopeProbeLabel');
       if (scopeLabel) scopeLabel.textContent = 'Globalny';
       cancelWireConnection();
@@ -2704,6 +2717,9 @@
 
     // --- SYMULACJA FIZYCZNA OBWODU (SOLVER MNA / ANALIZA WĘZŁOWA Z METODĄ NEWTONA-RAPHSONA) ---
     function simulateCircuit() {
+      if (circuitState.spiceMode) {
+        return simulateCircuitSpice();
+      }
       if (!circuitState.elements || circuitState.elements.length === 0) {
         circuitState.voltage = 0;
         circuitState.current = 0;
@@ -3053,7 +3069,534 @@
         }
       }
 
-      // Sprawdzanie przeciążenia LED na stanie ustalonym
+      finalizeSimulationOutputs(pinToNode, V, gWire, false);
+    }
+
+    // --- POMOCNICZE FUNKCJE PEŁNEGO SOLVERA SPICE ---
+    function resetSpiceState() {
+      circuitState.spiceTime = 0;
+      circuitState.spiceDt = 0.001;
+      circuitState.spicePrevV = null;
+      circuitState.spiceTopologyKey = '';
+      circuitState.scopeData = new Array(100).fill(0);
+      if (circuitState.elements) {
+        circuitState.elements.forEach(el => {
+          el.vCap = 0;
+          el.iCap = 0;
+          el.vInd = 0;
+          el.iInd = 0;
+        });
+      }
+    }
+
+    function spiceExp(x) {
+      if (x <= 32) return Math.exp(x);
+      const e32 = Math.exp(32);
+      return e32 * (1 + (x - 32));
+    }
+
+    function spiceExpDeriv(x, invNVt) {
+      if (x <= 32) return Math.exp(x) * invNVt;
+      return Math.exp(32) * invNVt;
+    }
+
+    function spiceEvalDiodeWithRs(vD, vf, nVt, rs) {
+      // Rozwiązuje v_j + Rs * Id(v_j) = vD z przesunięciem wykładnika względem vf (zero przy v_j=0, 5mA przy v_j=vf)
+      const Iref = 0.005;
+      const xZero = Math.max(-60, -vf / nVt);
+      const eZero = Math.exp(xZero);
+      if (vD <= 0) {
+        const x = Math.max(-60, (vD - vf) / nVt);
+        const e = Math.exp(x);
+        const I = Iref * (e - eZero) + 1e-9 * vD;
+        const g = (Iref * e) / nVt + 1e-9;
+        return { I, g, Ieq: I - g * vD };
+      }
+      let vj = Math.min(vD, vf + nVt * 12);
+      for (let k = 0; k < 8; k++) {
+        const x = Math.max(-60, (vj - vf) / nVt);
+        const e = spiceExp(x);
+        const Id = Iref * (e - eZero);
+        const gd = Iref * spiceExpDeriv(x, 1 / nVt);
+        const f = vj + rs * Id - vD;
+        const df = 1 + rs * gd;
+        const step = f / df;
+        vj -= step;
+        if (Math.abs(step) < 1e-7) break;
+      }
+      const x = Math.max(-60, (vj - vf) / nVt);
+      const Id = Iref * (spiceExp(x) - eZero);
+      const gd = Iref * spiceExpDeriv(x, 1 / nVt) + 1e-9;
+      const gTot = gd / (1 + rs * gd);
+      const ITot = Id + 1e-9 * vD;
+      return { I: ITot, g: gTot, Ieq: ITot - gTot * vD };
+    }
+
+    function spiceSolveLinear(G, RHS, dim) {
+      const M = Array.from({ length: dim }, (_, i) => [...G[i], RHS[i]]);
+      for (let i = 0; i < dim; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < dim; k++) {
+          if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        }
+        const pivot = M[maxRow][i];
+        if (Math.abs(pivot) <= 1e-14) return null;
+        if (maxRow !== i) {
+          const tmp = M[i]; M[i] = M[maxRow]; M[maxRow] = tmp;
+        }
+        for (let j = i; j <= dim; j++) M[i][j] /= pivot;
+        for (let k = 0; k < dim; k++) {
+          if (k !== i) {
+            const factor = M[k][i];
+            if (factor !== 0) {
+              for (let j = i; j <= dim; j++) M[k][j] -= factor * M[i][j];
+            }
+          }
+        }
+      }
+      const x = new Array(dim);
+      for (let i = 0; i < dim; i++) {
+        if (isNaN(M[i][dim]) || !isFinite(M[i][dim])) return null;
+        x[i] = M[i][dim];
+      }
+      return x;
+    }
+
+    function spiceStampJunctionPair(G, RHS, mapNode, nb, nc, ne, vbe, vbc, isNpn, Is, nVt, betaF, betaR) {
+      // Pełny model Ebers-Molla z jawnym jakobianem 3x3 (B, C, E) i stabilnym ograniczeniem kroku
+      const xbe = Math.max(-40, vbe / nVt);
+      const xbc = Math.max(-40, vbc / nVt);
+      const ebe = spiceExp(xbe);
+      const ebc = spiceExp(xbc);
+      const Ibe = Is * (ebe - 1);
+      const Ibc = Is * (ebc - 1);
+      const gbeF = Is * spiceExpDeriv(xbe, 1 / nVt) + 1e-11;
+      const gbcR = Is * spiceExpDeriv(xbc, 1 / nVt) + 1e-11;
+
+      const s = isNpn ? 1 : -1;
+      // Prądy wychodzące z wyprowadzeń (NPN: s=+1; PNP: s=-1)
+      const Ib = s * (Ibe / betaF + Ibc / betaR);
+      const Ic = s * ((Ibe - Ibc) - Ibc / betaR);
+      const Ie = -(Ib + Ic);
+
+      // Pochodne cząstkowe d(Ib, Ic, Ie) / d(Vb, Vc, Ve)
+      // Dla NPN: vbe = Vb - Ve, vbc = Vb - Vc; dla PNP: vbe = Ve - Vb, vbc = Vc - Vb -> znak s*s = +1!
+      const g_be = gbeF / betaF;
+      const g_bc = gbcR / betaR;
+      const gm_f = gbeF;
+      const gm_r = gbcR;
+
+      const Jbb = g_be + g_bc;
+      const Jbc = -g_bc;
+      const Jbe = -g_be;
+
+      const Jcb = gm_f - gm_r - g_bc;
+      const Jcc = gm_r + g_bc;
+      const Jce = -gm_f;
+
+      const Jeb = -(Jbb + Jcb);
+      const Jec = -(Jbc + Jcc);
+      const Jee = -(Jbe + Jce);
+
+      const nodes = [nb, nc, ne];
+      const mIdx = nodes.map(n => (n !== undefined ? mapNode(n) : -1));
+      const vNodes = [vbe, vbc]; // nieużywane bezpośrednio; użyjemy Vb, Vc, Ve z zewnątrz przez Ilin = I(V0) - J * V0
+      return { Ib, Ic, Ie, J: [[Jbb, Jbc, Jbe], [Jcb, Jcc, Jce], [Jeb, Jec, Jee]], mIdx };
+    }
+
+    // --- PEŁNY SOLVER SPICE (MNA + TRAPEZOWY KROK CZASOWY + ADAPTACYJNE DT + EBERS-MOLL) ---
+    function simulateCircuitSpice() {
+      if (!circuitState.elements || circuitState.elements.length === 0) {
+        circuitState.voltage = 0;
+        circuitState.current = 0;
+        circuitState.power = 0;
+        circuitState.pinPotentials.clear();
+        if (circuitState.wireCurrents) circuitState.wireCurrents.clear();
+        return;
+      }
+
+      const pinToNode = new Map();
+      let nodeCount = 0;
+      circuitState.elements.forEach(el => {
+        el.pins.forEach(p => {
+          pinToNode.set(`${el.id}:${p.id}`, nodeCount++);
+        });
+      });
+
+      let gndNode = -1;
+      const gndEl = circuitState.elements.find(e => e.type === 'gnd');
+      if (gndEl) {
+        gndNode = pinToNode.get(`${gndEl.id}:${gndEl.pins[0].id}`);
+      } else {
+        const bat = circuitState.elements.find(e => e.type === 'battery' || e.type === 'generator');
+        if (bat) gndNode = pinToNode.get(`${bat.id}:m`);
+        else gndNode = 0;
+      }
+      if (gndNode === undefined || gndNode < 0) gndNode = 0;
+
+      const transformers = circuitState.elements.filter(e => e.type === 'transformer');
+      const nodeDim = nodeCount - 1;
+      const dim = nodeDim + transformers.length;
+      if (nodeDim <= 0) {
+        circuitState.voltage = 0;
+        circuitState.current = 0;
+        circuitState.power = 0;
+        return;
+      }
+
+      function mapNode(idx) {
+        if (idx === gndNode) return -1;
+        return idx < gndNode ? idx : idx - 1;
+      }
+      function unmapNode(matIdx) {
+        return matIdx < gndNode ? matIdx : matIdx + 1;
+      }
+
+      // Wykrycie zmiany topologii lub przełączenia wyłączników (1 krok Eulera wstecznego przeciw oscylacjom trapezowym)
+      const topoKey = circuitState.elements.map(e => `${e.id}:${e.type}:${e.closed ? 1 : 0}:${e.isBurned ? 1 : 0}`).join('|') +
+        '#' + circuitState.wires.length;
+      const topoChanged = topoKey !== circuitState.spiceTopologyKey;
+      circuitState.spiceTopologyKey = topoKey;
+
+      let V = (circuitState.spicePrevV && circuitState.spicePrevV.length === nodeCount)
+        ? [...circuitState.spicePrevV]
+        : new Array(nodeCount).fill(0);
+
+      if (!circuitState.spicePrevV || circuitState.spicePrevV.length !== nodeCount) {
+        circuitState.elements.forEach(el => {
+          if (el.type === 'battery') {
+            const np = pinToNode.get(`${el.id}:p`);
+            if (np !== undefined) V[np] = el.voltage || 9.0;
+          }
+        });
+      }
+
+      const gWire = 200;
+      const hasAcSource = circuitState.elements.some(e => e.type === 'generator' || e.type === 'microphone');
+      const frameTargetDt = hasAcSource ? 0.00015 : 0.016;
+      const maxDt = hasAcSource ? 0.00005 : 0.002;
+      let dt = Math.min(circuitState.spiceDt || maxDt, frameTargetDt);
+      if (topoChanged) dt = Math.min(dt, maxDt * 0.25);
+
+      let tAdvanced = 0;
+      let subSteps = 0;
+      const maxSubSteps = 48;
+
+      while (tAdvanced < frameTargetDt - 1e-9 && subSteps < maxSubSteps) {
+        subSteps++;
+        if (tAdvanced + dt > frameTargetDt) dt = frameTargetDt - tAdvanced;
+
+        // Zapis stanu przed podkrokiem (do ewentualnego cofnięcia przy zmniejszaniu dt)
+        const capSnap = new Map();
+        const indSnap = new Map();
+        circuitState.elements.forEach(el => {
+          if (el.type === 'capacitor') capSnap.set(el.id, { v: el.vCap || 0, i: el.iCap || 0 });
+          if (el.type === 'inductor') indSnap.set(el.id, { v: el.vInd || 0, i: el.iInd || 0 });
+        });
+        const vSnap = [...V];
+        const useBE = topoChanged && subSteps === 1;
+        const tEval = circuitState.spiceTime + dt;
+
+        let vTrial = [...V];
+        let converged = false;
+        let nrIter = 0;
+        const maxNR = 30;
+
+        for (nrIter = 0; nrIter < maxNR; nrIter++) {
+          const G = Array.from({ length: dim }, () => new Array(dim).fill(0));
+          const RHS = new Array(dim).fill(0);
+
+          function addG(n1, n2, g) {
+            if (n1 === undefined || n2 === undefined) return;
+            const m1 = mapNode(n1);
+            const m2 = mapNode(n2);
+            if (m1 >= 0) G[m1][m1] += g;
+            if (m2 >= 0) G[m2][m2] += g;
+            if (m1 >= 0 && m2 >= 0) {
+              G[m1][m2] -= g;
+              G[m2][m1] -= g;
+            }
+          }
+          function addI(n1, n2, ieq) {
+            if (n1 === undefined || n2 === undefined) return;
+            const m1 = mapNode(n1);
+            const m2 = mapNode(n2);
+            if (m1 >= 0) RHS[m1] -= ieq;
+            if (m2 >= 0) RHS[m2] += ieq;
+          }
+
+          circuitState.wires.forEach(w => {
+            const n1 = pinToNode.get(`${w.fromElem.id}:${w.fromPin.id}`);
+            const n2 = pinToNode.get(`${w.toElem.id}:${w.toPin.id}`);
+            addG(n1, n2, gWire);
+          });
+
+          circuitState.elements.forEach(el => {
+            switch (el.type) {
+              case 'battery': {
+                const np = pinToNode.get(`${el.id}:p`);
+                const nm = pinToNode.get(`${el.id}:m`);
+                const vBat = el.voltage || 9.0;
+                const gBat = 100;
+                addG(np, nm, gBat);
+                addI(np, nm, -vBat * gBat);
+                break;
+              }
+              case 'generator': {
+                const np = pinToNode.get(`${el.id}:p`);
+                const nm = pinToNode.get(`${el.id}:m`);
+                const vGen = (el.voltage || 5.0) * Math.sin(2 * Math.PI * 1000 * tEval);
+                const gGen = 100;
+                addG(np, nm, gGen);
+                addI(np, nm, -vGen * gGen);
+                break;
+              }
+              case 'resistor': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                addG(n1, n2, 1 / Math.max(0.1, el.resistance || 1000));
+                break;
+              }
+              case 'potentiometer': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const nw = pinToNode.get(`${el.id}:wiper`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                const rTot = Math.max(1, (el.resistance || 10) * 1000);
+                const pos = el.wiperPos !== undefined ? el.wiperPos : 0.5;
+                addG(n1, nw, 1 / Math.max(0.1, rTot * pos));
+                addG(nw, n2, 1 / Math.max(0.1, rTot * (1 - pos)));
+                break;
+              }
+              case 'switch': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                addG(n1, n2, el.closed ? 200 : 1e-8);
+                break;
+              }
+              case 'capacitor': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                const C = (el.capacitance || 100) * 1e-6;
+                const snap = capSnap.get(el.id) || { v: 0, i: 0 };
+                if (useBE) {
+                  const Geq = C / dt;
+                  addG(n1, n2, Geq + 1e-9);
+                  addI(n1, n2, -Geq * snap.v);
+                } else {
+                  const Geq = (2 * C) / dt;
+                  addG(n1, n2, Geq + 1e-9);
+                  addI(n1, n2, -(Geq * snap.v + snap.i));
+                }
+                break;
+              }
+              case 'inductor': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                const L = (el.inductance || 10) * 1e-3;
+                const snap = indSnap.get(el.id) || { v: 0, i: 0 };
+                if (useBE) {
+                  const Geq = dt / L;
+                  addG(n1, n2, Geq);
+                  addI(n1, n2, snap.i);
+                } else {
+                  const Geq = dt / (2 * L);
+                  addG(n1, n2, Geq);
+                  addI(n1, n2, snap.i + Geq * snap.v);
+                }
+                break;
+              }
+              case 'led':
+              case 'diode': {
+                const na = pinToNode.get(`${el.id}:a`);
+                const nk = pinToNode.get(`${el.id}:k`);
+                if (na === undefined || nk === undefined) break;
+                if (el.isBurned) {
+                  addG(na, nk, 1e-9);
+                  break;
+                }
+                const vf = el.vf !== undefined ? el.vf : (el.type === 'led' ? 1.95 : 0.70);
+                const rs = el.rs !== undefined ? el.rs : (el.type === 'led' ? 15 : 1.5);
+                const nVt = el.type === 'led' ? 0.052 : 0.035;
+                const vD = vTrial[na] - vTrial[nk];
+                const d = spiceEvalDiodeWithRs(vD, vf, nVt, rs);
+                addG(na, nk, d.g);
+                addI(na, nk, d.Ieq);
+                break;
+              }
+              case 'npn':
+              case 'pnp': {
+                const nb = pinToNode.get(`${el.id}:b`);
+                const nc = pinToNode.get(`${el.id}:c`);
+                const ne = pinToNode.get(`${el.id}:e`);
+                if (nb === undefined || nc === undefined || ne === undefined) break;
+                if (!el._mismatch) el._mismatch = 0.96 + Math.random() * 0.08;
+                const isNpn = el.type === 'npn';
+                const Is = 1.5e-14 * el._mismatch;
+                const nVt = 0.026;
+                const betaF = 200;
+                const betaR = 2;
+
+                const Vb = vTrial[nb];
+                const Vc = vTrial[nc];
+                const Ve = vTrial[ne];
+                const vbe = isNpn ? (Vb - Ve) : (Ve - Vb);
+                const vbc = isNpn ? (Vb - Vc) : (Vc - Vb);
+
+                const stamp = spiceStampJunctionPair(G, RHS, mapNode, nb, nc, ne, vbe, vbc, isNpn, Is, nVt, betaF, betaR);
+                const vVec = [Vb, Vc, Ve];
+                const iVec = [stamp.Ib, stamp.Ic, stamp.Ie];
+
+                for (let r = 0; r < 3; r++) {
+                  const mr = stamp.mIdx[r];
+                  if (mr < 0) continue;
+                  let jvSum = 0;
+                  for (let c = 0; c < 3; c++) {
+                    const mc = stamp.mIdx[c];
+                    const jrc = stamp.J[r][c];
+                    jvSum += jrc * vVec[c];
+                    if (mc >= 0) G[mr][mc] += jrc;
+                  }
+                  // I(V0) + J*(V - V0) = 0 -> J*V = J*V0 - I(V0)
+                  RHS[mr] += jvSum - iVec[r];
+                }
+                // Mała rezystancja upływu C-E przeciw pływaniu
+                addG(nc, ne, 1e-9);
+                break;
+              }
+              case 'voltmeter': {
+                addG(pinToNode.get(`${el.id}:p`), pinToNode.get(`${el.id}:m`), 1e-7);
+                break;
+              }
+              case 'ammeter': {
+                addG(pinToNode.get(`${el.id}:p`), pinToNode.get(`${el.id}:m`), 1000);
+                break;
+              }
+              case 'speaker': {
+                addG(pinToNode.get(`${el.id}:in`), pinToNode.get(`${el.id}:gnd`), 1 / 8);
+                break;
+              }
+              case 'microphone': {
+                const n1 = pinToNode.get(`${el.id}:out`);
+                const n2 = pinToNode.get(`${el.id}:gnd`);
+                const vMic = 0.1 * Math.sin(2 * Math.PI * 1000 * tEval);
+                const gMic = 1 / 600;
+                addG(n1, n2, gMic);
+                addI(n1, n2, -vMic * gMic);
+                break;
+              }
+            }
+          });
+
+          // Transformatory (dodatkowe równania MNA gałęzi wtórnej)
+          transformers.forEach((el, tIdx) => {
+            const np1 = pinToNode.get(`${el.id}:p1`);
+            const np2 = pinToNode.get(`${el.id}:p2`);
+            const ns1 = pinToNode.get(`${el.id}:s1`);
+            const ns2 = pinToNode.get(`${el.id}:s2`);
+            const n = el.ratio || 1.0;
+            const rw = 0.5;
+            addG(np1, np2, 1e-4);
+            addG(ns1, ns2, 1e-4);
+            const k = nodeDim + tIdx;
+            const mp1 = mapNode(np1), mp2 = mapNode(np2), ms1 = mapNode(ns1), ms2 = mapNode(ns2);
+            if (ms1 >= 0) { G[ms1][k] += 1; G[k][ms1] += 1; }
+            if (ms2 >= 0) { G[ms2][k] -= 1; G[k][ms2] -= 1; }
+            if (mp1 >= 0) { G[mp1][k] -= n; G[k][mp1] -= n; }
+            if (mp2 >= 0) { G[mp2][k] += n; G[k][mp2] += n; }
+            G[k][k] -= rw;
+          });
+
+          for (let i = 0; i < nodeDim; i++) G[i][i] += 1e-9;
+
+          const sol = spiceSolveLinear(G, RHS, dim);
+          if (!sol) {
+            converged = false;
+            break;
+          }
+
+          const Vnext = new Array(nodeCount).fill(0);
+          for (let i = 0; i < nodeDim; i++) Vnext[unmapNode(i)] = sol[i];
+
+          let maxDiff = 0;
+          for (let i = 0; i < nodeCount; i++) {
+            const diff = Math.abs(Vnext[i] - vTrial[i]);
+            if (diff > maxDiff) maxDiff = diff;
+          }
+
+          // Tłumienie dużych skoków złączy w trakcie Newtona-Raphsona
+          if (maxDiff > 0.8 && nrIter < maxNR - 5) {
+            const alpha = Math.max(0.2, 0.8 / maxDiff);
+            for (let i = 0; i < nodeCount; i++) {
+              vTrial[i] = vTrial[i] + alpha * (Vnext[i] - vTrial[i]);
+            }
+          } else {
+            vTrial = Vnext;
+          }
+
+          if (maxDiff < 1e-4) {
+            converged = true;
+            nrIter++;
+            break;
+          }
+        }
+
+        if (!converged && dt > 1e-6) {
+          V = vSnap;
+          dt *= 0.5;
+          continue;
+        }
+
+        let maxStepDv = 0;
+        for (let i = 0; i < nodeCount; i++) {
+          const dv = Math.abs(vTrial[i] - vSnap[i]);
+          if (dv > maxStepDv) maxStepDv = dv;
+        }
+        if (!useBE && maxStepDv > 1.2 && dt > 5e-5) {
+          V = vSnap;
+          dt *= 0.5;
+          continue;
+        }
+
+        // Akceptacja podkroku i aktualizacja pamięci C oraz L
+        V = vTrial;
+        tAdvanced += dt;
+        circuitState.spiceTime += dt;
+
+        circuitState.elements.forEach(el => {
+          if (el.type === 'capacitor') {
+            const n1 = pinToNode.get(`${el.id}:1`);
+            const n2 = pinToNode.get(`${el.id}:2`);
+            const vNew = (n1 !== undefined ? V[n1] : 0) - (n2 !== undefined ? V[n2] : 0);
+            const C = (el.capacitance || 100) * 1e-6;
+            const snap = capSnap.get(el.id) || { v: 0, i: 0 };
+            el.iCap = useBE ? (C / dt) * (vNew - snap.v) : ((2 * C) / dt) * (vNew - snap.v) - snap.i;
+            el.vCap = vNew;
+          } else if (el.type === 'inductor') {
+            const n1 = pinToNode.get(`${el.id}:1`);
+            const n2 = pinToNode.get(`${el.id}:2`);
+            const vNew = (n1 !== undefined ? V[n1] : 0) - (n2 !== undefined ? V[n2] : 0);
+            const L = (el.inductance || 10) * 1e-3;
+            const snap = indSnap.get(el.id) || { v: 0, i: 0 };
+            el.iInd = useBE ? snap.i + (dt / L) * vNew : snap.i + (dt / (2 * L)) * (vNew + snap.v);
+            el.vInd = vNew;
+          }
+        });
+
+        // Adaptacja kolejnego dt
+        if (nrIter <= 6 && maxStepDv < 0.08) {
+          dt = Math.min(maxDt, dt * 1.35);
+        } else if (nrIter > 16 || maxStepDv > 0.5) {
+          dt = Math.max(5e-6, dt * 0.7);
+        }
+      }
+
+      circuitState.spicePrevV = V;
+      circuitState.spiceDt = dt;
+
+      finalizeSimulationOutputs(pinToNode, V, gWire, true);
+    }
+
+    function finalizeSimulationOutputs(pinToNode, V, gWire, isSpice) {
       circuitState.elements.forEach(el => {
         if (el.type === 'led' && !el.isBurned) {
           const na = pinToNode.get(`${el.id}:a`);
@@ -3098,16 +3641,18 @@
       });
 
       // Odczyty mierników na schemacie
-      // Aktualizacja napięcia na kondensatorach (model RC w dziedzinie czasu)
-      circuitState.elements.forEach(el => {
-        if (el.type === 'capacitor') {
-          const n1 = pinToNode.get(`${el.id}:1`);
-          const n2 = pinToNode.get(`${el.id}:2`);
-          const v1 = n1 !== undefined ? (V[n1] || 0) : 0;
-          const v2 = n2 !== undefined ? (V[n2] || 0) : 0;
-          el.vCap = v1 - v2;
-        }
-      });
+      // Aktualizacja napięcia na kondensatorach (model RC w dziedzinie czasu) dla trybu uproszczonego
+      if (!isSpice) {
+        circuitState.elements.forEach(el => {
+          if (el.type === 'capacitor') {
+            const n1 = pinToNode.get(`${el.id}:1`);
+            const n2 = pinToNode.get(`${el.id}:2`);
+            const v1 = n1 !== undefined ? (V[n1] || 0) : 0;
+            const v2 = n2 !== undefined ? (V[n2] || 0) : 0;
+            el.vCap = v1 - v2;
+          }
+        });
+      }
 
       circuitState.elements.forEach(el => {
         if (el.type === 'voltmeter') {
@@ -3151,7 +3696,7 @@
       if (circuitState.scopeWire && circuitState.wires.includes(circuitState.scopeWire)) {
         const pw = circuitState.scopeWire;
         const nFrom = pinToNode.get(`${pw.fromElem.id}:${pw.fromPin.id}`);
-        scopeVoltage = nFrom !== undefined ? Math.abs(V[nFrom] || 0) : 0;
+        scopeVoltage = nFrom !== undefined ? (isSpice ? (V[nFrom] || 0) : Math.abs(V[nFrom] || 0)) : 0;
         isProbed = true;
       }
       circuitState.scopeData.shift();
@@ -3179,6 +3724,22 @@
         scopeCtx.beginPath(); scopeCtx.moveTo(0, y); scopeCtx.lineTo(w, y); scopeCtx.stroke();
       }
 
+      let minVal = 0;
+      let maxVal = 12;
+      for (let i = 0; i < circuitState.scopeData.length; i++) {
+        if (circuitState.scopeData[i] < minVal) minVal = circuitState.scopeData[i];
+        if (circuitState.scopeData[i] > maxVal) maxVal = circuitState.scopeData[i];
+      }
+      const isBipolar = minVal < -0.2;
+      const yMin = isBipolar ? -Math.max(12, Math.ceil(Math.max(Math.abs(minVal), maxVal))) : 0;
+      const yMax = isBipolar ? -yMin : Math.max(12, Math.ceil(maxVal));
+
+      if (isBipolar) {
+        const yZero = h - ((0 - yMin) / (yMax - yMin)) * h;
+        scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        scopeCtx.beginPath(); scopeCtx.moveTo(0, yZero); scopeCtx.lineTo(w, yZero); scopeCtx.stroke();
+      }
+
       // Przebieg fali
       scopeCtx.strokeStyle = '#4ade80';
       scopeCtx.lineWidth = 2;
@@ -3188,7 +3749,7 @@
 
       for (let i = 0; i < circuitState.scopeData.length; i++) {
         const x = (i / (circuitState.scopeData.length - 1)) * w;
-        const y = h - (circuitState.scopeData[i] / 12) * h;
+        const y = h - ((circuitState.scopeData[i] - yMin) / (yMax - yMin)) * h;
         if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
       }
       scopeCtx.stroke();
@@ -3242,6 +3803,19 @@
     }
 
     function openSettingsModal_placeholder() {}
+
+    function toggleSpiceMode() {
+      circuitState.spiceMode = !circuitState.spiceMode;
+      resetSpiceState();
+      const btn = document.getElementById('btnSpiceToggle');
+      if (btn) {
+        btn.classList.toggle('active', circuitState.spiceMode);
+        btn.textContent = circuitState.spiceMode ? '🔬 Pełny model SPICE (ON)' : '🔬 Pełny model SPICE (OFF)';
+      }
+      showToast(circuitState.spiceMode
+        ? '🔬 Włączono pełny model SPICE (adaptacyjny krok dt, Ebers-Moll)'
+        : '⚡ Przełączono na tryb uproszczony symulatora');
+    }
 
     function toggleElectronAnimation() {
       circuitState.showElectrons = !circuitState.showElectrons;
