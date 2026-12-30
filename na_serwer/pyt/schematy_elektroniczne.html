@@ -1956,7 +1956,14 @@
       const p1 = getPinWorldPos(wire.fromElem, wire.fromPin);
       const p2 = getPinWorldPos(wire.toElem, wire.toPin);
 
-      // A. Własne punkty pośrednie (Waypoints dodane przez użytkownika)
+      const mode = wire.routeMode || wire.routeType || 'auto';
+
+      // A. Wymuszona linia skośna (Direct) - łączy punkty bezpośrednio bez załamywania pod kątem prostym
+      if (mode === 'direct') {
+        return [p1, p2];
+      }
+
+      // B. Własne punkty pośrednie (Waypoints dodane przez użytkownika) - prowadzenie ortogonalne
       if (wire.waypoints && wire.waypoints.length > 0) {
         const pts = [p1];
         let prev = p1;
@@ -1968,19 +1975,12 @@
         return simplifyPoints(pts);
       }
 
-      const mode = wire.routeMode || 'auto';
-
-      // B. Punkty współliniowe (na tej samej osi X lub Y) -> linia prosta
+      // C. Punkty współliniowe (na tej samej osi X lub Y) -> linia prosta
       if (Math.abs(p1.x - p2.x) < 2) {
         return [{ x: p1.x, y: p1.y }, { x: p1.x, y: p2.y }];
       }
       if (Math.abs(p1.y - p2.y) < 2) {
         return [{ x: p1.x, y: p1.y }, { x: p2.x, y: p1.y }];
-      }
-
-      // C. Wymuszona linia skośna (Direct)
-      if (mode === 'direct') {
-        return [p1, p2];
       }
 
       // D. Tryby 2-odcinkowe L-kształtne
@@ -2428,10 +2428,10 @@
           <div style="margin-top: 6px;">
             <label style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Prowadzenie linii:</label>
             <select onchange="setWireRouteType(this.value)" style="width: 100%; background: var(--bg-dark); color: #fff; border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 4px; font-size: 0.78rem;">
-              <option value="auto" ${wire.routeType === 'auto' || !wire.routeType ? 'selected' : ''}>Inteligentne (Auto 90°)</option>
-              <option value="hv" ${wire.routeType === 'hv' ? 'selected' : ''}>Kąt 90° (Poziomo &rarr; Pionowo)</option>
-              <option value="vh" ${wire.routeType === 'vh' ? 'selected' : ''}>Kąt 90° (Pionowo &rarr; Poziomo)</option>
-              <option value="direct" ${wire.routeType === 'direct' ? 'selected' : ''}>Linia prosta (Skośna)</option>
+              <option value="auto" ${(wire.routeMode || wire.routeType) === 'auto' || !(wire.routeMode || wire.routeType) ? 'selected' : ''}>Inteligentne (Auto 90°)</option>
+              <option value="hv" ${(wire.routeMode || wire.routeType) === 'hv' ? 'selected' : ''}>Kąt 90° (Poziomo &rarr; Pionowo)</option>
+              <option value="vh" ${(wire.routeMode || wire.routeType) === 'vh' ? 'selected' : ''}>Kąt 90° (Pionowo &rarr; Poziomo)</option>
+              <option value="direct" ${(wire.routeMode || wire.routeType) === 'direct' ? 'selected' : ''}>Linia prosta (Skośna)</option>
             </select>
           </div>
           <button class="tool-btn" onclick="toggleSelectedWireRoute()" style="margin-top: 4px; width: 100%;">🔀 Przełącz załamanie (Spacja)</button>
