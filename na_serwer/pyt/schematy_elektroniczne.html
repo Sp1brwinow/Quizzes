@@ -599,20 +599,35 @@
       <button class="btn-action btn-audio" id="btnAudioToggle" onclick="toggleAudio()">
         🔊 Dźwięk Toru Audio (OFF)
       </button>
-      <button class="btn-action active" id="btnAnimToggle" onclick="toggleElectronAnimation()">
-        ⚡ Animacja Ładunków (ON)
-      </button>
-      <button class="btn-action active" id="btnFlowDirToggle" onclick="toggleCurrentDirection()" title="Zmień kierunek animacji prądu">
-        ⚡ Kierunek: Umowny (+&rarr;-)
-      </button>
-      <button class="btn-action active" id="btnGridToggle" onclick="toggleGrid()">
-        📐 Siatka Snap (ON)
+      <button class="btn-action" id="btnSettings" onclick="openSettingsModal()" title="Ustawienia symulatora">
+        ⚙️ Ustawienia
       </button>
       <button class="btn-action" onclick="clearCircuit()">
         🗑️ Wyczyść wszystko
       </button>
     </div>
   </header>
+
+  <!-- MODAL USTAWIEŃ -->
+  <div id="settingsModal" onclick="if(event.target === this) closeSettingsModal()" style="display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center;">
+    <div style="background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 10px; width: 340px; max-width: 92vw; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <span style="font-weight: 700; font-size: 0.95rem; color: #f8fafc;">⚙️ Ustawienia</span>
+        <button class="tool-btn" onclick="closeSettingsModal()" style="padding: 2px 8px;">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button class="btn-action active" id="btnAnimToggle" onclick="toggleElectronAnimation()" style="width: 100%; justify-content: flex-start;">
+          ⚡ Animacja Ładunków (ON)
+        </button>
+        <button class="btn-action active" id="btnFlowDirToggle" onclick="toggleCurrentDirection()" title="Zmień kierunek animacji prądu" style="width: 100%; justify-content: flex-start;">
+          ⚡ Kierunek: Umowny (+&rarr;-)
+        </button>
+        <button class="btn-action active" id="btnGridToggle" onclick="toggleGrid()" style="width: 100%; justify-content: flex-start;">
+          📐 Siatka Snap (ON)
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- GŁÓWNA STRUKTURA -->
   <div class="app-body">
@@ -2889,7 +2904,8 @@
               const vbe = V[nb] - V[ne];
 
               // Model Shockleya złącza Baza-Emiter dla BC547 (Is = 15 fA, n = 1.05, Vt = 26 mV, Rb = 10 Ohm)
-              const Is = 1.5e-14;
+              if (!el._mismatch) el._mismatch = 0.98 + Math.random() * 0.04;
+              const Is = 1.5e-14 * el._mismatch;
               const nVt = 1.05 * 0.026; // ~0.0273 V
               const Rb = 10;
               const V_trans = 0.65;
@@ -2937,7 +2953,8 @@
               const veb = V[ne] - V[nb];
 
               // Model Shockleya złącza Emiter-Baza dla BC557 (Is = 15 fA, n = 1.05, Vt = 26 mV, Rb = 10 Ohm)
-              const Is = 1.5e-14;
+              if (!el._mismatch) el._mismatch = 0.98 + Math.random() * 0.04;
+              const Is = 1.5e-14 * el._mismatch;
               const nVt = 1.05 * 0.026;
               const Rb = 10;
               const V_trans = 0.65;
@@ -3213,6 +3230,18 @@
         }
       }
     }
+
+    function openSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function openSettingsModal_placeholder() {}
 
     function toggleElectronAnimation() {
       circuitState.showElectrons = !circuitState.showElectrons;
