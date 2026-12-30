@@ -787,6 +787,7 @@
           <!-- Pływające menu narzędziowe -->
           <div class="floating-toolbar">
             <button class="tool-btn" onclick="rotateSelected()" title="Obróć zaznaczony symbol (Klawisz R)">🔄 Obróć (R)</button>
+            <button class="tool-btn" onclick="toggleMirrorSelected()" title="Odbij lustrzanie tranzystor (Klawisz M)">🪞 Odbij (M)</button>
             <button class="tool-btn" onclick="deleteSelected()" title="Usuń zaznaczony element lub przewód">🗑️ Usuń</button>
             <button class="tool-btn" onclick="centerView()" title="Wyśrodkuj widok na schemacie (Klawisz C)">🎯 Centruj widok</button>
             <button class="tool-btn" onclick="squareUpCircuit()" title="Wyrównaj i ukwadratuj wszystkie przewody schematu (Klawisz S)">🔲 Ukwadratuj schemat</button>
@@ -1386,6 +1387,8 @@
         }
         if (e.key === 'r' || e.key === 'R') {
           rotateSelected();
+        } else if (e.key === 'm' || e.key === 'M') {
+          toggleMirrorSelected();
         } else if (e.key === 's' || e.key === 'S') {
           squareUpCircuit();
         } else if (e.key === ' ' || e.code === 'Space') {
@@ -1495,6 +1498,9 @@
       ctx.save();
       ctx.translate(elem.x, elem.y);
       ctx.rotate((elem.rotation * Math.PI) / 180);
+      if (elem.mirrored) {
+        ctx.scale(-1, 1);
+      }
 
       const isSelected = circuitState.selectedElement === elem;
       ctx.strokeStyle = isSelected ? '#38bdf8' : '#f8fafc';
@@ -1772,7 +1778,17 @@
 
           ctx.font = 'bold 9px sans-serif';
           ctx.fillStyle = '#94a3b8';
-          ctx.fillText('B', -20, -5); ctx.fillText('C', 18, -16); ctx.fillText('E', 18, 20);
+          const drawNpnLabel = (text, x, y) => {
+            if (elem.mirrored) {
+              ctx.save();
+              ctx.scale(-1, 1);
+              ctx.fillText(text, -x - 6, y);
+              ctx.restore();
+            } else {
+              ctx.fillText(text, x, y);
+            }
+          };
+          drawNpnLabel('B', -20, -5); drawNpnLabel('C', 18, -16); drawNpnLabel('E', 18, 20);
           break;
 
         case 'pnp': // Tranzystor BJT PNP (E ze strzałką do środka, B, C)
@@ -1804,7 +1820,17 @@
 
           ctx.font = 'bold 9px sans-serif';
           ctx.fillStyle = '#94a3b8';
-          ctx.fillText('B', -20, -5); ctx.fillText('E', 18, -16); ctx.fillText('C', 18, 20);
+          const drawPnpLabel = (text, x, y) => {
+            if (elem.mirrored) {
+              ctx.save();
+              ctx.scale(-1, 1);
+              ctx.fillText(text, -x - 6, y);
+              ctx.restore();
+            } else {
+              ctx.fillText(text, x, y);
+            }
+          };
+          drawPnpLabel('B', -20, -5); drawPnpLabel('E', 18, -16); drawPnpLabel('C', 18, 20);
           break;
 
         case 'gnd': // Masa (3 kreski)
@@ -1912,11 +1938,12 @@
 
     // --- WYZNACZANIE KIERUNKU WYJŚCIA STYKU (PIN EXIT DIRECTION) ---
     function getPinExitDirection(elem, pin) {
+      const px = elem.mirrored ? -pin.x : pin.x;
       const rad = (elem.rotation * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-      const wx = pin.x * cos - pin.y * sin;
-      const wy = pin.x * sin + pin.y * cos;
+      const wx = px * cos - pin.y * sin;
+      const wy = px * sin + pin.y * cos;
       if (Math.abs(wx) >= Math.abs(wy)) {
         return wx >= 0 ? 'RIGHT' : 'LEFT';
       } else {
@@ -2198,12 +2225,13 @@
     }
 
     function getPinWorldPos(elem, pin) {
+      const px = elem.mirrored ? -pin.x : pin.x;
       const rad = (elem.rotation * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
       return {
-        x: Math.round(elem.x + pin.x * cos - pin.y * sin),
-        y: Math.round(elem.y + pin.x * sin + pin.y * cos)
+        x: Math.round(elem.x + px * cos - pin.y * sin),
+        y: Math.round(elem.y + px * sin + pin.y * cos)
       };
     }
 
@@ -2428,6 +2456,18 @@
       }
     }
 
+    function toggleMirrorSelected() {
+      const elem = circuitState.selectedElement;
+      if (!elem) return;
+      if (elem.type !== 'npn' && elem.type !== 'pnp') {
+        showToast('Odbicie lustrzane jest dostępne tylko dla tranzystorów (NPN / PNP)');
+        return;
+      }
+      elem.mirrored = !elem.mirrored;
+      selectElement(elem);
+      showToast(`Odbito lustrzanie: ${elem.name}`);
+    }
+
     function deleteSelected() {
       if (circuitState.selectedElement) {
         const elem = circuitState.selectedElement;
@@ -2572,8 +2612,9 @@
       }
 
       html += `
-        <div style="display: flex; gap: 6px; margin-top: 8px;">
+        <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
           <button class="tool-btn" style="flex:1" onclick="rotateSelected()">🔄 Obróć (90&deg;)</button>
+          ${(elem.type === 'npn' || elem.type === 'pnp') ? `<button class="tool-btn ${elem.mirrored ? 'active' : ''}" style="flex:1" onclick="toggleMirrorSelected()">🪞 Odbij (Lustro)</button>` : ''}
           <button class="tool-btn" style="flex:1; background: #dc2626; color:#fff;" onclick="deleteSelected()">🗑️ Usuń</button>
         </div>
       `;
@@ -3445,6 +3486,7 @@
           x: elem.x,
           y: elem.y,
           rotation: elem.rotation,
+          mirrored: !!elem.mirrored,
           voltage: elem.voltage,
           resistance: elem.resistance,
           capacitance: elem.capacitance,
@@ -3536,6 +3578,7 @@
               x: rawElem.x,
               y: rawElem.y,
               rotation: rawElem.rotation || 0,
+              mirrored: !!rawElem.mirrored,
               pins: rawElem.pins || [],
               voltage: rawElem.voltage,
               resistance: rawElem.resistance,
