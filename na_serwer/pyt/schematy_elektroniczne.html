@@ -3090,14 +3090,26 @@
     }
 
     function spiceExp(x) {
-      if (x <= 32) return Math.exp(x);
-      const e32 = Math.exp(32);
-      return e32 * (1 + (x - 32));
+      if (x <= 30) return Math.exp(x);
+      const e30 = Math.exp(30);
+      return e30 * (1 + (x - 30));
     }
 
     function spiceExpDeriv(x, invNVt) {
-      if (x <= 32) return Math.exp(x) * invNVt;
-      return Math.exp(32) * invNVt;
+      if (x <= 30) return Math.exp(x) * invNVt;
+      return Math.exp(30) * invNVt;
+    }
+
+    function spicePnjLim(vNew, vOld, nVt, vCrit) {
+      if (vNew > vCrit && Math.abs(vNew - vOld) > 2 * nVt) {
+        if (vOld > 0) {
+          const arg = 1 + (vNew - vOld) / nVt;
+          vNew = arg > 0 ? vOld + nVt * Math.log(arg) : vCrit;
+        } else {
+          vNew = nVt * Math.log(Math.max(1e-12, vNew / nVt));
+        }
+      }
+      return vNew;
     }
 
     function spiceEvalDiodeWithRs(vD, vf, nVt, rs) {
@@ -3112,8 +3124,10 @@
         const g = (Iref * e) / nVt + 1e-9;
         return { I, g, Ieq: I - g * vD };
       }
-      let vj = Math.min(vD, vf + nVt * 12);
-      for (let k = 0; k < 8; k++) {
+      // Dokładne rozwiązanie przez funkcję W Lamberta / start z równania liniowego przy dużym vD
+      let vj = vD <= vf ? vD : vf + nVt * Math.log(Math.max(1, (vD - vf) / (rs * Iref)));
+      vj = Math.min(vj, vf + nVt * 20);
+      for (let k = 0; k < 15; k++) {
         const x = Math.max(-60, (vj - vf) / nVt);
         const e = spiceExp(x);
         const Id = Iref * (e - eZero);
@@ -3122,7 +3136,7 @@
         const df = 1 + rs * gd;
         const step = f / df;
         vj -= step;
-        if (Math.abs(step) < 1e-7) break;
+        if (Math.abs(step) < 1e-8) break;
       }
       const x = Math.max(-60, (vj - vf) / nVt);
       const Id = Iref * (spiceExp(x) - eZero);
@@ -3198,10 +3212,13 @@
       const Jec = -(Jbc + Jcc);
       const Jee = -(Jbe + Jce);
 
+      const jv0 = s * (g_be * vbe + g_bc * vbc);
+      const jv1 = s * (gm_f * vbe - (gm_r + g_bc) * vbc);
+      const jv2 = -(jv0 + jv1);
+
       const nodes = [nb, nc, ne];
       const mIdx = nodes.map(n => (n !== undefined ? mapNode(n) : -1));
-      const vNodes = [vbe, vbc]; // nieużywane bezpośrednio; użyjemy Vb, Vc, Ve z zewnątrz przez Ilin = I(V0) - J * V0
-      return { Ib, Ic, Ie, J: [[Jbb, Jbc, Jbe], [Jcb, Jcc, Jce], [Jeb, Jec, Jee]], mIdx };
+      return { Ib, Ic, Ie, jv: [jv0, jv1, jv2], J: [[Jbb, Jbc, Jbe], [Jcb, Jcc, Jce], [Jeb, Jec, Jee]], mIdx };
     }
 
     // --- PEŁNY SOLVER SPICE (MNA + TRAPEZOWY KROK CZASOWY + ADAPTACYJNE DT + EBERS-MOLL) ---
@@ -3281,6 +3298,7 @@
       let tAdvanced = 0;
       let subSteps = 0;
       const maxSubSteps = 48;
+      let forceBE = false;
 
       while (tAdvanced < frameTargetDt - 1e-9 && subSteps < maxSubSteps) {
         subSteps++;
@@ -3294,12 +3312,14 @@
           if (el.type === 'inductor') indSnap.set(el.id, { v: el.vInd || 0, i: el.iInd || 0 });
         });
         const vSnap = [...V];
-        const useBE = topoChanged && subSteps === 1;
+        const useBE = (topoChanged && subSteps === 1) || forceBE;
+        forceBE = false;
         const tEval = circuitState.spiceTime + dt;
 
         let vTrial = [...V];
         let converged = false;
         let nrIter = 0;
+        let lastMaxDiff = Infinity;
         const maxNR = 30;
 
         for (nrIter = 0; nrIter < maxNR; nrIter++) {
@@ -3443,21 +3463,16 @@
                 const vbc = isNpn ? (Vb - Vc) : (Vc - Vb);
 
                 const stamp = spiceStampJunctionPair(G, RHS, mapNode, nb, nc, ne, vbe, vbc, isNpn, Is, nVt, betaF, betaR);
-                const vVec = [Vb, Vc, Ve];
                 const iVec = [stamp.Ib, stamp.Ic, stamp.Ie];
 
                 for (let r = 0; r < 3; r++) {
                   const mr = stamp.mIdx[r];
                   if (mr < 0) continue;
-                  let jvSum = 0;
                   for (let c = 0; c < 3; c++) {
                     const mc = stamp.mIdx[c];
-                    const jrc = stamp.J[r][c];
-                    jvSum += jrc * vVec[c];
-                    if (mc >= 0) G[mr][mc] += jrc;
+                    if (mc >= 0) G[mr][mc] += stamp.J[r][c];
                   }
-                  // I(V0) + J*(V - V0) = 0 -> J*V = J*V0 - I(V0)
-                  RHS[mr] += jvSum - iVec[r];
+                  RHS[mr] += stamp.jv[r] - iVec[r];
                 }
                 // Mała rezystancja upływu C-E przeciw pływaniu
                 addG(nc, ne, 1e-9);
@@ -3523,9 +3538,12 @@
             if (diff > maxDiff) maxDiff = diff;
           }
 
-          // Tłumienie dużych skoków złączy w trakcie Newtona-Raphsona
-          if (maxDiff > 0.8 && nrIter < maxNR - 5) {
-            const alpha = Math.max(0.2, 0.8 / maxDiff);
+          lastMaxDiff = maxDiff;
+          if (nrIter >= 6 && maxDiff > 5.0 && dt > 5e-6) {
+            break;
+          }
+          const alpha = maxDiff > 0.8 ? 0.8 / maxDiff : (nrIter >= 10 ? 0.5 : 1.0);
+          if (alpha < 1.0) {
             for (let i = 0; i < nodeCount; i++) {
               vTrial[i] = vTrial[i] + alpha * (Vnext[i] - vTrial[i]);
             }
@@ -3533,17 +3551,29 @@
             vTrial = Vnext;
           }
 
-          if (maxDiff < 1e-4) {
+          if (maxDiff < 2e-3) {
             converged = true;
             nrIter++;
             break;
           }
         }
 
-        if (!converged && dt > 1e-6) {
-          V = vSnap;
-          dt *= 0.5;
-          continue;
+        if (!converged) {
+          if (dt > 5e-6) {
+            V = vSnap;
+            dt *= 0.5;
+            if (dt <= 2e-5) forceBE = true;
+            continue;
+          }
+          if (!useBE) {
+            V = vSnap;
+            forceBE = true;
+            continue;
+          }
+          if (lastMaxDiff > 1.0) {
+            V = vSnap;
+            break;
+          }
         }
 
         let maxStepDv = 0;
@@ -3591,7 +3621,7 @@
       }
 
       circuitState.spicePrevV = V;
-      circuitState.spiceDt = dt;
+      circuitState.spiceDt = Math.max(dt, 5e-5);
 
       finalizeSimulationOutputs(pinToNode, V, gWire, true);
     }
@@ -3606,7 +3636,9 @@
             const vf = el.vf !== undefined ? el.vf : 1.95;
             const rs = el.rs !== undefined ? el.rs : 15;
             if (vD > vf) {
-              const I_mA = (vD - vf) / rs * 1000;
+              const I_mA = isSpice
+                ? spiceEvalDiodeWithRs(vD, vf, 0.052, rs).I * 1000
+                : (vD - vf) / rs * 1000;
               const imax = el.imax || 35;
               if (I_mA > imax * 1.5) {
                 el.isBurned = true;
