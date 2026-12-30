@@ -2830,8 +2830,12 @@
               const n1 = pinToNode.get(`${el.id}:1`);
               const n2 = pinToNode.get(`${el.id}:2`);
               const capUf = el.capacitance || 100;
-              const xc = 1 / (2 * Math.PI * 1000 * (capUf * 1e-6) + 1e-9);
-              addG(n1, n2, 1 / xc);
+              const C = capUf * 1e-6;
+              const dt = 0.005; // Krok czasowy symulacji RC (5 ms na klatkę dla czytelnej obserwacji ładowania)
+              const G_eq = C / dt;
+              const vCap = el.vCap || 0;
+              addG(n1, n2, G_eq);
+              addI(n1, n2, -G_eq * vCap);
               break;
             }
             case 'inductor': {
@@ -3077,6 +3081,17 @@
       });
 
       // Odczyty mierników na schemacie
+      // Aktualizacja napięcia na kondensatorach (model RC w dziedzinie czasu)
+      circuitState.elements.forEach(el => {
+        if (el.type === 'capacitor') {
+          const n1 = pinToNode.get(`${el.id}:1`);
+          const n2 = pinToNode.get(`${el.id}:2`);
+          const v1 = n1 !== undefined ? (V[n1] || 0) : 0;
+          const v2 = n2 !== undefined ? (V[n2] || 0) : 0;
+          el.vCap = v1 - v2;
+        }
+      });
+
       circuitState.elements.forEach(el => {
         if (el.type === 'voltmeter') {
           const np = pinToNode.get(`${el.id}:p`);
@@ -3115,14 +3130,17 @@
 
       // Próbkowanie do oscyloskopu
       let scopeVoltage = circuitState.voltage;
+      let isProbed = false;
       if (circuitState.scopeWire && circuitState.wires.includes(circuitState.scopeWire)) {
         const pw = circuitState.scopeWire;
         const nFrom = pinToNode.get(`${pw.fromElem.id}:${pw.fromPin.id}`);
         scopeVoltage = nFrom !== undefined ? Math.abs(V[nFrom] || 0) : 0;
+        isProbed = true;
       }
       circuitState.scopeData.shift();
-      const signal = scopeVoltage > 0 ? 
-        (Math.sin(circuitState.time * 15) * (scopeVoltage * 0.4) + scopeVoltage * 0.5) : 0;
+      const signal = isProbed
+        ? scopeVoltage
+        : (circuitState.voltage > 0 ? (Math.sin(circuitState.time * 15) * (circuitState.voltage * 0.4) + circuitState.voltage * 0.5) : 0);
       circuitState.scopeData.push(signal);
     }
 
