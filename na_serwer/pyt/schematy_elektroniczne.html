@@ -2730,12 +2730,40 @@
       }
 
       // 1. Unikalne indeksy węzłów dla każdego styku
-      const pinToNode = new Map();
-      let nodeCount = 0;
+      // 1. Redukcja styków połączonych przewodami do węzłów elektrycznych (Union-Find)
+      const pinKeys = [];
+      const pinIdxMap = new Map();
       circuitState.elements.forEach(el => {
         el.pins.forEach(p => {
-          pinToNode.set(`${el.id}:${p.id}`, nodeCount++);
+          const k = `${el.id}:${p.id}`;
+          pinIdxMap.set(k, pinKeys.length);
+          pinKeys.push(k);
         });
+      });
+      const ufParent = pinKeys.map((_, i) => i);
+      function ufFind(x) {
+        while (ufParent[x] !== x) {
+          ufParent[x] = ufParent[ufParent[x]];
+          x = ufParent[x];
+        }
+        return x;
+      }
+      circuitState.wires.forEach(w => {
+        const a = pinIdxMap.get(`${w.fromElem.id}:${w.fromPin.id}`);
+        const b = pinIdxMap.get(`${w.toElem.id}:${w.toPin.id}`);
+        if (a !== undefined && b !== undefined) {
+          const ra = ufFind(a), rb = ufFind(b);
+          if (ra !== rb) ufParent[ra] = rb;
+        }
+      });
+
+      const rootToNode = new Map();
+      const pinToNode = new Map();
+      let nodeCount = 0;
+      pinKeys.forEach((k, i) => {
+        const r = ufFind(i);
+        if (!rootToNode.has(r)) rootToNode.set(r, nodeCount++);
+        pinToNode.set(k, rootToNode.get(r));
       });
 
       // 2. Wybór węzła odniesienia (GND / 0V)
@@ -3085,6 +3113,10 @@
           el.iCap = 0;
           el.vInd = 0;
           el.iInd = 0;
+          el._vbe = 0;
+          el._ibe = 0;
+          el._vce = 0;
+          el._ice = 0;
         });
       }
     }
@@ -3232,12 +3264,40 @@
         return;
       }
 
-      const pinToNode = new Map();
-      let nodeCount = 0;
+      // 1. Redukcja styków połączonych przewodami do węzłów elektrycznych (Union-Find)
+      const pinKeys = [];
+      const pinIdxMap = new Map();
       circuitState.elements.forEach(el => {
         el.pins.forEach(p => {
-          pinToNode.set(`${el.id}:${p.id}`, nodeCount++);
+          const k = `${el.id}:${p.id}`;
+          pinIdxMap.set(k, pinKeys.length);
+          pinKeys.push(k);
         });
+      });
+      const ufParent = pinKeys.map((_, i) => i);
+      function ufFind(x) {
+        while (ufParent[x] !== x) {
+          ufParent[x] = ufParent[ufParent[x]];
+          x = ufParent[x];
+        }
+        return x;
+      }
+      circuitState.wires.forEach(w => {
+        const a = pinIdxMap.get(`${w.fromElem.id}:${w.fromPin.id}`);
+        const b = pinIdxMap.get(`${w.toElem.id}:${w.toPin.id}`);
+        if (a !== undefined && b !== undefined) {
+          const ra = ufFind(a), rb = ufFind(b);
+          if (ra !== rb) ufParent[ra] = rb;
+        }
+      });
+
+      const rootToNode = new Map();
+      const pinToNode = new Map();
+      let nodeCount = 0;
+      pinKeys.forEach((k, i) => {
+        const r = ufFind(i);
+        if (!rootToNode.has(r)) rootToNode.set(r, nodeCount++);
+        pinToNode.set(k, rootToNode.get(r));
       });
 
       let gndNode = -1;
@@ -3297,7 +3357,7 @@
 
       let tAdvanced = 0;
       let subSteps = 0;
-      const maxSubSteps = 48;
+      const maxSubSteps = 80;
       let forceBE = false;
 
       while (tAdvanced < frameTargetDt - 1e-9 && subSteps < maxSubSteps) {
@@ -3310,16 +3370,20 @@
         circuitState.elements.forEach(el => {
           if (el.type === 'capacitor') capSnap.set(el.id, { v: el.vCap || 0, i: el.iCap || 0 });
           if (el.type === 'inductor') indSnap.set(el.id, { v: el.vInd || 0, i: el.iInd || 0 });
+          if (el.type === 'npn' || el.type === 'pnp') {
+            capSnap.set(el.id + '_bjt', { vbe: el._vbe || 0, ibe: el._ibe || 0, vce: el._vce || 0, ice: el._ice || 0 });
+          }
         });
         const vSnap = [...V];
-        const useBE = (topoChanged && subSteps === 1) || forceBE;
+        const useBE = (topoChanged && subSteps === 1) || forceBE || dt <= 2e-5;
         forceBE = false;
         const tEval = circuitState.spiceTime + dt;
 
         let vTrial = [...V];
         let converged = false;
         let nrIter = 0;
-        let lastMaxDiff = Infinity;
+        let minMaxDiff = Infinity;
+        let bestV = vTrial;
         const maxNR = 30;
 
         for (nrIter = 0; nrIter < maxNR; nrIter++) {
@@ -3345,11 +3409,7 @@
             if (m2 >= 0) RHS[m2] += ieq;
           }
 
-          circuitState.wires.forEach(w => {
-            const n1 = pinToNode.get(`${w.fromElem.id}:${w.fromPin.id}`);
-            const n2 = pinToNode.get(`${w.toElem.id}:${w.toPin.id}`);
-            addG(n1, n2, gWire);
-          });
+          // Usunięto sztuczne gWire z macierzy — węzły połączone przewodami są już scalone przez Union-Find
 
           circuitState.elements.forEach(el => {
             switch (el.type) {
@@ -3474,6 +3534,14 @@
                   }
                   RHS[mr] += stamp.jv[r] - iVec[r];
                 }
+                // Pasożytnicze pojemności złączowe C_be / C_ce (150 nF) stabilizujące jakobian przy przełączaniu
+                const Cj = 150e-9;
+                const Gj = useBE ? Cj / dt : (2 * Cj) / dt;
+                const snapBjt = capSnap.get(el.id + '_bjt') || { vbe: 0, ibe: 0, vce: 0, ice: 0 };
+                addG(nb, ne, Gj);
+                addI(nb, ne, useBE ? -Gj * snapBjt.vbe : -(Gj * snapBjt.vbe + snapBjt.ibe));
+                addG(nc, ne, Gj);
+                addI(nc, ne, useBE ? -Gj * snapBjt.vce : -(Gj * snapBjt.vce + snapBjt.ice));
                 // Mała rezystancja upływu C-E przeciw pływaniu
                 addG(nc, ne, 1e-9);
                 break;
@@ -3538,11 +3606,15 @@
             if (diff > maxDiff) maxDiff = diff;
           }
 
-          lastMaxDiff = maxDiff;
+          if (maxDiff < minMaxDiff) {
+            minMaxDiff = maxDiff;
+            bestV = vTrial;
+          }
           if (nrIter >= 6 && maxDiff > 5.0 && dt > 5e-6) {
             break;
           }
-          const alpha = maxDiff > 0.8 ? 0.8 / maxDiff : (nrIter >= 10 ? 0.5 : 1.0);
+          const cap = nrIter >= 10 ? 0.05 : 0.8;
+          const alpha = maxDiff > cap ? cap / maxDiff : (nrIter >= 10 ? 0.25 : 1.0);
           if (alpha < 1.0) {
             for (let i = 0; i < nodeCount; i++) {
               vTrial[i] = vTrial[i] + alpha * (Vnext[i] - vTrial[i]);
@@ -3570,10 +3642,11 @@
             forceBE = true;
             continue;
           }
-          if (lastMaxDiff > 1.0) {
+          if (minMaxDiff > 0.2) {
             V = vSnap;
             break;
           }
+          vTrial = bestV;
         }
 
         let maxStepDv = 0;
@@ -3601,6 +3674,20 @@
             const snap = capSnap.get(el.id) || { v: 0, i: 0 };
             el.iCap = useBE ? (C / dt) * (vNew - snap.v) : ((2 * C) / dt) * (vNew - snap.v) - snap.i;
             el.vCap = vNew;
+          } else if (el.type === 'npn' || el.type === 'pnp') {
+            const nb = pinToNode.get(`${el.id}:b`);
+            const nc = pinToNode.get(`${el.id}:c`);
+            const ne = pinToNode.get(`${el.id}:e`);
+            if (nb !== undefined && nc !== undefined && ne !== undefined) {
+              const vbeNew = V[nb] - V[ne];
+              const vceNew = V[nc] - V[ne];
+              const Cj = 150e-9;
+              const snapBjt = capSnap.get(el.id + '_bjt') || { vbe: 0, ibe: 0, vce: 0, ice: 0 };
+              el._ibe = useBE ? (Cj / dt) * (vbeNew - snapBjt.vbe) : ((2 * Cj) / dt) * (vbeNew - snapBjt.vbe) - snapBjt.ibe;
+              el._ice = useBE ? (Cj / dt) * (vceNew - snapBjt.vce) : ((2 * Cj) / dt) * (vceNew - snapBjt.vce) - snapBjt.ice;
+              el._vbe = vbeNew;
+              el._vce = vceNew;
+            }
           } else if (el.type === 'inductor') {
             const n1 = pinToNode.get(`${el.id}:1`);
             const n2 = pinToNode.get(`${el.id}:2`);
@@ -3613,9 +3700,9 @@
         });
 
         // Adaptacja kolejnego dt
-        if (nrIter <= 6 && maxStepDv < 0.08) {
-          dt = Math.min(maxDt, dt * 1.35);
-        } else if (nrIter > 16 || maxStepDv > 0.5) {
+        if (nrIter <= 14 && maxStepDv < 0.25) {
+          dt = Math.min(maxDt, dt * 1.5);
+        } else if (nrIter > 22 || maxStepDv > 0.6) {
           dt = Math.max(5e-6, dt * 0.7);
         }
       }
@@ -3623,10 +3710,158 @@
       circuitState.spicePrevV = V;
       circuitState.spiceDt = Math.max(dt, 5e-5);
 
-      finalizeSimulationOutputs(pinToNode, V, gWire, true);
+      // Obliczenie dokładnych prądów na każdym pinie do animacji przewodów (po scaleniu węzłów)
+      const spiceWireCurrents = spiceComputeWireCurrents(pinToNode, V, transformers);
+      finalizeSimulationOutputs(pinToNode, V, gWire, true, spiceWireCurrents);
     }
 
-    function finalizeSimulationOutputs(pinToNode, V, gWire, isSpice) {
+    function spiceComputeWireCurrents(pinToNode, V, transformers) {
+      const pinInflow = new Map();
+      const addFlow = (elId, pFrom, pTo, iFromTo) => {
+        const kf = `${elId}:${pFrom}`, kt = `${elId}:${pTo}`;
+        pinInflow.set(kf, (pinInflow.get(kf) || 0) - iFromTo);
+        pinInflow.set(kt, (pinInflow.get(kt) || 0) + iFromTo);
+      };
+      const tEval = circuitState.spiceTime;
+      circuitState.elements.forEach(el => {
+        switch (el.type) {
+          case 'battery': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', ((V[np] - V[nm]) - (el.voltage || 9.0)) * 100);
+            break;
+          }
+          case 'generator': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            const vGen = (el.voltage || 5.0) * Math.sin(2 * Math.PI * 1000 * tEval);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', ((V[np] - V[nm]) - vGen) * 100);
+            break;
+          }
+          case 'resistor': {
+            const n1 = pinToNode.get(`${el.id}:1`), n2 = pinToNode.get(`${el.id}:2`);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, '1', '2', (V[n1] - V[n2]) / Math.max(0.1, el.resistance || 1000));
+            break;
+          }
+          case 'potentiometer': {
+            const n1 = pinToNode.get(`${el.id}:1`), nw = pinToNode.get(`${el.id}:wiper`), n2 = pinToNode.get(`${el.id}:2`);
+            const rTot = Math.max(1, (el.resistance || 10) * 1000);
+            const pos = el.wiperPos !== undefined ? el.wiperPos : 0.5;
+            if (n1 !== undefined && nw !== undefined) addFlow(el.id, '1', 'wiper', (V[n1] - V[nw]) / Math.max(0.1, rTot * pos));
+            if (nw !== undefined && n2 !== undefined) addFlow(el.id, 'wiper', '2', (V[nw] - V[n2]) / Math.max(0.1, rTot * (1 - pos)));
+            break;
+          }
+          case 'switch': {
+            const n1 = pinToNode.get(`${el.id}:1`), n2 = pinToNode.get(`${el.id}:2`);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, '1', '2', (V[n1] - V[n2]) * (el.closed ? 200 : 1e-8));
+            break;
+          }
+          case 'capacitor': {
+            addFlow(el.id, '1', '2', el.iCap || 0);
+            break;
+          }
+          case 'inductor': {
+            addFlow(el.id, '1', '2', el.iInd || 0);
+            break;
+          }
+          case 'led':
+          case 'diode': {
+            const na = pinToNode.get(`${el.id}:a`), nk = pinToNode.get(`${el.id}:k`);
+            if (na === undefined || nk === undefined) break;
+            if (el.isBurned) { addFlow(el.id, 'a', 'k', (V[na] - V[nk]) * 1e-9); break; }
+            const vf = el.vf !== undefined ? el.vf : (el.type === 'led' ? 1.95 : 0.70);
+            const rs = el.rs !== undefined ? el.rs : (el.type === 'led' ? 15 : 1.5);
+            const nVt = el.type === 'led' ? 0.052 : 0.035;
+            addFlow(el.id, 'a', 'k', spiceEvalDiodeWithRs(V[na] - V[nk], vf, nVt, rs).I);
+            break;
+          }
+          case 'npn':
+          case 'pnp': {
+            const nb = pinToNode.get(`${el.id}:b`), nc = pinToNode.get(`${el.id}:c`), ne = pinToNode.get(`${el.id}:e`);
+            if (nb === undefined || nc === undefined || ne === undefined) break;
+            const isNpn = el.type === 'npn';
+            const Is = 1.5e-14 * (el._mismatch || 1), nVt = 0.026, betaF = 200, betaR = 2;
+            const vbe = isNpn ? (V[nb] - V[ne]) : (V[ne] - V[nb]);
+            const vbc = isNpn ? (V[nb] - V[nc]) : (V[nc] - V[nb]);
+            const Ibe = Is * (spiceExp(Math.max(-40, vbe / nVt)) - 1);
+            const Ibc = Is * (spiceExp(Math.max(-40, vbc / nVt)) - 1);
+            const s = isNpn ? 1 : -1;
+            const Ib = s * (Ibe / betaF + Ibc / betaR);
+            const Ic = s * ((Ibe - Ibc) - Ibc / betaR);
+            const Ie = -(Ib + Ic);
+            pinInflow.set(`${el.id}:b`, (pinInflow.get(`${el.id}:b`) || 0) - Ib);
+            pinInflow.set(`${el.id}:c`, (pinInflow.get(`${el.id}:c`) || 0) - Ic);
+            pinInflow.set(`${el.id}:e`, (pinInflow.get(`${el.id}:e`) || 0) - Ie);
+            break;
+          }
+          case 'voltmeter': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', (V[np] - V[nm]) * 1e-7);
+            break;
+          }
+          case 'ammeter': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', (V[np] - V[nm]) * 1000);
+            break;
+          }
+          case 'speaker': {
+            const n1 = pinToNode.get(`${el.id}:in`), n2 = pinToNode.get(`${el.id}:gnd`);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, 'in', 'gnd', (V[n1] - V[n2]) / 8);
+            break;
+          }
+          case 'microphone': {
+            const n1 = pinToNode.get(`${el.id}:out`), n2 = pinToNode.get(`${el.id}:gnd`);
+            const vMic = 0.1 * Math.sin(2 * Math.PI * 1000 * tEval);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, 'out', 'gnd', ((V[n1] - V[n2]) - vMic) / 600);
+            break;
+          }
+        }
+      });
+
+      // Rozprowadzenie prądów po drzewie rozpinającym każdego węzła (KCL)
+      const adj = new Map();
+      circuitState.wires.forEach(w => {
+        const k1 = `${w.fromElem.id}:${w.fromPin.id}`;
+        const k2 = `${w.toElem.id}:${w.toPin.id}`;
+        if (!adj.has(k1)) adj.set(k1, []);
+        if (!adj.has(k2)) adj.set(k2, []);
+        adj.get(k1).push({ to: k2, wire: w, dir: 1 });
+        adj.get(k2).push({ to: k1, wire: w, dir: -1 });
+      });
+
+      const wireCurrents = new Map();
+      circuitState.wires.forEach(w => wireCurrents.set(w, 0));
+      const visited = new Set();
+      adj.forEach((_, startKey) => {
+        if (visited.has(startKey)) return;
+        const order = [];
+        const parentEdge = new Map();
+        const queue = [startKey];
+        visited.add(startKey);
+        while (queue.length > 0) {
+          const u = queue.shift();
+          order.push(u);
+          (adj.get(u) || []).forEach(edge => {
+            if (!visited.has(edge.to)) {
+              visited.add(edge.to);
+              parentEdge.set(edge.to, { parent: u, wire: edge.wire, dir: edge.dir });
+              queue.push(edge.to);
+            }
+          });
+        }
+        const net = new Map();
+        order.forEach(k => net.set(k, pinInflow.get(k) || 0));
+        for (let i = order.length - 1; i >= 1; i--) {
+          const u = order[i];
+          const pe = parentEdge.get(u);
+          const flowOutToParent = net.get(u); // A (dodatnie = u -> parent)
+          // dir === 1 oznacza parent -> u, więc prąd wzdłuż wire (from -> to) = -flowOutToParent * dir
+          wireCurrents.set(pe.wire, (-flowOutToParent * pe.dir) * 1000);
+          net.set(pe.parent, net.get(pe.parent) + flowOutToParent);
+        }
+      });
+      return wireCurrents;
+    }
+
+    function finalizeSimulationOutputs(pinToNode, V, gWire, isSpice, precomputedWireCurrents) {
       circuitState.elements.forEach(el => {
         if (el.type === 'led' && !el.isBurned) {
           const na = pinToNode.get(`${el.id}:a`);
@@ -3660,17 +3895,25 @@
       circuitState.wireCurrents.clear();
       let maxCurrent = 0;
 
-      circuitState.wires.forEach(w => {
-        const n1 = pinToNode.get(`${w.fromElem.id}:${w.fromPin.id}`);
-        const n2 = pinToNode.get(`${w.toElem.id}:${w.toPin.id}`);
-        if (n1 !== undefined && n2 !== undefined) {
-          const I = (V[n1] - V[n2]) * gWire * 1000; // mA
+      if (precomputedWireCurrents) {
+        circuitState.wires.forEach(w => {
+          const I = precomputedWireCurrents.get(w) || 0;
           circuitState.wireCurrents.set(w, I);
           if (Math.abs(I) > maxCurrent) maxCurrent = Math.abs(I);
-        } else {
-          circuitState.wireCurrents.set(w, 0);
-        }
-      });
+        });
+      } else {
+        circuitState.wires.forEach(w => {
+          const n1 = pinToNode.get(`${w.fromElem.id}:${w.fromPin.id}`);
+          const n2 = pinToNode.get(`${w.toElem.id}:${w.toPin.id}`);
+          if (n1 !== undefined && n2 !== undefined) {
+            const I = (V[n1] - V[n2]) * gWire * 1000; // mA
+            circuitState.wireCurrents.set(w, I);
+            if (Math.abs(I) > maxCurrent) maxCurrent = Math.abs(I);
+          } else {
+            circuitState.wireCurrents.set(w, 0);
+          }
+        });
+      }
 
       // Odczyty mierników na schemacie
       // Aktualizacja napięcia na kondensatorach (model RC w dziedzinie czasu) dla trybu uproszczonego
@@ -3843,6 +4086,11 @@
       if (btn) {
         btn.classList.toggle('active', circuitState.spiceMode);
         btn.textContent = circuitState.spiceMode ? '🔬 Pełny model SPICE (ON)' : '🔬 Pełny model SPICE (OFF)';
+      }
+      const btnSettings = document.getElementById('btnSettings');
+      if (btnSettings) {
+        btnSettings.classList.toggle('active', circuitState.spiceMode);
+        btnSettings.textContent = circuitState.spiceMode ? '⚙️ Ustawienia (SPICE)' : '⚙️ Ustawienia';
       }
       showToast(circuitState.spiceMode
         ? '🔬 Włączono pełny model SPICE (adaptacyjny krok dt, Ebers-Moll)'
