@@ -529,6 +529,128 @@
                 splashRadius: 11,        // obszar rażenia kuli armatniej
                 defaultTactic: 'artillery_round_shot',
                 availableTactics: ['artillery_round_shot', 'artillery_canister']
+            }),
+            pancerny: Object.freeze({
+                id: 'pancerny',
+                label: 'Pancerni',
+                endurance: 135,
+                speed: 7.5,
+                accuracy: 0.72,
+                reload: 12,
+                range: 55,
+                damage: 13,
+                meleeDamage: 15,
+                isCavalry: true,
+                isArtillery: false,
+                canMoveAndAttack: true,
+                safeDist: 38,
+                defaultTactic: 'pancerny_hybrid',
+                availableTactics: ['pancerny_hybrid', 'tatar_skirmish']
+            }),
+            dragoon: Object.freeze({
+                id: 'dragoon',
+                label: 'Dragoni',
+                endurance: 75,
+                speed: 7.5,              // konno: szybki manewr
+                dismountedSpeed: 3.5,    // spieszeni: piechota ogniowa
+                accuracy: 0.72,
+                reload: 9,
+                range: 88,
+                mountedRange: 50,
+                damage: 13,
+                mountedDamage: 8,
+                isCavalry: true,
+                isArtillery: false,
+                canMoveAndAttack: true,
+                volleyReadyRatio: 0.85,
+                defaultTactic: 'dragoon_dismounted',
+                availableTactics: ['dragoon_dismounted', 'dragoon_mounted']
+            }),
+            cossack: Object.freeze({
+                id: 'cossack',
+                label: 'Kozacy zaporoscy',
+                endurance: 55,
+                speed: 4.5,
+                taborSpeed: 1.8,
+                accuracy: 0.75,
+                reload: 7,
+                range: 95,
+                damage: 13,
+                meleeDamage: 12,
+                isCavalry: false,
+                isArtillery: false,
+                canMoveAndAttack: false,
+                volleyReadyRatio: 0.85,
+                defaultTactic: 'cossack_volley',
+                availableTactics: ['cossack_volley', 'cossack_tabor']
+            }),
+            pikeman: Object.freeze({
+                id: 'pikeman',
+                label: 'Pikinierzy',
+                endurance: 65,
+                speed: 3.8,
+                accuracy: 0.75,
+                reload: 0,
+                range: 6,
+                damage: 14,
+                antiCavalryMult: 1.85,   // długie piki tłumią szarżę i zadają 1.85x obrażeń jeździe
+                isCavalry: false,
+                isArtillery: false,
+                canMoveAndAttack: false,
+                defaultTactic: 'pike_square',
+                availableTactics: ['pike_square', 'pike_advance']
+            }),
+            hajduk: Object.freeze({
+                id: 'hajduk',
+                label: 'Piechota polsko-węgierska',
+                endurance: 52,
+                speed: 4.5,
+                accuracy: 0.65,
+                reload: 11,
+                range: 80,
+                damage: 12,
+                meleeDamage: 15,
+                isCavalry: false,
+                isArtillery: false,
+                canMoveAndAttack: false,
+                volleyReadyRatio: 0.85,
+                defaultTactic: 'hajduk_assault',
+                availableTactics: ['hajduk_assault', 'line_volley']
+            }),
+            lisowczyk: Object.freeze({
+                id: 'lisowczyk',
+                label: 'Lisowczycy (jazda lekka)',
+                endurance: 78,
+                speed: 9.5,
+                accuracy: 0.72,
+                reload: 5,
+                range: 55,
+                damage: 11,
+                meleeDamage: 13,
+                isCavalry: true,
+                isArtillery: false,
+                canMoveAndAttack: true,
+                safeDist: 36,
+                defaultTactic: 'lisowczyk_raid',
+                availableTactics: ['lisowczyk_raid', 'tatar_skirmish']
+            }),
+            janissary: Object.freeze({
+                id: 'janissary',
+                label: 'Janczarzy',
+                endurance: 72,
+                speed: 4.2,
+                accuracy: 0.75,
+                reload: 8,
+                range: 92,
+                damage: 14,
+                meleeDamage: 16,
+                panicThreshold: 0.30,    // elitarne morale: panika dopiero poniżej 30% stanu
+                isCavalry: false,
+                isArtillery: false,
+                canMoveAndAttack: false,
+                volleyReadyRatio: 0.85,
+                defaultTactic: 'janissary_fire_melee',
+                availableTactics: ['janissary_fire_melee', 'hold_position']
             })
         });
 
@@ -803,7 +925,24 @@
                     return this._chooseReiterCaracoleAction(engine, regiment, command);
                 }
 
-                // 6. Piechota liniowa (Rozdz. III-C2)
+                // 6. Nowe formacje XVII-wieczne
+                if (this.type === 'pancerny') {
+                    return this._choosePancernyAction(engine, regiment, command);
+                }
+                if (this.type === 'dragoon') {
+                    return this._chooseDragoonAction(engine, regiment, command);
+                }
+                if (this.type === 'pikeman') {
+                    return this._choosePikemanAction(engine, regiment, command);
+                }
+                if (this.type === 'lisowczyk') {
+                    return this._chooseLisowczykAction(engine, regiment, command);
+                }
+                if (this.type === 'cossack' || this.type === 'hajduk' || this.type === 'janissary') {
+                    return this._chooseHybridInfantryAction(engine, regiment, command);
+                }
+
+                // 7. Piechota liniowa (Rozdz. III-C2)
                 return this._chooseLineInfantryAction(engine, regiment, command);
             }
 
@@ -1043,6 +1182,147 @@
                 }
                 return { actor: this, type: ACTIONS.DO_NOTHING };
             }
+
+            _choosePancernyAction(engine, regiment, command) {
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 6) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    let found = engine.grid.findNearestEnemy(this, 85, command.targetRegimentId);
+                    if (!found) found = engine.findNearestEnemyInRegiment(this, command.targetRegimentId);
+                    if (!found) found = engine.grid.findNearestEnemy(this, 130, null);
+                    if (!found) return { actor: this, type: ACTIONS.DO_NOTHING };
+
+                    // Zwarcie szablą/rohatyną
+                    if (found.dist <= 6) {
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier, melee: true };
+                    }
+                    // Salwa z łuku/bandoletu w czasie natarcia
+                    if (found.dist <= this.params.range && this.isReadyToAttack() && !regiment.holdFire) {
+                        return { actor: this, type: ACTIONS.ATTACK_AND_MOVE, target: found.soldier, tx: found.soldier.x, ty: found.soldier.y, speedMult: 0.9 };
+                    }
+                    if (!this.isReadyToAttack()) this.reloadTimer = Math.max(0, this.reloadTimer - 1);
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: found.soldier.x, ty: found.soldier.y, speedMult: 1 };
+                }
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseDragoonAction(engine, regiment, command) {
+                const isMounted = (regiment.tactic === 'dragoon_mounted');
+                const speedMult = isMounted ? 1.0 : (this.params.dismountedSpeed / this.params.speed);
+                const effRange = isMounted ? this.params.mountedRange : this.params.range;
+
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 6) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult };
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+                if (command.type === COMMANDS.ATTACK_REGIMENT && !regiment.holdFire) {
+                    let found = engine.grid.findNearestEnemy(this, effRange, command.targetRegimentId);
+                    if (!found) found = engine.grid.findNearestEnemy(this, effRange, null);
+                    if (found && this.isReadyToAttack()) {
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier, mountedPenalty: isMounted };
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                }
+                if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _choosePikemanAction(engine, regiment, command) {
+                // Pikinierzy walczą w zwartym szyku — w zwarciu dźgają długą piką (z bonusem na jazdę)
+                const close = engine.grid.findNearestEnemy(this, this.params.range + 2, null);
+                if (close) {
+                    return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: close.soldier, melee: true };
+                }
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 5) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+                if (command.type === COMMANDS.ATTACK_REGIMENT && regiment.tactic === 'pike_advance') {
+                    const found = engine.findNearestEnemyInRegiment(this, command.targetRegimentId);
+                    if (found) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: found.soldier.x, ty: found.soldier.y, speedMult: 1 };
+                    }
+                }
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseLisowczykAction(engine, regiment, command) {
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 8) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    let found = engine.grid.findNearestEnemy(this, 80, command.targetRegimentId);
+                    if (!found) found = engine.findNearestEnemyInRegiment(this, command.targetRegimentId);
+                    if (!found) found = engine.grid.findNearestEnemy(this, 140, null);
+                    if (!found) return { actor: this, type: ACTIONS.DO_NOTHING };
+                    if (found.dist <= 6) {
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier, melee: true };
+                    }
+                    if (found.dist <= this.params.range && this.isReadyToAttack() && !regiment.holdFire) {
+                        return { actor: this, type: ACTIONS.ATTACK_AND_MOVE, target: found.soldier, tx: found.soldier.x, ty: found.soldier.y, speedMult: 1 };
+                    }
+                    if (!this.isReadyToAttack()) this.reloadTimer = Math.max(0, this.reloadTimer - 1);
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: found.soldier.x, ty: found.soldier.y, speedMult: 1 };
+                }
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseHybridInfantryAction(engine, regiment, command) {
+                const isTabor = (this.type === 'cossack' && regiment.tactic === 'cossack_tabor');
+                const speedMult = isTabor ? (this.params.taborSpeed / this.params.speed) : 1.0;
+
+                // Walka wręcz, jeśli wróg jest tuż przy linii (hajducy/janczarzy/kozacy)
+                const close = engine.grid.findNearestEnemy(this, 6, null);
+                if (close) {
+                    return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: close.soldier, melee: true };
+                }
+
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 5) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult };
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    if (!regiment.holdFire && this.isReadyToAttack()) {
+                        let found = engine.grid.findNearestEnemy(this, this.params.range, command.targetRegimentId);
+                        if (!found) found = engine.grid.findNearestEnemy(this, this.params.range, null);
+                        if (found) {
+                            return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier };
+                        }
+                    }
+                    // Hajducy po salwie i janczarzy na bliskim dystansie idą do szturmu wręcz
+                    if ((regiment.tactic === 'hajduk_assault' || regiment.tactic === 'janissary_fire_melee') && !this.isReadyToAttack()) {
+                        const near = engine.grid.findNearestEnemy(this, 55, command.targetRegimentId);
+                        if (near) {
+                            return { actor: this, type: ACTIONS.MOVE_TO, tx: near.soldier.x, ty: near.soldier.y, speedMult: 1.05 };
+                        }
+                    }
+                    return { actor: this, type: ACTIONS.RELOAD };
+                }
+
+                if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
         }
 
         // =====================================================================
@@ -1107,11 +1387,17 @@
                 return count;
             }
 
-            getEffectiveRange() {
+            getEffectiveRange(engine = null) {
+                let r = this.params.range;
                 if (this.unitType === 'cannon') {
-                    return this.tactic === 'artillery_canister' ? this.params.canisterRange : this.params.range;
+                    r = this.tactic === 'artillery_canister' ? this.params.canisterRange : this.params.range;
+                } else if (this.unitType === 'dragoon') {
+                    r = this.tactic === 'dragoon_mounted' ? this.params.mountedRange : this.params.range;
                 }
-                return this.params.range;
+                if (engine && r > 10 && engine.getTerrainAt(this.cx, this.cy).onHill) {
+                    r = Math.round(r * 1.15); // bonus zasięgu ze wzgórza (+15%)
+                }
+                return r;
             }
 
             updateMetrics() {
@@ -1347,7 +1633,7 @@
                     const ty = targetCoords ? targetCoords.y : targetReg.cy;
                     const dTarget = Math.hypot(tx - this.cx, ty - this.cy);
                     const angTarget = Math.atan2(ty - this.cy, tx - this.cx);
-                    const effRange = this.getEffectiveRange();
+                    const effRange = this.getEffectiveRange(engine);
                     this.formation.angle = angTarget;
 
                     if (dTarget > effRange * 0.94) {
@@ -1357,6 +1643,51 @@
                         return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angTarget };
                     }
                     return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id, targetCoords };
+                }
+
+                // 6. Dragoni (spieszeni jak piechota ogniowa, konni mogą szybko podejść)
+                if (this.unitType === 'dragoon') {
+                    this.formation.angle = angleToEnemy;
+                    const effRange = this.getEffectiveRange(engine);
+                    if (dist <= effRange + 10 && this.readyRatio >= 0.8 && !this.holdFire) {
+                        return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                    }
+                    if (this.tactic === 'dragoon_mounted' && dist > effRange) {
+                        this.formation.cx = clamp(this.cx + Math.cos(angleToEnemy) * this.params.speed * 2, 30, engine.width - 30);
+                        this.formation.cy = clamp(this.cy + Math.sin(angleToEnemy) * this.params.speed * 2, 30, engine.height - 30);
+                        return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+                    return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                }
+
+                // 7. Pikinierzy (jeż obronny lub marsz z pikami)
+                if (this.unitType === 'pikeman') {
+                    this.formation.angle = angleToEnemy;
+                    if (this.tactic === 'pike_square') {
+                        return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+                    return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                }
+
+                // 8. Kozacy (salwa / tabor), Hajducy, Janczarzy
+                if (this.unitType === 'cossack' || this.unitType === 'hajduk' || this.unitType === 'janissary') {
+                    this.formation.angle = angleToEnemy;
+                    const effRange = this.getEffectiveRange(engine);
+                    if (dist <= effRange + 12 && !this.holdFire) {
+                        return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                    }
+                    if (this.tactic !== 'cossack_tabor' && this.tactic !== 'hold_position') {
+                        this.formation.cx = clamp(this.cx + Math.cos(angleToEnemy) * this.params.speed * 2, 30, engine.width - 30);
+                        this.formation.cy = clamp(this.cy + Math.sin(angleToEnemy) * this.params.speed * 2, 30, engine.height - 30);
+                        return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+                    return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                }
+
+                // 9. Lisowczycy: priorytet na wrogą artylerię i uciekających
+                if (this.unitType === 'lisowczyk' && this.tactic === 'lisowczyk_raid') {
+                    const enemyArt = this.playerOrder ? targetReg : (engine.regiments.find(r => r.armyId !== this.armyId && r.unitType === 'cannon' && r.aliveCount > 0) || targetReg);
+                    return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: enemyArt.id };
                 }
 
                 return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
@@ -1377,6 +1708,7 @@
                 this.round = 0;
                 this.regiments = [];
                 this.soldiers = [];
+                this.terrain = []; // Wektorowe elementy terenu: hill, forest, obstacle, marsh
                 this.regimentMap = new Map();
                 this.nextSoldierId = 1;
                 this.nextRegimentId = 1;
@@ -1450,6 +1782,35 @@
                 this.regiments.push(reg);
                 this.regimentMap.set(reg.id, reg);
                 return reg;
+            }
+
+            addTerrain(feature) {
+                this.terrain.push(feature);
+                return feature;
+            }
+
+            getTerrainAt(x, y) {
+                const res = { onHill: false, inForest: false, inObstacle: false, inMarsh: false };
+                for (let i = 0; i < this.terrain.length; i++) {
+                    const t = this.terrain[i];
+                    let inside = false;
+                    if (t.shape === 'rect') {
+                        inside = (x >= t.x && x <= t.x + t.w && y >= t.y && y <= t.y + t.h);
+                    } else {
+                        const dx = x - t.cx;
+                        const dy = y - t.cy;
+                        const rx = t.rx || 60;
+                        const ry = t.ry || 40;
+                        inside = ((dx * dx) / (rx * rx) + (dy * dy) / (ry * ry)) <= 1;
+                    }
+                    if (inside) {
+                        if (t.type === 'hill') res.onHill = true;
+                        else if (t.type === 'forest') res.inForest = true;
+                        else if (t.type === 'obstacle') res.inObstacle = true;
+                        else if (t.type === 'marsh') res.inMarsh = true;
+                    }
+                }
+                return res;
             }
 
             getRegimentById(id) {
@@ -1567,10 +1928,11 @@
                     this.regiments[i].updateMetrics();
                 }
 
-                // 2. Test paniki (< 50% stanu i wróg w bezpośrednim sąsiedztwie — Rozdz. IV-B)
+                // 2. Test paniki (< 50% stanu, lub próg jednostki np. 30% dla Janczarów — Rozdz. IV-B)
                 for (let i = 0; i < this.regiments.length; i++) {
                     const reg = this.regiments[i];
-                    if (!reg.panicked && reg.aliveCount > 0 && reg.aliveCount < reg.initialCount * 0.5) {
+                    const panicLimit = reg.params.panicThreshold || 0.5;
+                    if (!reg.panicked && reg.aliveCount > 0 && reg.aliveCount < reg.initialCount * panicLimit) {
                         const enemyNear = this.grid.findSoldiersInRadius(reg.cx, reg.cy, this.panicRadius, null)
                             .some(s => s.armyId !== reg.armyId);
                         if (enemyNear) {
@@ -1721,13 +2083,13 @@
                         break;
 
                     case ACTIONS.ATTACK_SOLDIER:
-                        this._attackSoldier(actor, action.target, !!action.charging);
+                        this._attackSoldier(actor, action.target, !!action.charging, action);
                         break;
 
                     case ACTIONS.ATTACK_AND_MOVE:
                         this._moveSoldier(actor, action.tx, action.ty, action.speedMult || 1);
                         if (actor.alive) {
-                            this._attackSoldier(actor, action.target, !!action.charging);
+                            this._attackSoldier(actor, action.target, !!action.charging, action);
                         }
                         break;
 
@@ -1755,29 +2117,56 @@
                 const dist = Math.hypot(dx, dy);
                 if (dist < 0.001) return;
 
+                // Modyfikatory terenu dla ruchu i szarży
+                let terrainSpeed = 1.0;
+                if (this.terrain.length > 0) {
+                    const curT = this.getTerrainAt(soldier.x, soldier.y);
+                    const nextT = this.getTerrainAt(soldier.x + (dx / dist) * Math.min(dist, 12), soldier.y + (dy / dist) * Math.min(dist, 12));
+                    if (curT.inMarsh || nextT.inMarsh) {
+                        terrainSpeed *= 0.5;
+                        soldier.isCharging = false;
+                    }
+                    if (curT.inObstacle || nextT.inObstacle) {
+                        terrainSpeed *= 0.45;
+                        soldier.isCharging = false;
+                    }
+                    if (soldier.params.isCavalry && (curT.inForest || nextT.inForest)) {
+                        terrainSpeed *= 0.62;
+                        soldier.isCharging = false;
+                    }
+                    if (!curT.onHill && nextT.onHill) {
+                        terrainSpeed *= 0.8; // podjazd pod górę
+                    }
+                }
+
                 const prevX = soldier.x;
                 const prevY = soldier.y;
-                const step = Math.min(dist, soldier.params.speed * speedMult);
+                const effSpeedMult = soldier.isCharging ? speedMult : Math.min(speedMult, 1.15);
+                const step = Math.min(dist, soldier.params.speed * effSpeedMult * terrainSpeed);
                 soldier.x += (dx / dist) * step;
                 soldier.y += (dy / dist) * step;
                 soldier.angle = Math.atan2(dy, dx);
 
-                if (soldier.isCharging && speedMult > 1.2) {
+                if (soldier.isCharging && effSpeedMult > 1.2) {
                     this.lastRoundEvents.charges.push({ x1: prevX, y1: prevY, x2: soldier.x, y2: soldier.y, armyId: soldier.armyId });
                 }
             }
 
-            _attackSoldier(attacker, target, charging) {
+            _attackSoldier(attacker, target, charging, action = null) {
                 if (!target || !target.alive || target.isIndestructible) return;
                 const d = Math.hypot(target.x - attacker.x, target.y - attacker.y);
-                if (d > attacker.params.range + 4) return;
+                const attReg = this.regimentMap.get(attacker.regimentId);
+                const tgtReg = this.regimentMap.get(target.regimentId);
+                const maxRange = (attReg ? attReg.getEffectiveRange(this) : attacker.params.range) + 4;
+                if (d > maxRange) return;
 
+                const isMelee = !!(action && action.melee) || d <= 8;
                 attacker.angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
-                if (attacker.params.reload > 0) {
+                if (!isMelee && attacker.params.reload > 0) {
                     attacker.reloadTimer = attacker.params.reload;
                 }
 
-                if (attacker.params.range > 10) {
+                if (!isMelee && maxRange > 12) {
                     this.lastRoundEvents.shots.push({
                         x1: attacker.x, y1: attacker.y,
                         x2: target.x, y2: target.y,
@@ -1787,15 +2176,39 @@
 
                 // Rozdz. II-C: losowanie z [0, 1]; trafienie jeśli < accuracy
                 if (this.rng() < attacker.params.accuracy) {
-                    let dmg = attacker.params.damage;
+                    let dmg = isMelee && attacker.params.meleeDamage ? attacker.params.meleeDamage : attacker.params.damage;
+                    if (action && action.mountedPenalty && attacker.params.mountedDamage) {
+                        dmg = attacker.params.mountedDamage;
+                    }
+
+                    // Pikinierzy tłumią bonus szarży jazdy i zadają jej 1.85x obrażeń
+                    const targetIsPikes = (target.type === 'pikeman');
                     if (attacker.type === 'hussar') {
                         if (attacker.lanceIntact) {
-                            dmg *= attacker.params.lanceFirstHitMult; // kopia (2x)
+                            dmg *= targetIsPikes ? 1.1 : attacker.params.lanceFirstHitMult;
                             attacker.lanceIntact = false;
-                        } else if (charging) {
+                        } else if (charging && !targetIsPikes) {
                             dmg *= attacker.params.chargeDamageMult;
                         }
                     }
+                    if (attacker.type === 'pikeman' && target.params.isCavalry) {
+                        dmg *= attacker.params.antiCavalryMult;
+                    }
+
+                    // Tabor kozacki: -40% otrzymywanych obrażeń
+                    if (tgtReg && tgtReg.unitType === 'cossack' && tgtReg.tactic === 'cossack_tabor') {
+                        dmg *= 0.6;
+                    }
+
+                    // Modyfikatory terenu (wzgórze, las, przeszkody/okopy)
+                    if (this.terrain.length > 0) {
+                        const attT = this.getTerrainAt(attacker.x, attacker.y);
+                        const tgtT = this.getTerrainAt(target.x, target.y);
+                        if (attT.onHill && !tgtT.onHill && isMelee) dmg *= 1.25; // szarża z góry
+                        if (!isMelee && tgtT.inForest) dmg *= 0.65;              // osłona lasu przed ostrzałem
+                        if (tgtT.inObstacle) dmg *= 0.7;                         // osłona płotu/okopu/taboru
+                    }
+
                     target.endurance -= dmg;
                     if (target.endurance < 0) {
                         target.alive = false;
@@ -2212,7 +2625,17 @@
                         line_volley: 'Salwa i marsz',
                         hold_position: 'Utrzymaj pozycję',
                         artillery_round_shot: 'Kule pełne (550 m, rykoszet)',
-                        artillery_canister: 'Kartacze (270 m, stożek)'
+                        artillery_canister: 'Kartacze (270 m, stożek)',
+                        pancerny_hybrid: 'Salwa + zwarcie szablą',
+                        dragoon_mounted: 'Konno (szybki manewr)',
+                        dragoon_dismounted: 'Spieszeni (ogień salwowy)',
+                        cossack_volley: 'Szyk strzelecki (samopały)',
+                        cossack_tabor: 'Tabor wozowy (obrona -40% obr.)',
+                        pike_square: 'Jeż pikinierów (obrona)',
+                        pike_advance: 'Natarcie z pikami',
+                        hajduk_assault: 'Salwa i szturm wręcz',
+                        lisowczyk_raid: 'Rajd na artylerię i skrzydła',
+                        janissary_fire_melee: 'Ogień janczarski + szturm'
                     };
                     items.push({
                         id: 'switch_tactic',
@@ -2460,6 +2883,180 @@
                 }
             },
             {
+                id: 'kircholm_1605',
+                title: 'Bitwa pod Kircholmem (1605) — Chodkiewicz vs Karol IX',
+                caption: '1605: Polskie wzgórze, husaria i pancerni przeciw trzykrotnie liczniejszej armii szwedzkiej (pikinierzy, muszkieterzy, rajtaria).',
+                army1Name: 'Gracz 1 — Rzeczpospolita',
+                army2Name: 'Gracz 2 — Szwecja (Karol IX)',
+                army1Color: '#d62828',
+                army2Color: '#1d4ed8',
+                supportsScale: true,
+                historicalNote: 'Historycznie (Wisner [16]): ok. 3 600 wojsk Chodkiewicza rozbiło ok. 11 000 Szwedów (straty szwedzkie ok. 6 000–9 000, polskie ok. 100 poległych). Kluczowe było wciągnięcie Szwedów ze wzgórza i uderzenie husarii.',
+                build(scale) {
+                    const div = scale === '1:1' ? 1 : 10;
+                    const sp = scale === '1:1' ? 3.0 : 6.2;
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+
+                    eng.addTerrain({ type: 'hill', cx: 290, cy: 400, rx: 140, ry: 210, label: 'Wzgórze polskie' });
+                    eng.addTerrain({ type: 'marsh', cx: 600, cy: 65, rx: 280, ry: 45, label: 'Brzeg Dźwiny' });
+                    eng.addTerrain({ type: 'forest', cx: 560, cy: 735, rx: 160, ry: 50, label: 'Lasek' });
+
+                    // Rzeczpospolita (~3 600 w 1:1)
+                    eng.addRegiment({ name: 'Lewe skrzydło (Husaria)', armyId: 1, unitType: 'hussar', count: Math.round(900 / div), rows: scale === '1:1' ? 18 : 6, cx: 310, cy: 200, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Hufiec walny (Husaria)', armyId: 1, unitType: 'hussar', count: Math.round(1100 / div), rows: scale === '1:1' ? 20 : 7, cx: 270, cy: 400, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pancerni (osłona)', armyId: 1, unitType: 'pancerny', count: Math.round(600 / div), rows: scale === '1:1' ? 14 : 5, cx: 330, cy: 565, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Piechota i hajducy', armyId: 1, unitType: 'hajduk', count: Math.round(940 / div), rows: scale === '1:1' ? 16 : 6, cx: 375, cy: 400, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Artyleria (5 dział)', armyId: 1, unitType: 'cannon', cannons: scale === '1:1' ? 5 : 2, gunnersPerCannon: scale === '1:1' ? 12 : 4, cx: 390, cy: 310, angle: 0, spacingX: 14, spacingY: 16 });
+
+                    // Szwecja (~7 600 w 1:1 dla płynności, z zachowaniem przewagi liczebnej i pikinierów)
+                    eng.addRegiment({ name: 'Rajtaria północna', armyId: 2, unitType: 'reiter', count: Math.round(1400 / div), rows: scale === '1:1' ? 22 : 7, cx: 830, cy: 175, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pikinierzy (I rzut)', armyId: 2, unitType: 'pikeman', count: Math.round(1400 / div), rows: scale === '1:1' ? 20 : 7, cx: 790, cy: 345, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Muszkieterzy (centrum)', armyId: 2, unitType: 'infantry', count: Math.round(1800 / div), rows: scale === '1:1' ? 24 : 8, cx: 865, cy: 400, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pikinierzy (II rzut)', armyId: 2, unitType: 'pikeman', count: Math.round(1200 / div), rows: scale === '1:1' ? 18 : 6, cx: 790, cy: 470, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Rajtaria południowa', armyId: 2, unitType: 'reiter', count: Math.round(1600 / div), rows: scale === '1:1' ? 22 : 7, cx: 830, cy: 615, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Artyleria szwedzka (11 dział)', armyId: 2, unitType: 'cannon', cannons: scale === '1:1' ? 11 : 4, gunnersPerCannon: scale === '1:1' ? 10 : 3, cx: 755, cy: 405, angle: Math.PI, spacingX: 12, spacingY: 14 });
+                    return eng;
+                }
+            },
+            {
+                id: 'kluszyn_1610',
+                title: 'Bitwa pod Kłuszynem (1610) — Żółkiewski',
+                caption: '1610: Płoty polowe dzielące pole bitwy. Wielokrotne szarże husarii i pancernych na liczniejszą armię rosyjsko-szwedzką.',
+                army1Name: 'Gracz 1 — Rzeczpospolita',
+                army2Name: 'Gracz 2 — Armia Rosyjsko-Szwedzka',
+                army1Color: '#d62828',
+                army2Color: '#1d4ed8',
+                supportsScale: true,
+                historicalNote: 'Historycznie: ok. 6 800 żołnierzy hetmana Żółkiewskiego pokonało kilkukrotnie liczniejszego przeciwnika (ok. 30 000–35 000). Płoty utrudniały szarżę do momentu ich przełamania przez hajduków i husarię.',
+                build(scale) {
+                    const div = scale === '1:1' ? 1 : 10;
+                    const sp = scale === '1:1' ? 3.0 : 6.2;
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 585, y: 110, w: 26, h: 240, label: 'Płoty polowe' });
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 585, y: 440, w: 26, h: 240, label: 'Płoty polowe' });
+                    eng.addTerrain({ type: 'forest', cx: 600, cy: 45, rx: 180, ry: 35, label: 'Las' });
+                    eng.addTerrain({ type: 'forest', cx: 600, cy: 755, rx: 180, ry: 35, label: 'Las' });
+
+                    // Rzeczpospolita (~5 800 w 1:1)
+                    eng.addRegiment({ name: 'Husaria (północ)', armyId: 1, unitType: 'hussar', count: Math.round(1400 / div), rows: scale === '1:1' ? 22 : 7, cx: 340, cy: 210, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Husaria (centrum)', armyId: 1, unitType: 'hussar', count: Math.round(1600 / div), rows: scale === '1:1' ? 24 : 8, cx: 320, cy: 395, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Husaria (południe)', armyId: 1, unitType: 'hussar', count: Math.round(1300 / div), rows: scale === '1:1' ? 20 : 7, cx: 340, cy: 590, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pancerni', armyId: 1, unitType: 'pancerny', count: Math.round(1000 / div), rows: scale === '1:1' ? 18 : 6, cx: 240, cy: 400, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Hajducy (do płotów)', armyId: 1, unitType: 'hajduk', count: Math.round(500 / div), rows: scale === '1:1' ? 12 : 5, cx: 440, cy: 395, angle: 0, spacingX: sp, spacingY: sp });
+
+                    // Armia rosyjsko-szwedzka (~9 200 w 1:1)
+                    eng.addRegiment({ name: 'Najemna rajtaria', armyId: 2, unitType: 'reiter', count: Math.round(2000 / div), rows: scale === '1:1' ? 24 : 8, cx: 810, cy: 185, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Najemnicy za płotami (Pikinierzy)', armyId: 2, unitType: 'pikeman', count: Math.round(1600 / div), rows: scale === '1:1' ? 22 : 7, cx: 700, cy: 265, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Strzelcy (piechota)', armyId: 2, unitType: 'infantry', count: Math.round(2200 / div), rows: scale === '1:1' ? 26 : 8, cx: 730, cy: 400, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Najemnicy za płotami (Muszkieterzy)', armyId: 2, unitType: 'infantry', count: Math.round(1600 / div), rows: scale === '1:1' ? 22 : 7, cx: 700, cy: 550, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Jazda moskiewska', armyId: 2, unitType: 'pancerny', color: '#1d4ed8', count: Math.round(1800 / div), rows: scale === '1:1' ? 24 : 7, cx: 860, cy: 610, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    return eng;
+                }
+            },
+            {
+                id: 'trzciana_1629',
+                title: 'Bitwa pod Trzcianą (1629) — Koniecpolski vs Gustaw Adolf',
+                caption: '1629: Manewrowe starcie jazdy — husaria, pancerni i lisowczycy przeciw szwedzkiej rajtarii, dragonom i działom regimentowym.',
+                army1Name: 'Gracz 1 — Rzeczpospolita',
+                army2Name: 'Gracz 2 — Szwecja (Gustaw II Adolf)',
+                army1Color: '#d62828',
+                army2Color: '#1d4ed8',
+                supportsScale: true,
+                historicalNote: 'Historycznie: jedno z najświetniejszych zwycięstw hetmana Stanisława Koniecpolskiego nad Gustawem II Adolfem (straty szwedzkie ok. 1 200–1 500, sam król omal nie trafił do niewoli).',
+                build(scale) {
+                    const div = scale === '1:1' ? 1 : 10;
+                    const sp = scale === '1:1' ? 3.2 : 6.5;
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+
+                    eng.addTerrain({ type: 'forest', cx: 610, cy: 230, rx: 110, ry: 75, label: 'Las pod Trzcianą' });
+                    eng.addTerrain({ type: 'hill', cx: 640, cy: 575, rx: 130, ry: 85, label: 'Wzgórze' });
+
+                    // Rzeczpospolita (~4 200 w 1:1)
+                    eng.addRegiment({ name: 'Lisowczycy (skrzydło)', armyId: 1, unitType: 'lisowczyk', count: Math.round(900 / div), rows: scale === '1:1' ? 18 : 6, cx: 330, cy: 175, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Husaria (główne uderzenie)', armyId: 1, unitType: 'hussar', count: Math.round(1300 / div), rows: scale === '1:1' ? 20 : 7, cx: 310, cy: 390, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pancerni (chorągwie kozackie)', armyId: 1, unitType: 'pancerny', count: Math.round(2000 / div), rows: scale === '1:1' ? 24 : 8, cx: 340, cy: 590, angle: 0, spacingX: sp, spacingY: sp });
+
+                    // Szwecja (~5 600 w 1:1)
+                    eng.addRegiment({ name: 'Dragoni królewscy', armyId: 2, unitType: 'dragoon', tactic: 'dragoon_mounted', count: Math.round(1000 / div), rows: scale === '1:1' ? 18 : 6, cx: 810, cy: 195, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Rajtaria gwardii', armyId: 2, unitType: 'reiter', count: Math.round(1800 / div), rows: scale === '1:1' ? 24 : 8, cx: 830, cy: 385, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Piechota szwedzka', armyId: 2, unitType: 'infantry', count: Math.round(1400 / div), rows: scale === '1:1' ? 20 : 7, cx: 870, cy: 515, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Rajtaria (prawe skrzydło)', armyId: 2, unitType: 'reiter', count: Math.round(1300 / div), rows: scale === '1:1' ? 20 : 7, cx: 810, cy: 645, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Działa regimentowe (10 dział)', armyId: 2, unitType: 'cannon', cannons: scale === '1:1' ? 10 : 4, gunnersPerCannon: scale === '1:1' ? 10 : 3, cx: 760, cy: 470, angle: Math.PI, spacingX: 12, spacingY: 14 });
+                    return eng;
+                }
+            },
+            {
+                id: 'beresteczko_1651',
+                title: 'Bitwa pod Beresteczkiem (1651) — Rzeczpospolita vs Kozacy i Tatarzy',
+                caption: '1651: Największa bitwa lądowa XVII-wiecznej Europy. Bagna nad Styrem, tabor kozacki, dragoni, husaria i ordy tatarskie.',
+                army1Name: 'Gracz 1 — Rzeczpospolita',
+                army2Name: 'Gracz 2 — Kozacy i Tatarzy',
+                army1Color: '#d62828',
+                army2Color: '#15803d',
+                supportsScale: true,
+                historicalNote: 'Historycznie: 3-dniowa bitwa zakończona ucieczką Tatarów i oblężeniem taboru kozackiego nad bagnami. Po stronie polskiej walczyli m.in. husaria, pancerni, dragoni i artyleria.',
+                build(scale) {
+                    const div = scale === '1:1' ? 1 : 10;
+                    const sp = scale === '1:1' ? 3.2 : 6.5;
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+
+                    eng.addTerrain({ type: 'marsh', cx: 610, cy: 715, rx: 240, ry: 60, label: 'Bagna nad Styrem' });
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 765, y: 315, w: 34, h: 170, label: 'Tabor kozacki' });
+                    eng.addTerrain({ type: 'hill', cx: 880, cy: 170, rx: 110, ry: 70, label: 'Wzgórze tatarskie' });
+
+                    // Rzeczpospolita (~5 300 w 1:1)
+                    eng.addRegiment({ name: 'Husaria (centrum)', armyId: 1, unitType: 'hussar', count: Math.round(1400 / div), rows: scale === '1:1' ? 22 : 7, cx: 330, cy: 360, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pancerni (skrzydło)', armyId: 1, unitType: 'pancerny', count: Math.round(1500 / div), rows: scale === '1:1' ? 22 : 7, cx: 340, cy: 185, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Dragoni (spieszeni)', armyId: 1, unitType: 'dragoon', tactic: 'dragoon_dismounted', count: Math.round(900 / div), rows: scale === '1:1' ? 16 : 6, cx: 385, cy: 480, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Piechota koronna', armyId: 1, unitType: 'infantry', count: Math.round(1350 / div), rows: scale === '1:1' ? 20 : 7, cx: 340, cy: 590, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Artyleria koronna (12 dział)', armyId: 1, unitType: 'cannon', cannons: scale === '1:1' ? 12 : 4, gunnersPerCannon: scale === '1:1' ? 12 : 4, cx: 410, cy: 400, angle: 0, spacingX: 13, spacingY: 14 });
+
+                    // Kozacy i Tatarzy (~6 400 w 1:1)
+                    eng.addRegiment({ name: 'Czambuł tatarski (północ)', armyId: 2, unitType: 'tatar', color: '#15803d', count: Math.round(1600 / div), rows: scale === '1:1' ? 20 : 7, cx: 860, cy: 165, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Tabor zaporoski (Kozacy)', armyId: 2, unitType: 'cossack', tactic: 'cossack_tabor', color: '#15803d', count: Math.round(1800 / div), rows: scale === '1:1' ? 24 : 8, cx: 830, cy: 400, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Mołojcy (skrzydło)', armyId: 2, unitType: 'cossack', tactic: 'cossack_volley', color: '#15803d', count: Math.round(1400 / div), rows: scale === '1:1' ? 20 : 7, cx: 840, cy: 560, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Orda tatarska (południe)', armyId: 2, unitType: 'tatar', color: '#15803d', count: Math.round(1500 / div), rows: scale === '1:1' ? 20 : 7, cx: 900, cy: 660, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Artyleria kozacka (8 dział)', armyId: 2, unitType: 'cannon', color: '#15803d', cannons: scale === '1:1' ? 8 : 3, gunnersPerCannon: scale === '1:1' ? 12 : 4, cx: 790, cy: 480, angle: Math.PI, spacingX: 13, spacingY: 14 });
+                    return eng;
+                }
+            },
+            {
+                id: 'chocim_1673',
+                title: 'Bitwa pod Chocimiem (1673) — Sobieski vs Imperium Osmańskie',
+                caption: '1673: Szturm wojsk Jana Sobieskiego (husaria, pancerni, dragoni, hajducy) na ufortyfikowany obóz turecki broniony przez janczarów.',
+                army1Name: 'Gracz 1 — Rzeczpospolita (Sobieski)',
+                army2Name: 'Gracz 2 — Imperium Osmańskie',
+                army1Color: '#d62828',
+                army2Color: '#15803d',
+                supportsScale: true,
+                historicalNote: 'Historycznie: 11 listopada 1673 r. Jan Sobieski przełamał wały obozu tureckiego i rozbił armię Husejna Paszy. Janczarzy walczyli do końca z wysokim morale.',
+                build(scale) {
+                    const div = scale === '1:1' ? 1 : 10;
+                    const sp = scale === '1:1' ? 3.2 : 6.5;
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 750, y: 140, w: 28, h: 220, label: 'Wały obozu tureckiego' });
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 750, y: 420, w: 28, h: 220, label: 'Wały obozu tureckiego' });
+                    eng.addTerrain({ type: 'hill', cx: 310, cy: 400, rx: 110, ry: 170, label: 'Wzgórze Sobieskiego' });
+
+                    // Rzeczpospolita (~5 000 w 1:1)
+                    eng.addRegiment({ name: 'Dragoni (szturm wałów)', armyId: 1, unitType: 'dragoon', tactic: 'dragoon_dismounted', count: Math.round(900 / div), rows: scale === '1:1' ? 16 : 6, cx: 410, cy: 250, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Hajducy i piechota', armyId: 1, unitType: 'hajduk', count: Math.round(1100 / div), rows: scale === '1:1' ? 18 : 6, cx: 410, cy: 520, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Husaria (uderzenie w wyłom)', armyId: 1, unitType: 'hussar', count: Math.round(1500 / div), rows: scale === '1:1' ? 22 : 7, cx: 290, cy: 390, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Pancerni (skrzydło)', armyId: 1, unitType: 'pancerny', count: Math.round(1400 / div), rows: scale === '1:1' ? 20 : 7, cx: 300, cy: 615, angle: 0, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Artyleria (10 dział)', armyId: 1, unitType: 'cannon', cannons: scale === '1:1' ? 10 : 4, gunnersPerCannon: scale === '1:1' ? 12 : 4, cx: 350, cy: 400, angle: 0, spacingX: 13, spacingY: 14 });
+
+                    // Imperium Osmańskie (~5 500 w 1:1)
+                    eng.addRegiment({ name: 'Janczarzy (wałem północnym)', armyId: 2, unitType: 'janissary', color: '#15803d', count: Math.round(1600 / div), rows: scale === '1:1' ? 22 : 7, cx: 810, cy: 245, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Janczarzy (wałem południowym)', armyId: 2, unitType: 'janissary', color: '#15803d', count: Math.round(1600 / div), rows: scale === '1:1' ? 22 : 7, cx: 810, cy: 525, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Spahisi (jazda ciężka)', armyId: 2, unitType: 'pancerny', color: '#15803d', count: Math.round(1400 / div), rows: scale === '1:1' ? 20 : 7, cx: 900, cy: 385, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Tatarzy (odwód)', armyId: 2, unitType: 'tatar', color: '#15803d', count: Math.round(800 / div), rows: scale === '1:1' ? 14 : 5, cx: 920, cy: 650, angle: Math.PI, spacingX: sp, spacingY: sp });
+                    eng.addRegiment({ name: 'Artyleria osmańska (10 dział)', armyId: 2, unitType: 'cannon', color: '#15803d', cannons: scale === '1:1' ? 10 : 4, gunnersPerCannon: scale === '1:1' ? 10 : 3, cx: 785, cy: 390, angle: Math.PI, spacingX: 13, spacingY: 14 });
+                    return eng;
+                }
+            },
+            {
                 id: 'skirmish_tatar_cavalry',
                 title: 'Potyczka 1: Jazda Tatarska vs Jazda wręcz (Rys. 3)',
                 caption: 'Rys. 3: Tatarzy (zieloni) uginają się w półksiężyc pod naciskiem ciężkiej jazdy (czerwoni) i ostrzeliwują pościg.',
@@ -2578,7 +3175,17 @@
             artillery_crew: 'Obsługa dział',
             artillery_fire: 'Ostrzał dział',
             artillery_round_shot: 'Kule pełne (550 m)',
-            artillery_canister: 'Kartacze (270 m)'
+            artillery_canister: 'Kartacze (270 m)',
+            pancerny_hybrid: 'Salwa + szabla',
+            dragoon_mounted: 'Konno (manewr)',
+            dragoon_dismounted: 'Spieszeni (salwa)',
+            cossack_volley: 'Samopały',
+            cossack_tabor: 'Tabor (-40% obr.)',
+            pike_square: 'Jeż pikinierów',
+            pike_advance: 'Marsz z pikami',
+            hajduk_assault: 'Salwa + szturm',
+            lisowczyk_raid: 'Rajd lekki',
+            janissary_fire_melee: 'Janczarzy (ogień+wręcz)'
         };
 
         class BattleApp {
@@ -3104,6 +3711,9 @@
                 for (let y = 100; y < H; y += 100) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
                 ctx.stroke();
 
+                // 1b. Wektorowe elementy terenu (styl map sztabowych: wzgórza, lasy, płoty/tabor, bagna)
+                this._renderTerrain(ctx);
+
                 const snap = this.ctrl.getSnapshot();
                 const isLargeScale = this.engine.soldiers.length > 2000;
                 const unitSize = isLargeScale ? 2.6 : 5.2;
@@ -3374,6 +3984,66 @@
                         ctx.fill();
                         ctx.restore();
                     }
+                }
+            }
+
+            _renderTerrain(ctx) {
+                if (!this.engine.terrain || this.engine.terrain.length === 0) return;
+                for (const t of this.engine.terrain) {
+                    ctx.save();
+                    if (t.type === 'hill') {
+                        // Warstwice wzgórza
+                        ctx.fillStyle = 'rgba(180, 145, 95, 0.11)';
+                        ctx.strokeStyle = 'rgba(146, 108, 58, 0.45)';
+                        ctx.lineWidth = 1.2;
+                        for (const sc of [1, 0.72, 0.45]) {
+                            ctx.beginPath();
+                            ctx.ellipse(t.cx, t.cy, t.rx * sc, t.ry * sc, 0, 0, Math.PI * 2);
+                            if (sc === 1) ctx.fill();
+                            ctx.stroke();
+                        }
+                    } else if (t.type === 'forest') {
+                        ctx.fillStyle = 'rgba(21, 128, 61, 0.10)';
+                        ctx.strokeStyle = 'rgba(21, 128, 61, 0.45)';
+                        ctx.setLineDash([6, 4]);
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        if (t.shape === 'rect') ctx.rect(t.x, t.y, t.w, t.h);
+                        else ctx.ellipse(t.cx, t.cy, t.rx, t.ry, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    } else if (t.type === 'marsh') {
+                        ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+                        ctx.strokeStyle = 'rgba(2, 132, 199, 0.45)';
+                        ctx.setLineDash([8, 4]);
+                        ctx.lineWidth = 1.2;
+                        ctx.beginPath();
+                        if (t.shape === 'rect') ctx.rect(t.x, t.y, t.w, t.h);
+                        else ctx.ellipse(t.cx, t.cy, t.rx, t.ry, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    } else if (t.type === 'obstacle') {
+                        // Płoty polowe / tabor / okopy
+                        ctx.fillStyle = 'rgba(120, 53, 15, 0.16)';
+                        ctx.strokeStyle = '#78350f';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([7, 3]);
+                        ctx.beginPath();
+                        if (t.shape === 'rect') ctx.rect(t.x, t.y, t.w, t.h);
+                        else ctx.ellipse(t.cx, t.cy, t.rx, t.ry, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                    if (t.label) {
+                        const lx = t.shape === 'rect' ? t.x + t.w * 0.5 : t.cx;
+                        const ly = t.shape === 'rect' ? t.y + 13 : t.cy + 4;
+                        ctx.setLineDash([]);
+                        ctx.font = 'italic 600 11px Segoe UI, sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillStyle = 'rgba(55, 65, 81, 0.72)';
+                        ctx.fillText(t.label, lx, ly);
+                    }
+                    ctx.restore();
                 }
             }
 
