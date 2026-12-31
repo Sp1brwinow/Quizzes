@@ -265,7 +265,7 @@
             width: 100%;
             height: auto;
             background: #ffffff;
-            cursor: crosshair;
+            cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><line x1='12' y1='2' x2='12' y2='22' stroke='%23111827' stroke-width='2'/><line x1='2' y1='12' x2='22' y2='12' stroke='%23111827' stroke-width='2'/><circle cx='12' cy='12' r='3' fill='none' stroke='%23111827' stroke-width='1.5'/></svg>") 12 12, crosshair;
         }
         #pause-banner {
             display: none;
@@ -891,19 +891,37 @@
                     if (found.dist <= effectiveMove + this.params.range) {
                         this.isCharging = canCharge;
                         if (canCharge) this.chargeCooldown = this.params.chargeInterval;
+                        // Zatrzymaj się w dystansie walki wręcz, nie w tym samym punkcie co wróg
+                        const ang = Math.atan2(found.soldier.y - this.y, found.soldier.x - this.x);
+                        const stopDist = Math.max(0, found.dist - Math.max(2, this.params.range));
                         return {
                             actor: this,
                             type: ACTIONS.ATTACK_AND_MOVE,
                             target: found.soldier,
-                            tx: found.soldier.x,
-                            ty: found.soldier.y,
+                            tx: this.x + Math.cos(ang) * stopDist,
+                            ty: this.y + Math.sin(ang) * stopDist,
                             speedMult,
                             charging: canCharge
                         };
                     }
 
+                    // Podczas dojazdu z daleka zachowaj szerokość szyku (szarża ławą zamiast zbiegania w jeden punkt)
+                    let targetX = found.soldier.x;
+                    let targetY = found.soldier.y;
+                    if (found.dist > 32) {
+                        const targetReg = engine.getRegimentById(targetRegId);
+                        if (targetReg && targetReg.aliveCount > 0) {
+                            const toRegAng = Math.atan2(targetReg.cy - regiment.cy, targetReg.cx - regiment.cx);
+                            const rightX = -Math.sin(toRegAng);
+                            const rightY = Math.cos(toRegAng);
+                            const lateralOff = (this.slotCol - (regiment.formation.cols - 1) * 0.5) * regiment.formation.spacingY * 0.85;
+                            targetX = targetReg.cx + rightX * lateralOff;
+                            targetY = targetReg.cy + rightY * lateralOff;
+                        }
+                    }
+
                     this.isCharging = canCharge;
-                    return { actor: this, type: ACTIONS.MOVE_TO, tx: found.soldier.x, ty: found.soldier.y, speedMult };
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: targetX, ty: targetY, speedMult };
                 }
 
                 return { actor: this, type: ACTIONS.DO_NOTHING };
@@ -1553,6 +1571,9 @@
                     this._executeAction(actions[i]);
                 }
 
+                // 5b. Lokalna separacja żołnierzy (zapobiega nakładaniu się oddziału w jeden piksel)
+                this._applySeparation();
+
                 // 6. Usunięcie zbiegów poza polem bitwy + aktualizacja metryk i warunku zwycięstwa
                 for (let i = 0; i < this.soldiers.length; i++) {
                     const s = this.soldiers[i];
@@ -1579,6 +1600,72 @@
                 }
 
                 return this.lastRoundEvents;
+            }
+
+            _applySeparation() {
+                const minDist = this.soldiers.length > 2000 ? 2.5 : 5.0;
+                const minDistSq = minDist * minDist;
+                const cs = this.grid.cellSize;
+                const cols = this.grid.cols;
+                const rows = this.grid.rows;
+
+                // Odbudowa siatki po ruchu dla szybkiego wykrycia nakładania
+                this.grid.clear();
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (s.alive && !s.isIndestructible) this.grid.insert(s);
+                }
+
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (!s.alive || s.isIndestructible) continue;
+                    const reg = this.regimentMap.get(s.regimentId);
+                    if (reg && reg.playerOrder && reg.playerOrder.type === COMMANDS.DO_NOTHING && !reg.panicked) continue;
+
+                    const gx = clamp(Math.floor(s.x / cs), 0, cols - 1);
+                    const gy = clamp(Math.floor(s.y / cs), 0, rows - 1);
+                    let pushX = 0;
+                    let pushY = 0;
+                    let checked = 0;
+
+                    for (let ny = Math.max(0, gy - 1); ny <= Math.min(rows - 1, gy + 1) && checked < 10; ny++) {
+                        const rowOff = ny * cols;
+                        for (let nx = Math.max(0, gx - 1); nx <= Math.min(cols - 1, gx + 1) && checked < 10; nx++) {
+                            const bucket = this.grid.buckets[rowOff + nx];
+                            for (let k = 0; k < bucket.length && checked < 10; k++) {
+                                const o = bucket[k];
+                                if (o.id === s.id || !o.alive) continue;
+                                const dx = s.x - o.x;
+                                const dy = s.y - o.y;
+                                const d2 = dx * dx + dy * dy;
+                                if (d2 < minDistSq) {
+                                    checked++;
+                                    if (d2 < 0.0001) {
+                                        const a = (s.id * 2.39996) % (Math.PI * 2);
+                                        pushX += Math.cos(a) * minDist * 0.5;
+                                        pushY += Math.sin(a) * minDist * 0.5;
+                                    } else {
+                                        const d = Math.sqrt(d2);
+                                        const force = (minDist - d) * 0.45 / d;
+                                        pushX += dx * force;
+                                        pushY += dy * force;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (pushX !== 0 || pushY !== 0) {
+                        const maxPush = minDist * 0.75;
+                        const mag = Math.hypot(pushX, pushY);
+                        if (mag > maxPush) {
+                            pushX = (pushX / mag) * maxPush;
+                            pushY = (pushY / mag) * maxPush;
+                        }
+                        s.x += pushX;
+                        s.y += pushY;
+                    }
+                }
             }
 
             _executeAction(action) {
@@ -2096,7 +2183,10 @@
             issueImmediateOrder(order) {
                 if (!this.activePlayer || !this.selectedRegimentId) return false;
                 this.engine.queuePlayerOrder(this.selectedRegimentId, order, this.orderDelayRounds);
-                this.cooldowns[this.activePlayer] = this.messengerCooldownRounds;
+                // Przed startem bitwy (faza rozstawiania) nie blokujemy kolejnych rozkazów cooldownem gońca
+                if (this.battleStarted && this.messengerCooldownRounds > 0) {
+                    this.cooldowns[this.activePlayer] = this.messengerCooldownRounds;
+                }
                 this._resetToRunning();
                 return true;
             }
@@ -2381,6 +2471,7 @@
                 this.showLabels = true;
                 this.showRanges = false;
                 this.messengerDelay = 0;
+                this.messengerCooldown = 4;
 
                 this.effects = []; // krótkotrwałe linie strzałów, wybuchy, smugi szarży
                 this.hoverRegimentId = null;
@@ -2420,6 +2511,12 @@
                     </select>
                     <label class="ctrl-label"><input id="chk-labels" type="checkbox" checked> Etykiety</label>
                     <label class="ctrl-label"><input id="chk-ranges" type="checkbox"> Zasięgi</label>
+                    <select id="cooldown-select" class="ctrl-select" aria-label="Czas odnowienia gońca" title="Co ile rund gracz może ponownie zatrzymać czas">
+                        <option value="0">Goniec: bez limitu</option>
+                        <option value="4" selected>Goniec: 4 r.</option>
+                        <option value="10">Goniec: 10 r.</option>
+                        <option value="20">Goniec: 20 r.</option>
+                    </select>
                     <label class="ctrl-label" title="Opóźnienie dotarcia rozkazu posłańca"><input id="chk-delay" type="checkbox"> Opóźnienie gońca</label>
                     <button id="btn-reset" class="ctrl-btn" type="button">↺ Reset</button>
                     <button id="btn-help" class="ctrl-btn" type="button">? Sterowanie</button>
@@ -2450,6 +2547,15 @@
                 document.getElementById('chk-ranges').addEventListener('change', (e) => {
                     this.showRanges = e.target.checked;
                 });
+                document.getElementById('cooldown-select').addEventListener('change', (e) => {
+                    this.messengerCooldown = parseInt(e.target.value, 10) || 0;
+                    this.ctrl.messengerCooldownRounds = this.messengerCooldown;
+                    if (this.messengerCooldown === 0) {
+                        this.ctrl.cooldowns[1] = 0;
+                        this.ctrl.cooldowns[2] = 0;
+                        this.updateHud();
+                    }
+                });
                 document.getElementById('chk-delay').addEventListener('change', (e) => {
                     this.messengerDelay = e.target.checked ? 3 : 0;
                     this.ctrl.orderDelayRounds = this.messengerDelay;
@@ -2474,7 +2580,7 @@
                     reg.playerOrder = { type: global.COMMANDS.DO_NOTHING };
                 }
                 this.ctrl = new global.PauseController(this.engine, {
-                    messengerCooldownRounds: 20,
+                    messengerCooldownRounds: this.messengerCooldown,
                     orderDelayRounds: this.messengerDelay,
                     battleStarted: false
                 });
@@ -3124,9 +3230,15 @@
                     <span class="stat-pill"><span class="dot ${dot2}"></span> <strong>${this.currentScenario.army2Name}</strong></span>
                 `;
 
-                // Przyciski pauzy na pasku górnym
-                document.getElementById('btn-p1-pause').disabled = !this.ctrl.canPlayerPause(1);
-                document.getElementById('btn-p2-pause').disabled = !this.ctrl.canPlayerPause(2);
+                // Przyciski pauzy na pasku górnym z czytelnym stanem gońca
+                const btnP1 = document.getElementById('btn-p1-pause');
+                const btnP2 = document.getElementById('btn-p2-pause');
+                btnP1.disabled = !this.ctrl.canPlayerPause(1);
+                btnP2.disabled = !this.ctrl.canPlayerPause(2);
+                btnP1.textContent = snap.cooldowns[1] > 0 ? `P1: Goniec (${snap.cooldowns[1]} r.)` : 'P1: Pauza (Q)';
+                btnP2.textContent = snap.cooldowns[2] > 0 ? `P2: Goniec (${snap.cooldowns[2]} r.)` : 'P2: Pauza (P)';
+                btnP1.title = snap.cooldowns[1] > 0 ? 'Wznów czas (Spacja), aby upłynęły rundy oczekiwania gońca' : 'Pauza Gracza 1 (Q)';
+                btnP2.title = snap.cooldowns[2] > 0 ? 'Wznów czas (Spacja), aby upłynęły rundy oczekiwania gońca' : 'Pauza Gracza 2 (P)';
 
                 this._renderPlayerPanel('hud-left-content', 1, snap);
                 this._renderPlayerPanel('hud-right-content', 2, snap);
