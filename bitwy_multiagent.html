@@ -1,0 +1,3264 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petro – Symulacje Bitew Multiagent (XVII w.)</title>
+    <style>
+        /* Estetyka czystego diagramu naukowego (Rys. 2-8 i Tabele I-III artykułu Petro) */
+        :root {
+            --paper-bg: #f6f4ef;
+            --field-bg: #ffffff;
+            --ink: #111827;
+            --muted: #6b7280;
+            --border: #1f2937;
+            --line: #d1d5db;
+            --army-red: #d62828;
+            --army-blue: #1d4ed8;
+            --army-green: #15803d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--paper-bg);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        #top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 16px;
+            border-bottom: 1px solid var(--line);
+            background: #ffffff;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .top-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        #top-bar a.back-link {
+            color: var(--ink);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 5px 10px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: #f9fafb;
+        }
+        #top-bar a.back-link:hover { background: #e5e7eb; }
+        #battle-title {
+            font-size: 0.96rem;
+            letter-spacing: -0.01em;
+        }
+        #sim-controls-mount {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ctrl-select, .ctrl-btn {
+            font-family: inherit;
+            font-size: 0.82rem;
+            padding: 5px 9px;
+            border: 1px solid #9ca3af;
+            border-radius: 4px;
+            background: #ffffff;
+            color: var(--ink);
+            cursor: pointer;
+        }
+        .ctrl-btn { font-weight: 600; }
+        .ctrl-btn:hover { background: #f3f4f6; }
+        .ctrl-btn.primary {
+            background: #111827;
+            color: #ffffff;
+            border-color: #111827;
+        }
+        .ctrl-btn.primary:hover { background: #374151; }
+        .ctrl-btn.start-btn {
+            background: #15803d;
+            color: #ffffff;
+            border-color: #166534;
+        }
+        .ctrl-btn.start-btn:hover { background: #166534; }
+        .ctrl-btn.p1-btn { border-color: var(--army-red); color: var(--army-red); }
+        .ctrl-btn.p2-btn { border-color: var(--army-blue); color: var(--army-blue); }
+        .ctrl-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .ctrl-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.8rem;
+            color: #374151;
+            cursor: pointer;
+            user-select: none;
+        }
+        #stats-strip {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            padding: 6px 16px;
+            background: #fcfbf8;
+            border-bottom: 1px solid var(--line);
+            font-size: 0.82rem;
+        }
+        .army-stat-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .army-stat-bar.right { justify-content: flex-end; }
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border: 1px solid var(--line);
+            border-radius: 4px;
+            background: #ffffff;
+            font-variant-numeric: tabular-nums;
+        }
+        .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+        .dot-red { background: var(--army-red); }
+        .dot-blue { background: var(--army-blue); }
+        .dot-green { background: var(--army-green); }
+        .round-counter {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            padding: 3px 12px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #ffffff;
+            text-align: center;
+        }
+        #workspace {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 260px 1fr 260px;
+            gap: 10px;
+            padding: 10px 12px;
+            align-items: start;
+        }
+        .hud-panel {
+            background: #ffffff;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 0.82rem;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--line);
+            font-weight: 700;
+        }
+        .hud-header.p1 { border-bottom-color: var(--army-red); color: var(--army-red); }
+        .hud-header.p2 { border-bottom-color: var(--army-blue); color: var(--army-blue); }
+        .messenger-box {
+            font-size: 0.78rem;
+            padding: 5px 8px;
+            border-radius: 4px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .regiment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 62vh;
+            overflow-y: auto;
+        }
+        .reg-item {
+            border: 1px solid #e5e7eb;
+            border-left-width: 4px;
+            border-radius: 4px;
+            padding: 6px 8px;
+            background: #ffffff;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .reg-item.clickable { cursor: pointer; }
+        .reg-item.clickable:hover { background: #f9fafb; }
+        .reg-item.selected {
+            background: #fefce8;
+            border-color: #111827;
+            box-shadow: 0 0 0 1px #111827;
+        }
+        .reg-item.panicked {
+            background: #fef2f2;
+            border-style: dashed;
+        }
+        .reg-item.dead { opacity: 0.45; }
+        .reg-top {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .reg-meta {
+            font-size: 0.74rem;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .badge-panic {
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+        .keys-hint {
+            font-size: 0.73rem;
+            color: var(--muted);
+            border-top: 1px solid #e5e7eb;
+            padding-top: 6px;
+            line-height: 1.45;
+        }
+        kbd {
+            display: inline-block;
+            padding: 1px 4px;
+            font-size: 0.7rem;
+            font-family: ui-monospace, monospace;
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 3px;
+            color: #111827;
+        }
+        #battlefield-wrap {
+            position: relative;
+            background: var(--field-bg);
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        #battlefield-wrap.paused-p1 {
+            border-color: var(--army-red);
+            box-shadow: 0 0 0 3px rgba(214, 40, 40, 0.25);
+        }
+        #battlefield-wrap.paused-p2 {
+            border-color: var(--army-blue);
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.25);
+        }
+        #battle-canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: #ffffff;
+            cursor: crosshair;
+        }
+        #pause-banner {
+            display: none;
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 5px 14px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.84rem;
+            color: #ffffff;
+            pointer-events: none;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        #scenario-caption {
+            margin-top: 6px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: #4b5563;
+            font-style: italic;
+        }
+        #context-menu {
+            display: none;
+            position: fixed;
+            z-index: 200;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            border-radius: 4px;
+            min-width: 235px;
+            padding: 4px 0;
+        }
+        .ctx-header {
+            padding: 5px 12px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--muted);
+            border-bottom: 1px solid #e5e7eb;
+            background: #f9fafb;
+        }
+        .ctx-item {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: none;
+            border: none;
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 0.83rem;
+            color: var(--ink);
+            cursor: pointer;
+        }
+        .ctx-item:hover, .ctx-item:focus-visible {
+            background: #f3f4f6;
+            outline: none;
+        }
+        dialog.paper-dialog {
+            margin: auto;
+            padding: 20px 24px;
+            border: 2px solid var(--border);
+            border-radius: 6px;
+            background: #ffffff;
+            color: var(--ink);
+            max-width: 640px;
+            width: 92vw;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+        }
+        dialog.paper-dialog::backdrop {
+            background: rgba(17, 24, 39, 0.45);
+        }
+        dialog h2 {
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 6px;
+        }
+        .paper-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 0.85rem;
+            font-variant-numeric: tabular-nums;
+        }
+        .paper-table th, .paper-table td {
+            border-top: 1px solid #d1d5db;
+            border-bottom: 1px solid #d1d5db;
+            padding: 6px 8px;
+            text-align: left;
+        }
+        .paper-table thead th {
+            border-top: 2px solid #111827;
+            border-bottom: 2px solid #111827;
+            background: #f9fafb;
+        }
+        .dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        @media (max-width: 1080px) {
+            #workspace { grid-template-columns: 1fr; }
+            .regiment-list { max-height: 210px; }
+        }
+    </style>
+</head>
+<body>
+    <header id="top-bar">
+        <div class="top-left">
+            <a href="games.html" class="back-link">← Powrót do gier</a>
+            <div id="battle-title"><strong>Petro (1601)</strong> — Symulacja Bitew Multiagent</div>
+        </div>
+        <div id="sim-controls-mount"></div>
+    </header>
+
+    <section id="stats-strip" aria-label="Statystyki bitwy na żywo">
+        <div id="stats-p1" class="army-stat-bar"></div>
+        <div id="round-counter" class="round-counter">Runda: 0</div>
+        <div id="stats-p2" class="army-stat-bar right"></div>
+    </section>
+
+    <main id="workspace">
+        <aside id="hud-left" class="hud-panel" aria-label="Armia Gracza 1">
+            <div id="hud-left-header" class="hud-header p1">Gracz 1 — Rzeczpospolita</div>
+            <div id="hud-left-content"></div>
+        </aside>
+
+        <div>
+            <section id="battlefield-wrap" aria-label="Pole bitwy">
+                <canvas id="battle-canvas" width="1200" height="800"></canvas>
+                <div id="pause-banner" role="status" aria-live="polite"></div>
+            </section>
+            <div id="scenario-caption"></div>
+        </div>
+
+        <aside id="hud-right" class="hud-panel" aria-label="Armia Gracza 2">
+            <div id="hud-right-header" class="hud-header p2">Gracz 2 — Szwecja</div>
+            <div id="hud-right-content"></div>
+        </aside>
+    </main>
+
+    <div id="context-menu" role="menu" aria-label="Menu rozkazów pułku"></div>
+    <dialog id="summary-modal" class="paper-dialog" aria-label="Podsumowanie bitwy"></dialog>
+    <dialog id="controls-modal" class="paper-dialog" aria-label="Instrukcja sterowania"></dialog>
+
+    <!-- =====================================================================
+         ETAP 1: SILNIK SYMULACJI MULTIAGENT PETRO (Marcin Waniek, UW)
+         Dwuwarstwowa hierarchia: Pułk (tactic + formation) -> Żołnierz (behavior)
+         + 3. warstwa naczelnego wodza (rozkazy graczy)
+         ===================================================================== -->
+    <script id="petro-engine">
+    (function (global) {
+        'use strict';
+
+        // Parametry skalibrowane z Tabeli I artykułu "Petro: a multi-agent model of historical warfare"
+        const UNIT_PARAMS = Object.freeze({
+            hussar: Object.freeze({
+                id: 'hussar',
+                label: 'Husaria',
+                endurance: 200,
+                speed: 8,
+                accuracy: 0.9,
+                reload: 0,
+                range: 2,
+                damage: 15,
+                isCavalry: true,
+                isArtillery: false,
+                canMoveAndAttack: true,
+                chargeInterval: 5,       // co kilka rund impet szarży (2x prędkość, wyższe obrażenia)
+                chargeDamageMult: 1.5,
+                lanceFirstHitMult: 2.0,  // pierwsze trafienie kopią: 2x obrażenia
+                meleeRegroupRounds: 6,   // po ilu rundach zwarcia pułk przegrupowuje się za wrogiem
+                regroupOffsetDist: 42,
+                defaultTactic: 'hussar_charge',
+                availableTactics: ['hussar_charge', 'melee_hold']
+            }),
+            reiter: Object.freeze({
+                id: 'reiter',
+                label: 'Rajtaria',
+                endurance: 90,
+                speed: 6,
+                accuracy: 0.65,
+                reload: 10,
+                range: 80,
+                damage: 10,
+                isCavalry: true,
+                isArtillery: false,
+                canMoveAndAttack: true,
+                caracoleDist: 65,
+                safeDist: 45,            // używane w taktyce harcowniczej (Scenariusz Alternatywny, Rozdz. V)
+                defaultTactic: 'caracole',
+                availableTactics: ['caracole', 'tatar_skirmish']
+            }),
+            infantry: Object.freeze({
+                id: 'infantry',
+                label: 'Piechota liniowa',
+                endurance: 40,
+                speed: 4,
+                accuracy: 0.6,
+                reload: 10,
+                range: 90,
+                damage: 12,
+                isCavalry: false,
+                isArtillery: false,
+                canMoveAndAttack: false,
+                volleyReadyRatio: 0.9,   // >= 90% gotowych do salwy (Rozdz. III-C2)
+                maxNoAttackRounds: 14,
+                defaultTactic: 'line_volley',
+                availableTactics: ['line_volley', 'hold_position']
+            }),
+            tatar: Object.freeze({
+                id: 'tatar',
+                label: 'Jazda tatarska',
+                endurance: 80,
+                speed: 8,
+                accuracy: 0.65,
+                reload: 4,
+                range: 70,
+                damage: 9,
+                isCavalry: true,
+                isArtillery: false,
+                canMoveAndAttack: true,
+                safeDist: 45,
+                defaultTactic: 'tatar_skirmish',
+                availableTactics: ['tatar_skirmish']
+            }),
+            gunner: Object.freeze({
+                id: 'gunner',
+                label: 'Kanonierzy',
+                endurance: 40,
+                speed: 1,
+                accuracy: 0.5,
+                reload: 0,
+                range: 1,
+                damage: 1,
+                isCavalry: false,
+                isArtillery: false,
+                canMoveAndAttack: false,
+                defaultTactic: 'artillery_crew',
+                availableTactics: ['artillery_crew']
+            }),
+            cannon: Object.freeze({
+                id: 'cannon',
+                label: 'Działo',
+                endurance: Infinity,
+                speed: 4,
+                accuracy: 1.0,
+                reload: 400,             // przeładowanie proporcjonalne do liczby żywych kanonierów
+                range: 100,
+                damage: 150,
+                isCavalry: false,
+                isArtillery: true,
+                canMoveAndAttack: false,
+                scatterRadius: 16,       // losowy rozrzut pocisku wokół celu (Rozdz. IV-B)
+                splashRadius: 12,        // obszar rażenia kuli armatniej
+                defaultTactic: 'artillery_fire',
+                availableTactics: ['artillery_fire']
+            })
+        });
+
+        // Rozkazy pułkowe (Rozdz. III-B1)
+        const COMMANDS = Object.freeze({
+            ATTACK_REGIMENT: 'ATTACK_REGIMENT',
+            MOVE_TO: 'MOVE_TO',
+            REGROUP_FORMATION: 'REGROUP_FORMATION',
+            DO_NOTHING: 'DO_NOTHING'
+        });
+
+        // Akcje pojedynczego żołnierza (Rozdz. III-B2)
+        const ACTIONS = Object.freeze({
+            ATTACK_SOLDIER: 'ATTACK_SOLDIER',
+            MOVE_TO: 'MOVE_TO',
+            ATTACK_AND_MOVE: 'ATTACK_AND_MOVE',
+            ATTACK_COORDS: 'ATTACK_COORDS',
+            RELOAD: 'RELOAD',
+            DO_NOTHING: 'DO_NOTHING'
+        });
+
+        // Deterministyczny generator PRNG (Mulberry32) z opcją seeda do testów kalibracyjnych
+        function createRng(seed) {
+            let s = (seed == null ? (Date.now() ^ (Math.random() * 0xffffffff)) : seed) >>> 0;
+            return function nextRandom() {
+                s += 0x6d2b79f5;
+                let t = Math.imul(s ^ (s >>> 15), 1 | s);
+                t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function distSq(ax, ay, bx, by) {
+            const dx = bx - ax;
+            const dy = by - ay;
+            return dx * dx + dy * dy;
+        }
+
+        function clamp(v, min, max) {
+            return v < min ? min : (v > max ? max : v);
+        }
+
+        function normalizeAngle(a) {
+            while (a > Math.PI) a -= Math.PI * 2;
+            while (a < -Math.PI) a += Math.PI * 2;
+            return a;
+        }
+
+        // =====================================================================
+        // Geometria formacji (Rozdz. II-B, Rys. 2) + podgląd obróconego szyku
+        // =====================================================================
+        const FormationGeometry = {
+            /**
+             * Wyznacza pozycję światową slotu (row, col) w prostokątnej formacji.
+             * row = 0 to pierwszy szereg (front zwrócony w kierunku `angle`).
+             */
+            getSlotPosition(formation, row, col) {
+                const cosA = Math.cos(formation.angle);
+                const sinA = Math.sin(formation.angle);
+                const rightX = -sinA;
+                const rightY = cosA;
+
+                const localForward = ((formation.rows - 1) * 0.5 - row) * formation.spacingX;
+                const localRight = (col - (formation.cols - 1) * 0.5) * formation.spacingY;
+
+                return {
+                    x: formation.cx + cosA * localForward + rightX * localRight,
+                    y: formation.cy + sinA * localForward + rightY * localRight
+                };
+            },
+
+            /**
+             * Wyznacza dane podglądu ("duch formacji" + wektor kierunku) do rysowania
+             * na Canvasie podczas aktywnej pauzy (PAUSED_AIM_DIRECTION).
+             */
+            computeRotatedFormationPreview(regiment, targetX, targetY, angle) {
+                const f = regiment.formation;
+                const depth = Math.max(10, (f.rows - 1) * f.spacingX + 8);
+                const width = Math.max(14, (f.cols - 1) * f.spacingY + 8);
+                const halfD = depth * 0.5;
+                const halfW = width * 0.5;
+
+                const cosA = Math.cos(angle);
+                const sinA = Math.sin(angle);
+                const rightX = -sinA;
+                const rightY = cosA;
+
+                const corners = [
+                    { x: targetX + cosA * halfD - rightX * halfW, y: targetY + sinA * halfD - rightY * halfW }, // front-left
+                    { x: targetX + cosA * halfD + rightX * halfW, y: targetY + sinA * halfD + rightY * halfW }, // front-right
+                    { x: targetX - cosA * halfD + rightX * halfW, y: targetY - sinA * halfD + rightY * halfW }, // back-right
+                    { x: targetX - cosA * halfD - rightX * halfW, y: targetY - sinA * halfD - rightY * halfW }  // back-left
+                ];
+
+                const arrowLen = Math.max(28, halfD + 22);
+                return {
+                    cx: targetX,
+                    cy: targetY,
+                    angle,
+                    width,
+                    height: depth,
+                    corners,
+                    frontArrow: {
+                        x1: targetX,
+                        y1: targetY,
+                        x2: targetX + cosA * arrowLen,
+                        y2: targetY + sinA * arrowLen
+                    }
+                };
+            }
+        };
+
+        // =====================================================================
+        // Siatka przestrzenna (Spatial Hash Grid) dla szybkiego wyszukiwania
+        // sąsiadów przy tysiącach agentów (nawet 8 400+ w skali 1:1)
+        // =====================================================================
+        class SpatialGrid {
+            constructor(width, height, cellSize = 40) {
+                this.width = width;
+                this.height = height;
+                this.cellSize = cellSize;
+                this.cols = Math.max(1, Math.ceil(width / cellSize));
+                this.rows = Math.max(1, Math.ceil(height / cellSize));
+                this.buckets = new Array(this.cols * this.rows);
+                for (let i = 0; i < this.buckets.length; i++) {
+                    this.buckets[i] = [];
+                }
+            }
+
+            clear() {
+                for (let i = 0; i < this.buckets.length; i++) {
+                    this.buckets[i].length = 0;
+                }
+            }
+
+            insert(soldier) {
+                const cx = clamp(Math.floor(soldier.x / this.cellSize), 0, this.cols - 1);
+                const cy = clamp(Math.floor(soldier.y / this.cellSize), 0, this.rows - 1);
+                this.buckets[cy * this.cols + cx].push(soldier);
+            }
+
+            findNearestEnemy(soldier, maxRadius, targetRegimentId = null) {
+                const cs = this.cellSize;
+                const minX = clamp(Math.floor((soldier.x - maxRadius) / cs), 0, this.cols - 1);
+                const maxX = clamp(Math.floor((soldier.x + maxRadius) / cs), 0, this.cols - 1);
+                const minY = clamp(Math.floor((soldier.y - maxRadius) / cs), 0, this.rows - 1);
+                const maxY = clamp(Math.floor((soldier.y + maxRadius) / cs), 0, this.rows - 1);
+
+                let best = null;
+                let bestD2 = maxRadius * maxRadius;
+
+                for (let gy = minY; gy <= maxY; gy++) {
+                    const rowOff = gy * this.cols;
+                    for (let gx = minX; gx <= maxX; gx++) {
+                        const bucket = this.buckets[rowOff + gx];
+                        for (let i = 0; i < bucket.length; i++) {
+                            const other = bucket[i];
+                            if (!other.alive || other.armyId === soldier.armyId || other.isIndestructible) continue;
+                            if (targetRegimentId !== null && other.regimentId !== targetRegimentId) continue;
+                            const d2 = distSq(soldier.x, soldier.y, other.x, other.y);
+                            if (d2 < bestD2) {
+                                bestD2 = d2;
+                                best = other;
+                            }
+                        }
+                    }
+                }
+                return best ? { soldier: best, dist: Math.sqrt(bestD2), distSq: bestD2 } : null;
+            }
+
+            findSoldiersInRadius(x, y, radius, armyIdFilter = null) {
+                const cs = this.cellSize;
+                const r2 = radius * radius;
+                const minX = clamp(Math.floor((x - radius) / cs), 0, this.cols - 1);
+                const maxX = clamp(Math.floor((x + radius) / cs), 0, this.cols - 1);
+                const minY = clamp(Math.floor((y - radius) / cs), 0, this.rows - 1);
+                const maxY = clamp(Math.floor((y + radius) / cs), 0, this.rows - 1);
+
+                const result = [];
+                for (let gy = minY; gy <= maxY; gy++) {
+                    const rowOff = gy * this.cols;
+                    for (let gx = minX; gx <= maxX; gx++) {
+                        const bucket = this.buckets[rowOff + gx];
+                        for (let i = 0; i < bucket.length; i++) {
+                            const s = bucket[i];
+                            if (!s.alive || s.isIndestructible) continue;
+                            if (armyIdFilter !== null && s.armyId !== armyIdFilter) continue;
+                            if (distSq(x, y, s.x, s.y) <= r2) {
+                                result.push(s);
+                            }
+                        }
+                    }
+                }
+                return result;
+            }
+        }
+
+        // =====================================================================
+        // Agent-Żołnierz (Rozdz. II-C i III-C)
+        // =====================================================================
+        class Soldier {
+            constructor(id, armyId, regimentId, type, x, y, angle, slotRow, slotCol) {
+                const p = UNIT_PARAMS[type];
+                this.id = id;
+                this.armyId = armyId;
+                this.regimentId = regimentId;
+                this.type = type;
+                this.params = p;
+
+                this.x = x;
+                this.y = y;
+                this.angle = angle;
+
+                this.slotRow = slotRow;
+                this.slotCol = slotCol;
+
+                this.endurance = p.endurance;
+                this.maxEndurance = p.endurance;
+                this.isIndestructible = !Number.isFinite(p.endurance);
+
+                this.reloadTimer = 0; // 0 = gotowy do strzału
+                this.alive = true;
+                this.routed = false;
+
+                // Stany specjalne z artykułu
+                this.lanceIntact = (type === 'hussar');
+                this.chargeCooldown = 0;
+                this.isCharging = false;
+            }
+
+            isReadyToAttack() {
+                return this.reloadTimer <= 0;
+            }
+
+            /**
+             * Wybór akcji na podstawie rozkazu pułku i lokalnej obserwacji (Rozdz. II-C).
+             */
+            chooseAction(engine, regiment, command) {
+                if (!this.alive) return null;
+
+                // 1. Panika nadpisuje zwykłe zachowanie — bieg do najbliższej krawędzi (Rozdz. IV-B)
+                if (regiment.panicked && !this.isIndestructible) {
+                    const edge = engine.getNearestBorderPoint(this.x, this.y);
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: edge.x, ty: edge.y, speedMult: 1.15 };
+                }
+
+                // 1b. Wyraźny rozkaz stania w miejscu (bezruch początkowy lub "Zatrzymaj oddział")
+                if (command.type === COMMANDS.DO_NOTHING && command.explicitHalt) {
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+
+                // 2. Artyleria: działo i kanonierzy
+                if (this.type === 'cannon') {
+                    return this._chooseCannonAction(engine, regiment, command);
+                }
+                if (this.type === 'gunner') {
+                    return this._chooseGunnerAction(engine, regiment, command);
+                }
+
+                // 3. Jazda tatarska lub rajtaria przełączona na taktykę harcowniczą (Rozdz. III-C1, V-A)
+                if (regiment.tactic === 'tatar_skirmish') {
+                    return this._chooseTatarSkirmishAction(engine, regiment, command);
+                }
+
+                // 4. Husaria (Rozdz. III-C3)
+                if (this.type === 'hussar') {
+                    return this._chooseHussarAction(engine, regiment, command);
+                }
+
+                // 5. Rajtaria (Karakol — Rozdz. III-C4)
+                if (this.type === 'reiter') {
+                    return this._chooseReiterCaracoleAction(engine, regiment, command);
+                }
+
+                // 6. Piechota liniowa (Rozdz. III-C2)
+                return this._chooseLineInfantryAction(engine, regiment, command);
+            }
+
+            _chooseTatarSkirmishAction(engine, regiment, command) {
+                const safeDist = this.params.safeDist || 45;
+                const nearestAny = engine.grid.findNearestEnemy(this, safeDist * 1.4, null);
+
+                // Ucieczka przed zbyt bliskim wrogiem + strzał w ruchu (półksiężyc)
+                if (nearestAny && nearestAny.dist < safeDist) {
+                    const awayAngle = Math.atan2(this.y - nearestAny.soldier.y, this.x - nearestAny.soldier.x);
+                    // Delikatne odchylenie przy krawędzi mapy, by nie uciec przypadkiem poza pole bitwy
+                    const tx = this.x + Math.cos(awayAngle) * this.params.speed * 2;
+                    const ty = this.y + Math.sin(awayAngle) * this.params.speed * 2;
+
+                    if (this.isReadyToAttack() && nearestAny.dist <= this.params.range && !regiment.holdFire) {
+                        return { actor: this, type: ACTIONS.ATTACK_AND_MOVE, target: nearestAny.soldier, tx, ty, speedMult: 1 };
+                    }
+                    if (!this.isReadyToAttack()) {
+                        // W czasie jazdy w bezpieczny dystans przeładowuje broń (uproszczone dla płynności harców)
+                        this.reloadTimer = Math.max(0, this.reloadTimer - 1);
+                    }
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx, ty, speedMult: 1 };
+                }
+
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                }
+
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    const targetRegId = command.targetRegimentId;
+                    let found = engine.grid.findNearestEnemy(this, this.params.range, targetRegId);
+                    if (!found) {
+                        found = engine.findNearestEnemyInRegiment(this, targetRegId);
+                    }
+                    if (found) {
+                        if (found.dist <= this.params.range) {
+                            if (this.isReadyToAttack() && !regiment.holdFire) {
+                                // Strzał + utrzymanie dystansu (krok boczny/lekko w tył)
+                                const flankAngle = Math.atan2(found.soldier.y - this.y, found.soldier.x - this.x) + Math.PI * 0.45;
+                                return {
+                                    actor: this,
+                                    type: ACTIONS.ATTACK_AND_MOVE,
+                                    target: found.soldier,
+                                    tx: this.x + Math.cos(flankAngle) * this.params.speed,
+                                    ty: this.y + Math.sin(flankAngle) * this.params.speed,
+                                    speedMult: 0.7
+                                };
+                            }
+                            return { actor: this, type: ACTIONS.RELOAD };
+                        }
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: found.soldier.x, ty: found.soldier.y, speedMult: 1 };
+                    }
+                }
+
+                if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseHussarAction(engine, regiment, command) {
+                if (this.chargeCooldown > 0) this.chargeCooldown--;
+                this.isCharging = false;
+
+                if (command.type === COMMANDS.REGROUP_FORMATION || command.type === COMMANDS.MOVE_TO) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    const d = Math.hypot(slotPos.x - this.x, slotPos.y - this.y);
+                    if (d <= 2) return { actor: this, type: ACTIONS.DO_NOTHING };
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                }
+
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    const targetRegId = command.targetRegimentId;
+                    let found = engine.grid.findNearestEnemy(this, 60, targetRegId);
+                    if (!found) found = engine.findNearestEnemyInRegiment(this, targetRegId);
+                    if (!found) found = engine.grid.findNearestEnemy(this, 120, null);
+                    if (!found) return { actor: this, type: ACTIONS.DO_NOTHING };
+
+                    const canCharge = (this.chargeCooldown === 0);
+                    const speedMult = canCharge ? 2.0 : 1.0;
+                    const effectiveMove = this.params.speed * speedMult;
+
+                    if (found.dist <= this.params.range + 2) {
+                        this.isCharging = canCharge;
+                        if (canCharge) this.chargeCooldown = this.params.chargeInterval;
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier, charging: canCharge };
+                    }
+
+                    // Jeśli w zasięgu szarży w tej rundzie — ruch i atak w jednej akcji (jazda)
+                    if (found.dist <= effectiveMove + this.params.range) {
+                        this.isCharging = canCharge;
+                        if (canCharge) this.chargeCooldown = this.params.chargeInterval;
+                        return {
+                            actor: this,
+                            type: ACTIONS.ATTACK_AND_MOVE,
+                            target: found.soldier,
+                            tx: found.soldier.x,
+                            ty: found.soldier.y,
+                            speedMult,
+                            charging: canCharge
+                        };
+                    }
+
+                    this.isCharging = canCharge;
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: found.soldier.x, ty: found.soldier.y, speedMult };
+                }
+
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseReiterCaracoleAction(engine, regiment, command) {
+                if (command.type === COMMANDS.REGROUP_FORMATION || command.type === COMMANDS.MOVE_TO) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    const d = Math.hypot(slotPos.x - this.x, slotPos.y - this.y);
+                    if (d > 2.5) {
+                        // Podczas wycofywania się na tył formacji rajtar również przeładowuje
+                        if (!this.isReadyToAttack()) this.reloadTimer = Math.max(0, this.reloadTimer - 1);
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    // W karakolu strzela wyłącznie pierwszy szereg (slotRow === 0)
+                    if (this.slotRow === 0 && this.isReadyToAttack() && !regiment.holdFire) {
+                        let found = engine.grid.findNearestEnemy(this, this.params.range, command.targetRegimentId);
+                        if (!found) found = engine.grid.findNearestEnemy(this, this.params.range, null);
+                        if (found) {
+                            return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier };
+                        }
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 9) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                }
+
+                if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseLineInfantryAction(engine, regiment, command) {
+                if (command.type === COMMANDS.ATTACK_REGIMENT && !regiment.holdFire) {
+                    if (this.isReadyToAttack()) {
+                        let found = engine.grid.findNearestEnemy(this, this.params.range, command.targetRegimentId);
+                        if (!found) found = engine.grid.findNearestEnemy(this, this.params.range, null);
+                        if (found) {
+                            return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: found.soldier };
+                        }
+                    }
+                    return { actor: this, type: ACTIONS.RELOAD };
+                }
+
+                if (command.type === COMMANDS.REGROUP_FORMATION || command.type === COMMANDS.MOVE_TO) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 4) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+
+                if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseCannonAction(engine, regiment, command) {
+                const aliveGunners = regiment.getAliveGunnerCount();
+                if (aliveGunners <= 0) return { actor: this, type: ACTIONS.DO_NOTHING };
+
+                if (command.type === COMMANDS.MOVE_TO || command.type === COMMANDS.REGROUP_FORMATION) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 9) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                    }
+                }
+
+                if (!this.isReadyToAttack()) {
+                    return { actor: this, type: ACTIONS.RELOAD };
+                }
+
+                if (regiment.holdFire) return { actor: this, type: ACTIONS.DO_NOTHING };
+
+                // Celowanie w wyznaczony punkt lub środek wrogiego pułku w zasięgu
+                let tx = null, ty = null;
+                if (command.type === COMMANDS.ATTACK_REGIMENT) {
+                    if (command.targetCoords) {
+                        tx = command.targetCoords.x;
+                        ty = command.targetCoords.y;
+                    } else if (command.targetRegimentId != null) {
+                        const targetReg = engine.getRegimentById(command.targetRegimentId);
+                        if (targetReg && targetReg.aliveCount > 0) {
+                            tx = targetReg.cx;
+                            ty = targetReg.cy;
+                        }
+                    }
+                }
+
+                if (tx !== null && Math.hypot(tx - this.x, ty - this.y) <= this.params.range) {
+                    return { actor: this, type: ACTIONS.ATTACK_COORDS, tx, ty };
+                }
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+
+            _chooseGunnerAction(engine, regiment, command) {
+                // Obrona wręcz, jeśli wróg jest tuż obok
+                const closeEnemy = engine.grid.findNearestEnemy(this, 6, null);
+                if (closeEnemy) {
+                    if (closeEnemy.dist <= this.params.range + 1.5) {
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: closeEnemy.soldier };
+                    }
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: closeEnemy.soldier.x, ty: closeEnemy.soldier.y, speedMult: 1 };
+                }
+                const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                if (distSq(this.x, this.y, slotPos.x, slotPos.y) > 9) {
+                    return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
+                }
+                return { actor: this, type: ACTIONS.DO_NOTHING };
+            }
+        }
+
+        // =====================================================================
+        // Agent-Pułk (Rozdz. II-B i III-C)
+        // =====================================================================
+        class Regiment {
+            constructor(config) {
+                this.id = config.id;
+                this.name = config.name;
+                this.armyId = config.armyId; // 1 = Rzeczpospolita (Red), 2 = Szwecja (Blue), 3 = Tatarzy (Green)
+                this.unitType = config.unitType;
+                this.params = UNIT_PARAMS[config.unitType];
+                this.tactic = config.tactic || this.params.defaultTactic;
+                this.color = config.color || (this.armyId === 1 ? '#d62828' : (this.armyId === 2 ? '#1d4ed8' : '#15803d'));
+
+                this.formation = {
+                    cx: config.cx,
+                    cy: config.cy,
+                    angle: config.angle || 0,
+                    rows: config.rows || 4,
+                    cols: config.cols || 10,
+                    spacingX: config.spacingX || 7,
+                    spacingY: config.spacingY || 7
+                };
+
+                this.soldiers = [];
+                this.initialCount = 0;
+                this.aliveCount = 0;
+                this.routedCount = 0;
+                this.diedCount = 0;
+                this.cx = config.cx;
+                this.cy = config.cy;
+
+                // Stany taktyczne pułku
+                this.panicked = false;
+                this.holdFire = false;
+                this.lastCommand = { type: COMMANDS.DO_NOTHING };
+                this.playerOrder = null; // Rozkaz z 3. warstwy (od gracza podczas pauzy)
+
+                // Liczniki wewnętrzne taktyk
+                this.meleeRounds = 0;
+                this.regroupingBehind = false;
+                this.noAttackRounds = 0;
+                this.caracoleJustFired = false;
+                this.readyRatio = 1;
+            }
+
+            getAliveGunnerCount() {
+                let count = 0;
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (s.alive && s.type === 'gunner') count++;
+                }
+                return count;
+            }
+
+            getCannonCount() {
+                let count = 0;
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    if (this.soldiers[i].type === 'cannon') count++;
+                }
+                return count;
+            }
+
+            updateMetrics() {
+                let alive = 0, routed = 0, died = 0, sumX = 0, sumY = 0, ready = 0;
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (s.isIndestructible) continue;
+                    if (s.alive) {
+                        alive++;
+                        sumX += s.x;
+                        sumY += s.y;
+                        if (s.isReadyToAttack()) ready++;
+                    } else if (s.routed) {
+                        routed++;
+                    } else {
+                        died++;
+                    }
+                }
+                this.aliveCount = alive;
+                this.routedCount = routed;
+                this.diedCount = died;
+                this.readyRatio = alive > 0 ? (ready / alive) : 0;
+
+                if (alive > 0) {
+                    this.cx = sumX / alive;
+                    this.cy = sumY / alive;
+                }
+            }
+
+            isInFormation(tolerance = 14) {
+                if (this.aliveCount === 0) return true;
+                let inPlace = 0;
+                const tol2 = tolerance * tolerance;
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (!s.alive || s.isIndestructible) continue;
+                    const pos = FormationGeometry.getSlotPosition(this.formation, s.slotRow, s.slotCol);
+                    if (distSq(s.x, s.y, pos.x, pos.y) <= tol2) inPlace++;
+                }
+                return (inPlace / this.aliveCount) >= 0.75;
+            }
+
+            rotateCaracoleRanks() {
+                const rows = this.formation.rows;
+                if (rows <= 1) return;
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (!s.alive) continue;
+                    s.slotRow = (s.slotRow - 1 + rows) % rows;
+                }
+            }
+
+            /**
+             * Wybór rozkazu pułkowego na początek rundy (Rozdz. II-B i III-C).
+             */
+            chooseCommand(engine) {
+                if (this.aliveCount === 0 && this.unitType !== 'cannon') {
+                    this.lastCommand = { type: COMMANDS.DO_NOTHING };
+                    return this.lastCommand;
+                }
+
+                if (this.panicked) {
+                    this.playerOrder = null;
+                    this.lastCommand = { type: COMMANDS.DO_NOTHING, panicked: true };
+                    return this.lastCommand;
+                }
+
+                // Obsługa nadrzędnych rozkazów gracza (3. warstwa dowodzenia)
+                if (this.playerOrder) {
+                    const ord = this.playerOrder;
+                    if (ord.type === COMMANDS.MOVE_TO || ord.type === COMMANDS.REGROUP_FORMATION) {
+                        this.formation.cx = ord.x;
+                        this.formation.cy = ord.y;
+                        if (typeof ord.angle === 'number') this.formation.angle = ord.angle;
+                        if (this.isInFormation(12)) {
+                            this.playerOrder = null; // osiągnięto pozycję — przejście na autonomię
+                        } else {
+                            this.lastCommand = { type: ord.type, x: ord.x, y: ord.y, angle: this.formation.angle };
+                            return this.lastCommand;
+                        }
+                    } else if (ord.type === COMMANDS.ATTACK_REGIMENT) {
+                        if (this.unitType === 'cannon' && ord.targetCoords) {
+                            const fallbackReg = ord.targetRegimentId != null
+                                ? engine.getRegimentById(ord.targetRegimentId)
+                                : engine.findNearestEnemyRegiment(this);
+                            if (fallbackReg) {
+                                this.lastCommand = this._runTacticAgainstTarget(engine, fallbackReg, ord.targetCoords);
+                                return this.lastCommand;
+                            }
+                        }
+                        const targetReg = engine.getRegimentById(ord.targetRegimentId);
+                        if (!targetReg || targetReg.aliveCount === 0) {
+                            this.playerOrder = null;
+                        } else {
+                            this.lastCommand = this._runTacticAgainstTarget(engine, targetReg, ord.targetCoords || null);
+                            return this.lastCommand;
+                        }
+                    } else if (ord.type === COMMANDS.DO_NOTHING) {
+                        this.lastCommand = { type: COMMANDS.DO_NOTHING, explicitHalt: true };
+                        return this.lastCommand;
+                    }
+                }
+
+                // Autonomiczny wybór najbliższego wrogiego pułku
+                const nearestEnemyReg = engine.findNearestEnemyRegiment(this);
+                if (!nearestEnemyReg) {
+                    this.lastCommand = { type: COMMANDS.DO_NOTHING };
+                    return this.lastCommand;
+                }
+
+                this.lastCommand = this._runTacticAgainstTarget(engine, nearestEnemyReg, null);
+                return this.lastCommand;
+            }
+
+            _runTacticAgainstTarget(engine, targetReg, targetCoords) {
+                const dx = targetReg.cx - this.cx;
+                const dy = targetReg.cy - this.cy;
+                const dist = Math.hypot(dx, dy);
+                const angleToEnemy = Math.atan2(dy, dx);
+
+                // 1. Taktyka Tatarów / harcownicza (Rozdz. III-C1, V-A)
+                if (this.tactic === 'tatar_skirmish') {
+                    return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                }
+
+                // 2. Husaria (Rozdz. III-C3): szarża -> po N rundach zwarcia przegrupowanie za wrogiem -> ponowna szarża
+                if (this.unitType === 'hussar') {
+                    if (this.regroupingBehind) {
+                        if (this.isInFormation(16)) {
+                            this.regroupingBehind = false;
+                            this.meleeRounds = 0;
+                        } else {
+                            return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: this.formation.angle };
+                        }
+                    }
+
+                    if (dist < 28) {
+                        this.meleeRounds++;
+                        if (this.tactic === 'hussar_charge' && this.meleeRounds > this.params.meleeRegroupRounds) {
+                            this.regroupingBehind = true;
+                            this.meleeRounds = 0;
+                            const behindX = clamp(targetReg.cx + Math.cos(angleToEnemy) * this.params.regroupOffsetDist, 40, engine.width - 40);
+                            const behindY = clamp(targetReg.cy + Math.sin(angleToEnemy) * this.params.regroupOffsetDist, 40, engine.height - 40);
+                            this.formation.cx = behindX;
+                            this.formation.cy = behindY;
+                            this.formation.angle = normalizeAngle(angleToEnemy + Math.PI);
+                            return { type: COMMANDS.REGROUP_FORMATION, x: behindX, y: behindY, angle: this.formation.angle };
+                        }
+                    } else {
+                        this.meleeRounds = 0;
+                    }
+                    return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                }
+
+                // 3. Rajtaria — Karakol (Rozdz. III-C4)
+                if (this.unitType === 'reiter' && this.tactic === 'caracole') {
+                    const preferred = this.params.caracoleDist;
+                    this.formation.angle = angleToEnemy;
+
+                    // Utrzymywanie stałego dystansu od wroga (pościg lub cofanie pod presją)
+                    if (dist > this.params.range * 0.92) {
+                        this.formation.cx = clamp(this.cx + Math.cos(angleToEnemy) * this.params.speed * 1.5, 30, engine.width - 30);
+                        this.formation.cy = clamp(this.cy + Math.sin(angleToEnemy) * this.params.speed * 1.5, 30, engine.height - 30);
+                        return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+                    if (dist < preferred * 0.55) {
+                        this.formation.cx = clamp(this.cx - Math.cos(angleToEnemy) * this.params.speed * 1.5, 30, engine.width - 30);
+                        this.formation.cy = clamp(this.cy - Math.sin(angleToEnemy) * this.params.speed * 1.5, 30, engine.height - 30);
+                        return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+
+                    if (this.caracoleJustFired) {
+                        this.caracoleJustFired = false;
+                        this.rotateCaracoleRanks();
+                        this.formation.cx = this.cx;
+                        this.formation.cy = this.cy;
+                        return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+
+                    // Sprawdź czy pierwszy szereg jest gotowy do strzału
+                    let frontTotal = 0, frontReady = 0;
+                    for (let i = 0; i < this.soldiers.length; i++) {
+                        const s = this.soldiers[i];
+                        if (s.alive && s.slotRow === 0) {
+                            frontTotal++;
+                            if (s.isReadyToAttack()) frontReady++;
+                        }
+                    }
+                    if (frontTotal > 0 && frontReady / frontTotal >= 0.7 && this.isInFormation(14)) {
+                        this.caracoleJustFired = true;
+                        return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                    }
+
+                    return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                }
+
+                // 4. Piechota liniowa (Rozdz. III-C2): salwa przy >= 90% gotowych i wrogu w zasięgu
+                if (this.unitType === 'infantry') {
+                    this.formation.angle = angleToEnemy;
+                    const inRange = dist <= this.params.range + 15;
+                    if (inRange && this.readyRatio >= this.params.volleyReadyRatio && !this.holdFire) {
+                        this.noAttackRounds = 0;
+                        return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+                    }
+                    this.noAttackRounds++;
+                    if (this.tactic !== 'hold_position' && !inRange && this.noAttackRounds > this.params.maxNoAttackRounds) {
+                        this.formation.cx = clamp(this.cx + Math.cos(angleToEnemy) * this.params.speed * 2, 30, engine.width - 30);
+                        this.formation.cy = clamp(this.cy + Math.sin(angleToEnemy) * this.params.speed * 2, 30, engine.height - 30);
+                        return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                    }
+                    return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
+                }
+
+                // 5. Artyleria
+                if (this.unitType === 'cannon') {
+                    return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id, targetCoords };
+                }
+
+                return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id };
+            }
+        }
+
+        // =====================================================================
+        // Główny silnik symulacji Petro (PetroEngine)
+        // =====================================================================
+        class PetroEngine {
+            constructor(options = {}) {
+                this.width = options.width || 1200;
+                this.height = options.height || 800;
+                this.panicRadius = options.panicRadius || 55;
+                this.rng = createRng(options.seed);
+                this.grid = new SpatialGrid(this.width, this.height, 45);
+
+                this.round = 0;
+                this.regiments = [];
+                this.soldiers = [];
+                this.regimentMap = new Map();
+                this.nextSoldierId = 1;
+                this.nextRegimentId = 1;
+
+                this.pendingOrders = []; // Rozkazy z opcjonalnym opóźnieniem gońca
+                this.lastRoundEvents = { shots: [], explosions: [], charges: [] };
+
+                this.finished = false;
+                this.winnerArmyId = null;
+            }
+
+            addRegiment(spec) {
+                const regId = spec.id || this.nextRegimentId++;
+                const count = spec.count || 20;
+                const rows = spec.rows || Math.max(1, Math.round(Math.sqrt(count * 0.45)));
+                const cols = spec.cols || Math.ceil(count / rows);
+
+                const reg = new Regiment({
+                    id: regId,
+                    name: spec.name || `${UNIT_PARAMS[spec.unitType].label} #${regId}`,
+                    armyId: spec.armyId,
+                    unitType: spec.unitType,
+                    tactic: spec.tactic,
+                    color: spec.color,
+                    cx: spec.cx,
+                    cy: spec.cy,
+                    angle: spec.angle || 0,
+                    rows,
+                    cols,
+                    spacingX: spec.spacingX || (spec.unitType === 'cannon' ? 18 : 6.5),
+                    spacingY: spec.spacingY || (spec.unitType === 'cannon' ? 22 : 6.5)
+                });
+
+                if (spec.unitType === 'cannon') {
+                    // Artyleria składa się z dział oraz przypisanych im kanonierów (Rozdz. IV-B)
+                    const cannons = spec.cannons || count;
+                    const gunnersPerCannon = spec.gunnersPerCannon || 4;
+                    for (let c = 0; c < cannons; c++) {
+                        const pos = FormationGeometry.getSlotPosition(reg.formation, 0, c);
+                        const cannon = new Soldier(this.nextSoldierId++, reg.armyId, reg.id, 'cannon', pos.x, pos.y, reg.formation.angle, 0, c);
+                        cannon.reloadTimer = Math.floor(this.rng() * 80); // lekki rozrzut startowy
+                        reg.soldiers.push(cannon);
+                        this.soldiers.push(cannon);
+
+                        for (let g = 0; g < gunnersPerCannon; g++) {
+                            const gx = pos.x - Math.cos(reg.formation.angle) * 8 + (g - (gunnersPerCannon - 1) * 0.5) * 4;
+                            const gy = pos.y - Math.sin(reg.formation.angle) * 8 + (g % 2 === 0 ? -4 : 4);
+                            const gunner = new Soldier(this.nextSoldierId++, reg.armyId, reg.id, 'gunner', gx, gy, reg.formation.angle, 1, c);
+                            reg.soldiers.push(gunner);
+                            this.soldiers.push(gunner);
+                            reg.initialCount++;
+                        }
+                    }
+                } else {
+                    let spawned = 0;
+                    for (let r = 0; r < rows && spawned < count; r++) {
+                        for (let c = 0; c < cols && spawned < count; c++) {
+                            const pos = FormationGeometry.getSlotPosition(reg.formation, r, c);
+                            const s = new Soldier(this.nextSoldierId++, reg.armyId, reg.id, spec.unitType, pos.x, pos.y, reg.formation.angle, r, c);
+                            reg.soldiers.push(s);
+                            this.soldiers.push(s);
+                            reg.initialCount++;
+                            spawned++;
+                        }
+                    }
+                }
+
+                reg.updateMetrics();
+                this.regiments.push(reg);
+                this.regimentMap.set(reg.id, reg);
+                return reg;
+            }
+
+            getRegimentById(id) {
+                return this.regimentMap.get(id) || null;
+            }
+
+            getNearestBorderPoint(x, y) {
+                const dLeft = x;
+                const dRight = this.width - x;
+                const dTop = y;
+                const dBottom = this.height - y;
+                const m = Math.min(dLeft, dRight, dTop, dBottom);
+                if (m === dLeft) return { x: -20, y };
+                if (m === dRight) return { x: this.width + 20, y };
+                if (m === dTop) return { x, y: -20 };
+                return { x, y: this.height + 20 };
+            }
+
+            findNearestEnemyRegiment(regiment) {
+                let best = null;
+                let bestD2 = Infinity;
+                for (let i = 0; i < this.regiments.length; i++) {
+                    const other = this.regiments[i];
+                    if (other.armyId === regiment.armyId || other.aliveCount <= 0) continue;
+                    const d2 = distSq(regiment.cx, regiment.cy, other.cx, other.cy);
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        best = other;
+                    }
+                }
+                return best;
+            }
+
+            findNearestEnemyInRegiment(soldier, targetRegimentId) {
+                const targetReg = this.getRegimentById(targetRegimentId);
+                if (!targetReg || targetReg.aliveCount <= 0) return null;
+                let best = null;
+                let bestD2 = Infinity;
+                for (let i = 0; i < targetReg.soldiers.length; i++) {
+                    const other = targetReg.soldiers[i];
+                    if (!other.alive || other.isIndestructible) continue;
+                    const d2 = distSq(soldier.x, soldier.y, other.x, other.y);
+                    if (d2 < bestD2) {
+                        bestD2 = d2;
+                        best = other;
+                    }
+                }
+                return best ? { soldier: best, dist: Math.sqrt(bestD2), distSq: bestD2 } : null;
+            }
+
+            queuePlayerOrder(regimentId, order, delayRounds = 0) {
+                if (delayRounds <= 0) {
+                    this._applyPlayerOrder(regimentId, order);
+                } else {
+                    this.pendingOrders.push({
+                        deliverAtRound: this.round + delayRounds,
+                        regimentId,
+                        order
+                    });
+                }
+            }
+
+            _applyPlayerOrder(regimentId, order) {
+                const reg = this.getRegimentById(regimentId);
+                if (!reg || reg.panicked) return;
+
+                if (order.type === 'SET_TACTIC') {
+                    if (reg.params.availableTactics.includes(order.tactic)) {
+                        reg.tactic = order.tactic;
+                    }
+                    return;
+                }
+                if (order.type === 'TOGGLE_HOLD_FIRE') {
+                    reg.holdFire = !reg.holdFire;
+                    return;
+                }
+                if (order.type === 'RESUME_AUTONOMY') {
+                    reg.playerOrder = null;
+                    return;
+                }
+                reg.playerOrder = order;
+                reg.regroupingBehind = false;
+            }
+
+            /**
+             * Wykonuje dokładnie jedną rundę symulacji Petro (Rozdz. II-A).
+             */
+            stepRound() {
+                if (this.finished) return this.lastRoundEvents;
+
+                this.round++;
+                this.lastRoundEvents = { shots: [], explosions: [], charges: [] };
+
+                // 0. Dostarczenie opóźnionych rozkazów gońców
+                if (this.pendingOrders.length > 0) {
+                    const remaining = [];
+                    for (let i = 0; i < this.pendingOrders.length; i++) {
+                        const po = this.pendingOrders[i];
+                        if (po.deliverAtRound <= this.round) {
+                            this._applyPlayerOrder(po.regimentId, po.order);
+                        } else {
+                            remaining.push(po);
+                        }
+                    }
+                    this.pendingOrders = remaining;
+                }
+
+                // 1. Odbudowa siatki przestrzennej i metryk pułków
+                this.grid.clear();
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (s.alive) this.grid.insert(s);
+                }
+                for (let i = 0; i < this.regiments.length; i++) {
+                    this.regiments[i].updateMetrics();
+                }
+
+                // 2. Test paniki (< 50% stanu i wróg w bezpośrednim sąsiedztwie — Rozdz. IV-B)
+                for (let i = 0; i < this.regiments.length; i++) {
+                    const reg = this.regiments[i];
+                    if (!reg.panicked && reg.aliveCount > 0 && reg.aliveCount < reg.initialCount * 0.5) {
+                        const enemyNear = this.grid.findSoldiersInRadius(reg.cx, reg.cy, this.panicRadius, null)
+                            .some(s => s.armyId !== reg.armyId);
+                        if (enemyNear) {
+                            reg.panicked = true;
+                            reg.playerOrder = null;
+                        }
+                    }
+                }
+
+                // 3. Faza I: Każdy pułk niezależnie wybiera rozkaz (bez wiedzy o rozkazach innych pułków)
+                const roundCommands = new Map();
+                for (let i = 0; i < this.regiments.length; i++) {
+                    const reg = this.regiments[i];
+                    roundCommands.set(reg.id, reg.chooseCommand(this));
+                }
+
+                // 4. Faza II: Każdy żołnierz niezależnie wybiera akcję
+                const actions = [];
+                for (let i = 0; i < this.regiments.length; i++) {
+                    const reg = this.regiments[i];
+                    const cmd = roundCommands.get(reg.id);
+                    for (let j = 0; j < reg.soldiers.length; j++) {
+                        const s = reg.soldiers[j];
+                        if (!s.alive) continue;
+                        const act = s.chooseAction(this, reg, cmd);
+                        if (act && act.type !== ACTIONS.DO_NOTHING) {
+                            actions.push(act);
+                        }
+                    }
+                }
+
+                // 5. Faza III: Losowa kolejność wykonania wszystkich akcji (Fisher-Yates)
+                for (let i = actions.length - 1; i > 0; i--) {
+                    const j = Math.floor(this.rng() * (i + 1));
+                    const tmp = actions[i];
+                    actions[i] = actions[j];
+                    actions[j] = tmp;
+                }
+
+                for (let i = 0; i < actions.length; i++) {
+                    this._executeAction(actions[i]);
+                }
+
+                // 6. Usunięcie zbiegów poza polem bitwy + aktualizacja metryk i warunku zwycięstwa
+                for (let i = 0; i < this.soldiers.length; i++) {
+                    const s = this.soldiers[i];
+                    if (s.alive && !s.isIndestructible) {
+                        if (s.x < 0 || s.x > this.width || s.y < 0 || s.y > this.height) {
+                            s.alive = false;
+                            s.routed = true;
+                        }
+                    }
+                }
+
+                const aliveByArmy = new Map();
+                for (let i = 0; i < this.regiments.length; i++) {
+                    const reg = this.regiments[i];
+                    reg.updateMetrics();
+                    if (reg.aliveCount > 0) {
+                        aliveByArmy.set(reg.armyId, (aliveByArmy.get(reg.armyId) || 0) + reg.aliveCount);
+                    }
+                }
+
+                if (aliveByArmy.size <= 1) {
+                    this.finished = true;
+                    this.winnerArmyId = aliveByArmy.size === 1 ? aliveByArmy.keys().next().value : null;
+                }
+
+                return this.lastRoundEvents;
+            }
+
+            _executeAction(action) {
+                const actor = action.actor;
+                if (!actor.alive) return;
+
+                switch (action.type) {
+                    case ACTIONS.MOVE_TO:
+                        this._moveSoldier(actor, action.tx, action.ty, action.speedMult || 1);
+                        break;
+
+                    case ACTIONS.ATTACK_SOLDIER:
+                        this._attackSoldier(actor, action.target, !!action.charging);
+                        break;
+
+                    case ACTIONS.ATTACK_AND_MOVE:
+                        this._moveSoldier(actor, action.tx, action.ty, action.speedMult || 1);
+                        if (actor.alive) {
+                            this._attackSoldier(actor, action.target, !!action.charging);
+                        }
+                        break;
+
+                    case ACTIONS.ATTACK_COORDS:
+                        this._attackCoords(actor, action.tx, action.ty);
+                        break;
+
+                    case ACTIONS.RELOAD:
+                        if (actor.type === 'cannon') {
+                            const reg = this.getRegimentById(actor.regimentId);
+                            const gunners = reg ? reg.getAliveGunnerCount() : 0;
+                            const cannons = reg ? Math.max(1, reg.getCannonCount()) : 1;
+                            // Prędkość przeładowania działa proporcjonalna do liczby żywych kanonierów
+                            actor.reloadTimer = Math.max(0, actor.reloadTimer - (gunners / cannons) * 4);
+                        } else {
+                            actor.reloadTimer = Math.max(0, actor.reloadTimer - 1);
+                        }
+                        break;
+                }
+            }
+
+            _moveSoldier(soldier, tx, ty, speedMult) {
+                const dx = tx - soldier.x;
+                const dy = ty - soldier.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < 0.001) return;
+
+                const prevX = soldier.x;
+                const prevY = soldier.y;
+                const step = Math.min(dist, soldier.params.speed * speedMult);
+                soldier.x += (dx / dist) * step;
+                soldier.y += (dy / dist) * step;
+                soldier.angle = Math.atan2(dy, dx);
+
+                if (soldier.isCharging && speedMult > 1.2) {
+                    this.lastRoundEvents.charges.push({ x1: prevX, y1: prevY, x2: soldier.x, y2: soldier.y, armyId: soldier.armyId });
+                }
+            }
+
+            _attackSoldier(attacker, target, charging) {
+                if (!target || !target.alive || target.isIndestructible) return;
+                const d = Math.hypot(target.x - attacker.x, target.y - attacker.y);
+                if (d > attacker.params.range + 4) return;
+
+                attacker.angle = Math.atan2(target.y - attacker.y, target.x - attacker.x);
+                if (attacker.params.reload > 0) {
+                    attacker.reloadTimer = attacker.params.reload;
+                }
+
+                if (attacker.params.range > 10) {
+                    this.lastRoundEvents.shots.push({
+                        x1: attacker.x, y1: attacker.y,
+                        x2: target.x, y2: target.y,
+                        armyId: attacker.armyId
+                    });
+                }
+
+                // Rozdz. II-C: losowanie z [0, 1]; trafienie jeśli < accuracy
+                if (this.rng() < attacker.params.accuracy) {
+                    let dmg = attacker.params.damage;
+                    if (attacker.type === 'hussar') {
+                        if (attacker.lanceIntact) {
+                            dmg *= attacker.params.lanceFirstHitMult; // kopia (2x)
+                            attacker.lanceIntact = false;
+                        } else if (charging) {
+                            dmg *= attacker.params.chargeDamageMult;
+                        }
+                    }
+                    target.endurance -= dmg;
+                    if (target.endurance < 0) {
+                        target.alive = false;
+                    }
+                }
+            }
+
+            _attackCoords(cannon, tx, ty) {
+                cannon.angle = Math.atan2(ty - cannon.y, tx - cannon.x);
+                cannon.reloadTimer = cannon.params.reload;
+
+                // Losowy punkt upadku kuli wokół celu (Rozdz. IV-B)
+                const scatterAngle = this.rng() * Math.PI * 2;
+                const scatterDist = this.rng() * cannon.params.scatterRadius;
+                const hitX = tx + Math.cos(scatterAngle) * scatterDist;
+                const hitY = ty + Math.sin(scatterAngle) * scatterDist;
+
+                this.lastRoundEvents.shots.push({
+                    x1: cannon.x, y1: cannon.y, x2: hitX, y2: hitY, armyId: cannon.armyId, isCannon: true
+                });
+                this.lastRoundEvents.explosions.push({
+                    x: hitX, y: hitY, radius: cannon.params.splashRadius
+                });
+
+                const victims = this.grid.findSoldiersInRadius(hitX, hitY, cannon.params.splashRadius, null);
+                for (let i = 0; i < victims.length; i++) {
+                    const v = victims[i];
+                    if (v.armyId === cannon.armyId) continue;
+                    v.endurance -= cannon.params.damage;
+                    if (v.endurance < 0) v.alive = false;
+                }
+            }
+
+            /**
+             * Statystyki zgodne z Tabelą II i III artykułu.
+             */
+            getArmyStats() {
+                const stats = {};
+                for (let i = 0; i < this.regiments.length; i++) {
+                    const r = this.regiments[i];
+                    if (!stats[r.armyId]) {
+                        stats[r.armyId] = { armyId: r.armyId, beforeBattle: 0, alive: 0, routed: 0, died: 0 };
+                    }
+                    stats[r.armyId].beforeBattle += r.initialCount;
+                    stats[r.armyId].alive += r.aliveCount;
+                    stats[r.armyId].routed += r.routedCount;
+                    stats[r.armyId].died += r.diedCount;
+                }
+                return stats;
+            }
+        }
+
+        global.UNIT_PARAMS = UNIT_PARAMS;
+        global.COMMANDS = COMMANDS;
+        global.ACTIONS = ACTIONS;
+        global.FormationGeometry = FormationGeometry;
+        global.PetroEngine = PetroEngine;
+    })(window);
+    </script>
+
+    <!-- =====================================================================
+         ETAP 2: MASZYNA STANÓW AKTYWNEJ PAUZY, GOŃCA I STEROWANIA 2P
+         Obsługuje równolegle:
+           - Klawiaturę (Lewa strona: Gracz 1, Prawa strona: Gracz 2)
+           - Mysz podczas pauzy (LPM wybór pułku -> PPM pop-up menu -> strzałka kierunku)
+         ===================================================================== -->
+    <script id="pause-controller">
+    (function (global) {
+        'use strict';
+
+        const PAUSE_STATES = Object.freeze({
+            RUNNING: 'RUNNING',
+            TECH_PAUSE: 'TECH_PAUSE',
+            PAUSED_SELECT: 'PAUSED_SELECT',
+            PAUSED_MENU: 'PAUSED_MENU',
+            PAUSED_AIM_DIRECTION: 'PAUSED_AIM_DIRECTION'
+        });
+
+        class PauseController {
+            constructor(engine, options = {}) {
+                this.engine = engine;
+                this.messengerCooldownRounds = options.messengerCooldownRounds != null ? options.messengerCooldownRounds : 20;
+                this.orderDelayRounds = options.orderDelayRounds != null ? options.orderDelayRounds : 0;
+
+                this.battleStarted = options.battleStarted !== undefined ? options.battleStarted : true;
+                this.returnState = this.battleStarted ? PAUSE_STATES.RUNNING : PAUSE_STATES.TECH_PAUSE;
+                this.state = this.returnState;
+                this.activePlayer = null;           // 1 lub 2
+                this.selectedRegimentId = null;
+
+                // Stan pop-up menu (PPM) i celowania strzałką kierunku
+                this.menuScreenPos = null;          // { x, y } dla pozycjonowania #context-menu
+                this.menuWorldPos = null;           // { x, y } na planszy
+                this.pendingAimCommand = null;      // np. COMMANDS.MOVE_TO / COMMANDS.REGROUP_FORMATION / 'ARTILLERY_TARGET'
+                this.aimAnchor = null;              // { x, y } punkt docelowy formacji
+                this.aimAngle = 0;                  // orientacja wektora strzałki (radiany)
+
+                // Kursor klawiaturowy (WASD / Strzałki) w współrzędnych świata
+                this.cursorPos = { x: engine.width * 0.5, y: engine.height * 0.5 };
+
+                // Cooldown posłańca per gracz (w rundach symulacji)
+                this.cooldowns = { 1: 0, 2: 0 };
+
+                this.listeners = new Set();
+            }
+
+            onChange(fn) {
+                this.listeners.add(fn);
+                return () => this.listeners.delete(fn);
+            }
+
+            _emit() {
+                const snap = this.getSnapshot();
+                this.listeners.forEach(fn => fn(snap));
+            }
+
+            getSnapshot() {
+                const selectedReg = this.selectedRegimentId ? this.engine.getRegimentById(this.selectedRegimentId) : null;
+                let formationPreview = null;
+                if (this.state === PAUSE_STATES.PAUSED_AIM_DIRECTION && selectedReg && this.aimAnchor) {
+                    formationPreview = global.FormationGeometry.computeRotatedFormationPreview(
+                        selectedReg, this.aimAnchor.x, this.aimAnchor.y, this.aimAngle
+                    );
+                }
+                return {
+                    state: this.state,
+                    battleStarted: this.battleStarted,
+                    activePlayer: this.activePlayer,
+                    selectedRegimentId: this.selectedRegimentId,
+                    menuScreenPos: this.menuScreenPos,
+                    menuWorldPos: this.menuWorldPos,
+                    pendingAimCommand: this.pendingAimCommand,
+                    aimAnchor: this.aimAnchor,
+                    aimAngle: this.aimAngle,
+                    formationPreview,
+                    cursorPos: { ...this.cursorPos },
+                    cooldowns: { ...this.cooldowns }
+                };
+            }
+
+            /** Wywoływane przez pętlę główną po każdej rundzie silnika. */
+            onRoundAdvanced() {
+                if (this.cooldowns[1] > 0) this.cooldowns[1]--;
+                if (this.cooldowns[2] > 0) this.cooldowns[2]--;
+            }
+
+            canPlayerPause(playerId) {
+                if (this.engine.finished) return false;
+                if (this.state !== PAUSE_STATES.RUNNING && this.state !== PAUSE_STATES.TECH_PAUSE) return false;
+                return this.cooldowns[playerId] <= 0;
+            }
+
+            /**
+             * Gracz 1 (Q) lub Gracz 2 (P) zatrzymuje czas, by wydać 1 rozkaz.
+             */
+            requestPause(playerId) {
+                if (!this.canPlayerPause(playerId)) return false;
+
+                this.state = PAUSE_STATES.PAUSED_SELECT;
+                this.activePlayer = playerId;
+                this.menuScreenPos = null;
+                this.menuWorldPos = null;
+                this.pendingAimCommand = null;
+                this.aimAnchor = null;
+
+                // Automatycznie podświetl pierwszy żywy niepanikujący pułk gracza
+                const ownRegs = this.getCommandableRegiments(playerId);
+                if (ownRegs.length > 0) {
+                    this.selectedRegimentId = ownRegs[0].id;
+                    this.cursorPos = { x: ownRegs[0].cx, y: ownRegs[0].cy };
+                } else {
+                    this.selectedRegimentId = null;
+                }
+                this._emit();
+                return true;
+            }
+
+            startBattle() {
+                this.battleStarted = true;
+                this.returnState = PAUSE_STATES.RUNNING;
+                if (this.state === PAUSE_STATES.TECH_PAUSE) {
+                    this.state = PAUSE_STATES.RUNNING;
+                }
+                this._emit();
+            }
+
+            toggleTechPause() {
+                if (!this.battleStarted) {
+                    this.startBattle();
+                    return;
+                }
+                if (this.state === PAUSE_STATES.RUNNING) {
+                    this.state = PAUSE_STATES.TECH_PAUSE;
+                    this.returnState = PAUSE_STATES.TECH_PAUSE;
+                } else if (this.state === PAUSE_STATES.TECH_PAUSE) {
+                    this.state = PAUSE_STATES.RUNNING;
+                    this.returnState = PAUSE_STATES.RUNNING;
+                }
+                this._emit();
+            }
+
+            getCommandableRegiments(playerId) {
+                return this.engine.regiments.filter(r => r.armyId === playerId && r.aliveCount > 0 && !r.panicked);
+            }
+
+            cycleRegiment(delta = 1) {
+                if (!this.activePlayer) return;
+                const regs = this.getCommandableRegiments(this.activePlayer);
+                if (regs.length === 0) return;
+                const idx = regs.findIndex(r => r.id === this.selectedRegimentId);
+                const nextIdx = (idx === -1) ? 0 : (idx + delta + regs.length) % regs.length;
+                this.selectedRegimentId = regs[nextIdx].id;
+                this.cursorPos = { x: regs[nextIdx].cx, y: regs[nextIdx].cy };
+                this.state = PAUSE_STATES.PAUSED_SELECT;
+                this.menuScreenPos = null;
+                this._emit();
+            }
+
+            /**
+             * Hit-testing pułku na podstawie współrzędnych świata (dla kliknięcia LPM/PPM).
+             */
+            findRegimentAt(worldX, worldY, armyIdFilter = null, pickRadius = 36) {
+                let best = null;
+                let bestD = pickRadius;
+                for (let i = 0; i < this.engine.regiments.length; i++) {
+                    const r = this.engine.regiments[i];
+                    if (r.aliveCount <= 0 && r.unitType !== 'cannon') continue;
+                    if (armyIdFilter !== null && r.armyId !== armyIdFilter) continue;
+                    const d = Math.hypot(r.cx - worldX, r.cy - worldY);
+                    if (d < bestD) {
+                        bestD = d;
+                        best = r;
+                    }
+                }
+                return best;
+            }
+
+            /** Kliknięcie LPM podczas aktywnej pauzy. */
+            handleLeftClick(worldX, worldY) {
+                if (!this.activePlayer) return false;
+
+                if (this.state === PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                    this.updateAimFromPoint(worldX, worldY);
+                    return this.confirmAimedOrder();
+                }
+
+                // Wybór własnego pułku
+                const reg = this.findRegimentAt(worldX, worldY, this.activePlayer);
+                if (reg && !reg.panicked) {
+                    this.selectedRegimentId = reg.id;
+                    this.state = PAUSE_STATES.PAUSED_SELECT;
+                    this.menuScreenPos = null;
+                    this.cursorPos = { x: reg.cx, y: reg.cy };
+                    this._emit();
+                    return true;
+                }
+                return false;
+            }
+
+            /** Kliknięcie PPM podczas pauzy — otwiera kontekstowe pop-up menu (lub cofa celowanie). */
+            handleRightClick(worldX, worldY, screenX, screenY) {
+                if (!this.activePlayer) return [];
+
+                if (this.state === PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                    // PPM w trakcie celowania strzałką cofa do wyboru bez utraty pauzy
+                    this.state = PAUSE_STATES.PAUSED_SELECT;
+                    this.pendingAimCommand = null;
+                    this.aimAnchor = null;
+                    this._emit();
+                    return [];
+                }
+
+                // Jeśli kliknięto PPM bezpośrednio na własnym pułku, od razu go zaznacz
+                const ownClicked = this.findRegimentAt(worldX, worldY, this.activePlayer);
+                if (ownClicked && !ownClicked.panicked) {
+                    this.selectedRegimentId = ownClicked.id;
+                }
+
+                if (!this.selectedRegimentId) return [];
+
+                this.state = PAUSE_STATES.PAUSED_MENU;
+                this.menuWorldPos = { x: worldX, y: worldY };
+                this.menuScreenPos = { x: screenX, y: screenY };
+                this.cursorPos = { x: worldX, y: worldY };
+                this._emit();
+                return this.getContextMenuItems();
+            }
+
+            /**
+             * Zwraca kontekstową listę pozycji do wyrenderowania w #context-menu (Etap 3).
+             */
+            getContextMenuItems() {
+                const reg = this.selectedRegimentId ? this.engine.getRegimentById(this.selectedRegimentId) : null;
+                if (!reg || !this.menuWorldPos) return [];
+
+                const items = [];
+                const wx = this.menuWorldPos.x;
+                const wy = this.menuWorldPos.y;
+                const enemyReg = this.findRegimentAt(wx, wy, this.activePlayer === 1 ? 2 : 1, 46);
+
+                if (enemyReg) {
+                    items.push({
+                        id: 'attack_enemy',
+                        label: `⚔️ Atakuj: ${enemyReg.name}`,
+                        action: () => this.issueImmediateOrder({
+                            type: global.COMMANDS.ATTACK_REGIMENT,
+                            targetRegimentId: enemyReg.id
+                        })
+                    });
+                }
+
+                if (reg.unitType === 'cannon') {
+                    items.push({
+                        id: 'artillery_coords',
+                        label: '💥 Ostrzał wskazanego punktu',
+                        action: () => this.issueImmediateOrder({
+                            type: global.COMMANDS.ATTACK_REGIMENT,
+                            targetRegimentId: enemyReg ? enemyReg.id : null,
+                            targetCoords: { x: wx, y: wy }
+                        })
+                    });
+                }
+
+                items.push({
+                    id: 'move_with_direction',
+                    label: '➡️ Przemieść się tutaj (wskaż kierunek)',
+                    action: () => this.beginAimDirection(global.COMMANDS.MOVE_TO, wx, wy)
+                });
+
+                items.push({
+                    id: 'regroup_with_direction',
+                    label: '📐 Przegrupuj formację (wskaż front)',
+                    action: () => this.beginAimDirection(global.COMMANDS.REGROUP_FORMATION, wx, wy)
+                });
+
+                // Przełączanie taktyki (np. Rajtaria: Karakol <-> Harcowanie z Rozdz. V!)
+                if (reg.params.availableTactics.length > 1) {
+                    const nextTactic = reg.params.availableTactics.find(t => t !== reg.tactic);
+                    const tacticLabels = {
+                        caracole: 'Karakol (szyk prostokątny)',
+                        tatar_skirmish: 'Harcowanie (styl tatarski)',
+                        hussar_charge: 'Szarża i przegrupowanie',
+                        melee_hold: 'Walka wręcz bez odskoku',
+                        line_volley: 'Salwa i marsz',
+                        hold_position: 'Utrzymaj pozycję'
+                    };
+                    items.push({
+                        id: 'switch_tactic',
+                        label: `🔄 Zmień taktykę: ${tacticLabels[nextTactic] || nextTactic}`,
+                        action: () => this.issueImmediateOrder({ type: 'SET_TACTIC', tactic: nextTactic })
+                    });
+                }
+
+                items.push({
+                    id: 'toggle_fire',
+                    label: reg.holdFire ? '🔥 Wznów ogień' : '✋ Wstrzymaj ogień',
+                    action: () => this.issueImmediateOrder({ type: 'TOGGLE_HOLD_FIRE' })
+                });
+
+                if (reg.playerOrder && reg.playerOrder.type === global.COMMANDS.DO_NOTHING) {
+                    items.push({
+                        id: 'resume_autonomy',
+                        label: '▶ Wznów działanie autonomiczne',
+                        action: () => this.issueImmediateOrder({ type: 'RESUME_AUTONOMY' })
+                    });
+                } else {
+                    items.push({
+                        id: 'halt_regiment',
+                        label: '🛑 Zatrzymaj oddział (stój w miejscu)',
+                        action: () => this.issueImmediateOrder({ type: global.COMMANDS.DO_NOTHING })
+                    });
+                }
+
+                items.push({
+                    id: 'cancel',
+                    label: '✖ Anuluj',
+                    action: () => this.cancelPause()
+                });
+
+                return items;
+            }
+
+            beginAimDirection(commandType, anchorX, anchorY) {
+                const reg = this.engine.getRegimentById(this.selectedRegimentId);
+                if (!reg) return;
+                this.state = PAUSE_STATES.PAUSED_AIM_DIRECTION;
+                this.menuScreenPos = null;
+                this.pendingAimCommand = commandType;
+                this.aimAnchor = { x: anchorX, y: anchorY };
+                this.aimAngle = Math.atan2(anchorY - reg.cy, anchorX - reg.cx);
+                this._emit();
+            }
+
+            updateAimFromPoint(worldX, worldY) {
+                if (this.state !== PAUSE_STATES.PAUSED_AIM_DIRECTION || !this.aimAnchor) return;
+                const dx = worldX - this.aimAnchor.x;
+                const dy = worldY - this.aimAnchor.y;
+                if (Math.hypot(dx, dy) > 4) {
+                    this.aimAngle = Math.atan2(dy, dx);
+                    this._emit();
+                }
+            }
+
+            /** Skokowy obrót strzałki z klawiatury (np. co 15°). */
+            rotateAimByStep(deltaRad) {
+                if (this.state !== PAUSE_STATES.PAUSED_AIM_DIRECTION) return;
+                this.aimAngle += deltaRad;
+                this._emit();
+            }
+
+            moveCursor(dx, dy) {
+                if (!this.activePlayer) return;
+                this.cursorPos.x = Math.max(0, Math.min(this.engine.width, this.cursorPos.x + dx));
+                this.cursorPos.y = Math.max(0, Math.min(this.engine.height, this.cursorPos.y + dy));
+                this._emit();
+            }
+
+            confirmAimedOrder() {
+                if (this.state !== PAUSE_STATES.PAUSED_AIM_DIRECTION || !this.aimAnchor) return false;
+                return this.issueImmediateOrder({
+                    type: this.pendingAimCommand,
+                    x: this.aimAnchor.x,
+                    y: this.aimAnchor.y,
+                    angle: this.aimAngle
+                });
+            }
+
+            issueImmediateOrder(order) {
+                if (!this.activePlayer || !this.selectedRegimentId) return false;
+                this.engine.queuePlayerOrder(this.selectedRegimentId, order, this.orderDelayRounds);
+                this.cooldowns[this.activePlayer] = this.messengerCooldownRounds;
+                this._resetToRunning();
+                return true;
+            }
+
+            cancelPause() {
+                if (this.state === PAUSE_STATES.PAUSED_MENU) {
+                    this.state = PAUSE_STATES.PAUSED_SELECT;
+                    this.menuScreenPos = null;
+                    this._emit();
+                    return;
+                }
+                this._resetToRunning();
+            }
+
+            _resetToRunning() {
+                this.state = this.returnState;
+                this.activePlayer = null;
+                this.menuScreenPos = null;
+                this.menuWorldPos = null;
+                this.pendingAimCommand = null;
+                this.aimAnchor = null;
+                this._emit();
+            }
+        }
+
+        global.PAUSE_STATES = PAUSE_STATES;
+        global.PauseController = PauseController;
+    })(window);
+    </script>
+
+    <!-- =====================================================================
+         ETAP 4: SCENARIUSZE BITEWNE (Kokenhausen 1601, Scenariusz Alternatywny,
+         Potyczki kalibracyjne z Rys. 3–6 artykułu)
+         ===================================================================== -->
+    <script id="petro-scenarios">
+    (function (global) {
+        'use strict';
+
+        const SCENARIOS = [
+            {
+                id: 'kokenhausen_hist',
+                title: 'Bitwa pod Kokenhausen (1601) — Historyczny',
+                caption: 'Rys. 7: Rzeczpospolita (czerwoni, 3324) vs Szwecja (niebiescy, 5070). Szwedzka rajtaria walczy karakolem.',
+                army1Name: 'Gracz 1 — Rzeczpospolita',
+                army2Name: 'Gracz 2 — Szwecja',
+                army1Color: '#d62828',
+                army2Color: '#1d4ed8',
+                supportsScale: true,
+                historicalNote: 'Historycznie (Wisner [16]): straty polsko-litewskie ok. 100–200, szwedzkie ok. 2 000 (cała piechota zniszczona). Symulacja Petro (Tabela II): Rzplita 94 poległych / 130 zbiegłych; Szwecja 2552 poległych / 2518 zbiegłych.',
+                build(scale) {
+                    const div = scale === '1:1' ? 1 : 10;
+                    const sp = scale === '1:1' ? 3.2 : 6.8;
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+
+                    // Rzeczpospolita (lewa strona, front na wschód: angle = 0)
+                    // Razem 1:1 = 950 + 1050 + 900 + 300 + 124 (kanonierzy) = 3324
+                    eng.addRegiment({
+                        name: 'Lewe skrzydło (Husaria)', armyId: 1, unitType: 'hussar',
+                        count: Math.round(950 / div), rows: scale === '1:1' ? 20 : 6,
+                        cx: 360, cy: 175, angle: 0, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Grupa Hetmańska (Husaria)', armyId: 1, unitType: 'hussar',
+                        count: Math.round(1050 / div), rows: scale === '1:1' ? 22 : 7,
+                        cx: 325, cy: 380, angle: 0, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Piechota koronna', armyId: 1, unitType: 'infantry',
+                        count: Math.round(300 / div), rows: scale === '1:1' ? 10 : 4,
+                        cx: 395, cy: 465, angle: 0, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Artyleria koronna (9 dział)', armyId: 1, unitType: 'cannon',
+                        cannons: scale === '1:1' ? 9 : 3,
+                        gunnersPerCannon: scale === '1:1' ? 14 : 4, // 1:1 ok. 126 ~ 124
+                        rows: 1, cols: scale === '1:1' ? 9 : 3,
+                        cx: 410, cy: 535, angle: 0, spacingX: 14, spacingY: 16
+                    });
+                    eng.addRegiment({
+                        name: 'Prawe skrzydło (Husaria)', armyId: 1, unitType: 'hussar',
+                        count: Math.round(900 / div), rows: scale === '1:1' ? 20 : 6,
+                        cx: 360, cy: 650, angle: 0, spacingX: sp, spacingY: sp
+                    });
+
+                    // Szwecja (prawa strona, front na zachód: angle = Math.PI)
+                    // Razem 1:1 = 4x1000 + 2x450 + 170 (kanonierzy) = 5070
+                    eng.addRegiment({
+                        name: 'Lewe skrzydło I (Rajtaria)', armyId: 2, unitType: 'reiter',
+                        count: Math.round(1000 / div), rows: scale === '1:1' ? 20 : 6,
+                        cx: 810, cy: 130, angle: Math.PI, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Lewe skrzydło II (Rajtaria)', armyId: 2, unitType: 'reiter',
+                        count: Math.round(1000 / div), rows: scale === '1:1' ? 20 : 6,
+                        cx: 870, cy: 215, angle: Math.PI, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Centrum I (Piechota)', armyId: 2, unitType: 'infantry',
+                        count: Math.round(450 / div), rows: scale === '1:1' ? 12 : 5,
+                        cx: 815, cy: 365, angle: Math.PI, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Artyleria szwedzka (17 dział)', armyId: 2, unitType: 'cannon',
+                        cannons: scale === '1:1' ? 17 : 5,
+                        gunnersPerCannon: scale === '1:1' ? 10 : 3,
+                        rows: 1, cols: scale === '1:1' ? 17 : 5,
+                        cx: 775, cy: 430, angle: Math.PI, spacingX: 12, spacingY: 13
+                    });
+                    eng.addRegiment({
+                        name: 'Centrum II (Piechota)', armyId: 2, unitType: 'infantry',
+                        count: Math.round(450 / div), rows: scale === '1:1' ? 12 : 5,
+                        cx: 815, cy: 495, angle: Math.PI, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Prawe skrzydło III (Rajtaria)', armyId: 2, unitType: 'reiter',
+                        count: Math.round(1000 / div), rows: scale === '1:1' ? 20 : 6,
+                        cx: 810, cy: 615, angle: Math.PI, spacingX: sp, spacingY: sp
+                    });
+                    eng.addRegiment({
+                        name: 'Prawe skrzydło IV (Rajtaria)', armyId: 2, unitType: 'reiter',
+                        count: Math.round(1000 / div), rows: scale === '1:1' ? 20 : 6,
+                        cx: 870, cy: 700, angle: Math.PI, spacingX: sp, spacingY: sp
+                    });
+
+                    return eng;
+                }
+            },
+            {
+                id: 'kokenhausen_alt',
+                title: 'Kokenhausen (1601) — Scenariusz Alternatywny (Rozdz. V)',
+                caption: 'Rys. 8: Szwedzka rajtaria porzuca karakol na rzecz taktyki harcowniczej (wzór tatarski), unikając zwarcia z husarią.',
+                army1Name: 'Gracz 1 — Rzeczpospolita',
+                army2Name: 'Gracz 2 — Szwecja (Harcownicy)',
+                army1Color: '#d62828',
+                army2Color: '#1d4ed8',
+                supportsScale: true,
+                historicalNote: 'Wynik symulacji alternatywnej w artykule (Tabela III): mimo strat (1173 poległych), Szwedzi zmuszają armię polsko-litewską do odwrotu (1317 poległych, 2007 zbiegłych).',
+                build(scale) {
+                    const eng = SCENARIOS[0].build(scale);
+                    for (const reg of eng.regiments) {
+                        if (reg.armyId === 2 && reg.unitType === 'reiter') {
+                            reg.tactic = 'tatar_skirmish';
+                        }
+                    }
+                    return eng;
+                }
+            },
+            {
+                id: 'skirmish_tatar_cavalry',
+                title: 'Potyczka 1: Jazda Tatarska vs Jazda wręcz (Rys. 3)',
+                caption: 'Rys. 3: Tatarzy (zieloni) uginają się w półksiężyc pod naciskiem ciężkiej jazdy (czerwoni) i ostrzeliwują pościg.',
+                army1Name: 'Gracz 1 — Jazda wręcz',
+                army2Name: 'Gracz 2 — Tatarzy',
+                army1Color: '#d62828',
+                army2Color: '#15803d',
+                supportsScale: false,
+                historicalNote: 'Kalibracja zachowania jazdy tatarskiej z Rozdziału III-C1: szyk półksiężyca powstaje samorzutnie z lokalnych reguł pojedynczych jeźdźców.',
+                build() {
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+                    eng.addRegiment({
+                        name: 'Chorągiew jazdy wręcz', armyId: 1, unitType: 'hussar', tactic: 'melee_hold',
+                        count: 60, rows: 6, cx: 360, cy: 400, angle: 0, spacingX: 8, spacingY: 8
+                    });
+                    eng.addRegiment({
+                        name: 'Czambuł tatarski', armyId: 2, unitType: 'tatar', color: '#15803d',
+                        count: 60, rows: 5, cx: 740, cy: 400, angle: Math.PI, spacingX: 9, spacingY: 9
+                    });
+                    return eng;
+                }
+            },
+            {
+                id: 'skirmish_infantry_tatar',
+                title: 'Potyczka 2: Piechota Liniowa vs Tatarzy (Rys. 4)',
+                caption: 'Rys. 4: Piechota liniowa (niebiescy) obraca zwarty szyk i prowadzi ogień salwowy przeciw dwóm grupom Tatarów (zieloni).',
+                army1Name: 'Gracz 1 — Tatarzy (2 grupy)',
+                army2Name: 'Gracz 2 — Piechota liniowa',
+                army1Color: '#15803d',
+                army2Color: '#1d4ed8',
+                supportsScale: false,
+                historicalNote: 'Demonstracja z Rozdziału III-C2: oddanie decyzji na poziom taktyki pułku zapewnia zgrane salwy i uporządkowaną zmianę frontu piechoty.',
+                build() {
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+                    eng.addRegiment({
+                        name: 'Tatarzy — grupa północna', armyId: 1, unitType: 'tatar', color: '#15803d',
+                        count: 40, rows: 4, cx: 430, cy: 230, angle: 0.4, spacingX: 8, spacingY: 8
+                    });
+                    eng.addRegiment({
+                        name: 'Tatarzy — grupa południowa', armyId: 1, unitType: 'tatar', color: '#15803d',
+                        count: 40, rows: 4, cx: 430, cy: 570, angle: -0.4, spacingX: 8, spacingY: 8
+                    });
+                    eng.addRegiment({
+                        name: 'Pułk piechoty liniowej', armyId: 2, unitType: 'infantry',
+                        count: 90, rows: 6, cx: 760, cy: 400, angle: Math.PI, spacingX: 7, spacingY: 7
+                    });
+                    return eng;
+                }
+            },
+            {
+                id: 'skirmish_hussar_infantry',
+                title: 'Potyczka 3: Husaria vs Piechota Liniowa (Rys. 5)',
+                caption: 'Rys. 5: Husaria (czerwoni) wykonuje impetyczną szarżę, a gdy wróg przetrwa — przegrupowuje się za jego linią i atakuje ponownie.',
+                army1Name: 'Gracz 1 — Husaria',
+                army2Name: 'Gracz 2 — Piechota liniowa',
+                army1Color: '#d62828',
+                army2Color: '#1d4ed8',
+                supportsScale: false,
+                historicalNote: 'Demonstracja z Rozdziału III-C3: pierwsze uderzenie kopią zadaje 2× obrażenia, a długie starcie wyzwala manewr odskoku za plecy piechoty.',
+                build() {
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+                    eng.addRegiment({
+                        name: 'Chorągiew husarska', armyId: 1, unitType: 'hussar',
+                        count: 45, rows: 5, cx: 380, cy: 400, angle: 0, spacingX: 8, spacingY: 8
+                    });
+                    eng.addRegiment({
+                        name: 'Regiment piechoty liniowej', armyId: 2, unitType: 'infantry',
+                        count: 110, rows: 8, cx: 740, cy: 400, angle: Math.PI, spacingX: 7, spacingY: 7
+                    });
+                    return eng;
+                }
+            },
+            {
+                id: 'skirmish_reiter_infantry',
+                title: 'Potyczka 4: Rajtaria (Karakol) vs Piechota (Rys. 6)',
+                caption: 'Rys. 6: Rajtaria w prostokątnym szyku wykonuje karakol, równomiernie rozkładając straty między szeregami.',
+                army1Name: 'Gracz 1 — Piechota liniowa',
+                army2Name: 'Gracz 2 — Rajtaria (Karakol)',
+                army1Color: '#d62828',
+                army2Color: '#1f2937',
+                supportsScale: false,
+                historicalNote: 'Demonstracja z Rozdziału III-C4: strzela pierwszy szereg i wraca na koniec kolumny do przeładowania, podczas gdy drugi szereg zajmuje jego miejsce.',
+                build() {
+                    const eng = new global.PetroEngine({ width: 1200, height: 800 });
+                    eng.addRegiment({
+                        name: 'Regiment piechoty liniowej', armyId: 1, unitType: 'infantry',
+                        count: 90, rows: 6, cx: 430, cy: 400, angle: 0, spacingX: 7, spacingY: 7
+                    });
+                    eng.addRegiment({
+                        name: 'Szwadron rajtarii', armyId: 2, unitType: 'reiter', color: '#1f2937',
+                        count: 64, rows: 8, cols: 8, cx: 700, cy: 400, angle: Math.PI, spacingX: 7, spacingY: 7
+                    });
+                    return eng;
+                }
+            }
+        ];
+
+        global.PETRO_SCENARIOS = SCENARIOS;
+    })(window);
+    </script>
+
+    <!-- =====================================================================
+         ETAP 3: RENDERER CANVAS 2D, HUD, POP-UP MENU PPM I STEROWANIE 2P
+         ===================================================================== -->
+    <script id="petro-game-ui">
+    (function (global) {
+        'use strict';
+
+        const TACTIC_NAMES = {
+            hussar_charge: 'Szarża + odskok',
+            melee_hold: 'Zwarcie',
+            caracole: 'Karakol',
+            tatar_skirmish: 'Harcowanie',
+            line_volley: 'Ogień salwowy',
+            hold_position: 'Utrzymaj szyk',
+            artillery_crew: 'Obsługa dział',
+            artillery_fire: 'Ostrzał dział'
+        };
+
+        class BattleApp {
+            constructor() {
+                this.canvas = document.getElementById('battle-canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.wrap = document.getElementById('battlefield-wrap');
+                this.pauseBanner = document.getElementById('pause-banner');
+                this.contextMenu = document.getElementById('context-menu');
+                this.summaryModal = document.getElementById('summary-modal');
+                this.controlsModal = document.getElementById('controls-modal');
+
+                this.currentScenario = global.PETRO_SCENARIOS[0];
+                this.scale = '1:10';
+                this.speedMult = 1;
+                this.roundsPerSec = 4;
+                this.showLabels = true;
+                this.showRanges = false;
+                this.messengerDelay = 0;
+
+                this.effects = []; // krótkotrwałe linie strzałów, wybuchy, smugi szarży
+                this.hoverRegimentId = null;
+                this.lastTickTime = performance.now();
+                this.roundAccumulator = 0;
+                this.summaryShown = false;
+
+                this._mountTopControls();
+                this.loadScenario(this.currentScenario.id);
+                this._bindInputs();
+                this._startLoop();
+            }
+
+            _mountTopControls() {
+                const mount = document.getElementById('sim-controls-mount');
+                const optionsHtml = global.PETRO_SCENARIOS.map(s =>
+                    `<option value="${s.id}">${s.title}</option>`
+                ).join('');
+
+                mount.innerHTML = `
+                    <select id="scenario-select" class="ctrl-select" aria-label="Wybierz scenariusz">${optionsHtml}</select>
+                    <select id="scale-select" class="ctrl-select" aria-label="Skala liczebności">
+                        <option value="1:10">Skala 1:10 (~840 ag.)</option>
+                        <option value="1:1">Skala 1:1 (~8400 ag.)</option>
+                    </select>
+                    <button id="btn-play-pause" class="ctrl-btn primary start-btn" type="button">▶ Start bitwy (Spacja)</button>
+                    <button id="btn-p1-pause" class="ctrl-btn p1-btn" type="button" title="Pauza Gracza 1 (Q)">P1: Pauza (Q)</button>
+                    <button id="btn-p2-pause" class="ctrl-btn p2-btn" type="button" title="Pauza Gracza 2 (P)">P2: Pauza (P)</button>
+                    <select id="speed-select" class="ctrl-select" aria-label="Prędkość symulacji">
+                        <option value="0.05">0.05×</option>
+                        <option value="0.1">0.1×</option>
+                        <option value="0.2">0.2×</option>
+                        <option value="0.5">0.5×</option>
+                        <option value="1" selected>1×</option>
+                        <option value="2">2×</option>
+                        <option value="4">4×</option>
+                    </select>
+                    <label class="ctrl-label"><input id="chk-labels" type="checkbox" checked> Etykiety</label>
+                    <label class="ctrl-label"><input id="chk-ranges" type="checkbox"> Zasięgi</label>
+                    <label class="ctrl-label" title="Opóźnienie dotarcia rozkazu posłańca"><input id="chk-delay" type="checkbox"> Opóźnienie gońca</label>
+                    <button id="btn-reset" class="ctrl-btn" type="button">↺ Reset</button>
+                    <button id="btn-help" class="ctrl-btn" type="button">? Sterowanie</button>
+                `;
+
+                document.getElementById('scenario-select').addEventListener('change', (e) => {
+                    this.loadScenario(e.target.value);
+                });
+                document.getElementById('scale-select').addEventListener('change', (e) => {
+                    this.scale = e.target.value;
+                    this.loadScenario(this.currentScenario.id);
+                });
+                document.getElementById('btn-play-pause').addEventListener('click', () => {
+                    this.ctrl.toggleTechPause();
+                });
+                document.getElementById('btn-p1-pause').addEventListener('click', () => {
+                    this.ctrl.requestPause(1);
+                });
+                document.getElementById('btn-p2-pause').addEventListener('click', () => {
+                    this.ctrl.requestPause(2);
+                });
+                document.getElementById('speed-select').addEventListener('change', (e) => {
+                    this.speedMult = parseFloat(e.target.value) || 1;
+                });
+                document.getElementById('chk-labels').addEventListener('change', (e) => {
+                    this.showLabels = e.target.checked;
+                });
+                document.getElementById('chk-ranges').addEventListener('change', (e) => {
+                    this.showRanges = e.target.checked;
+                });
+                document.getElementById('chk-delay').addEventListener('change', (e) => {
+                    this.messengerDelay = e.target.checked ? 3 : 0;
+                    this.ctrl.orderDelayRounds = this.messengerDelay;
+                });
+                document.getElementById('btn-reset').addEventListener('click', () => {
+                    this.loadScenario(this.currentScenario.id);
+                });
+                document.getElementById('btn-help').addEventListener('click', () => {
+                    this._openControlsHelp();
+                });
+            }
+
+            loadScenario(scenarioId) {
+                const sc = global.PETRO_SCENARIOS.find(s => s.id === scenarioId) || global.PETRO_SCENARIOS[0];
+                this.currentScenario = sc;
+                const scaleSelect = document.getElementById('scale-select');
+                scaleSelect.disabled = !sc.supportsScale;
+
+                this.engine = sc.build(sc.supportsScale ? this.scale : '1:10');
+                // Na start wszystkie oddziały stoją w bezruchu — ruszają na rozkaz gracza
+                for (const reg of this.engine.regiments) {
+                    reg.playerOrder = { type: global.COMMANDS.DO_NOTHING };
+                }
+                this.ctrl = new global.PauseController(this.engine, {
+                    messengerCooldownRounds: 20,
+                    orderDelayRounds: this.messengerDelay,
+                    battleStarted: false
+                });
+                this.effects = [];
+                this.summaryShown = false;
+                this.roundAccumulator = 0;
+
+                if (this.summaryModal.open) this.summaryModal.close();
+                this.contextMenu.style.display = 'none';
+
+                document.getElementById('battle-title').innerHTML = `<strong>Petro</strong> — ${sc.title}`;
+                document.getElementById('scenario-caption').textContent = sc.caption;
+
+                const h1 = document.getElementById('hud-left-header');
+                const h2 = document.getElementById('hud-right-header');
+                h1.textContent = sc.army1Name;
+                h1.style.color = sc.army1Color;
+                h1.style.borderBottomColor = sc.army1Color;
+                h2.textContent = sc.army2Name;
+                h2.style.color = sc.army2Color;
+                h2.style.borderBottomColor = sc.army2Color;
+
+                this.ctrl.onChange((snap) => this._onPauseStateChange(snap));
+                this._onPauseStateChange(this.ctrl.getSnapshot());
+                this.updateHud();
+            }
+
+            _screenToWorld(clientX, clientY) {
+                const rect = this.canvas.getBoundingClientRect();
+                const scaleX = this.canvas.width / rect.width;
+                const scaleY = this.canvas.height / rect.height;
+                return {
+                    x: (clientX - rect.left) * scaleX,
+                    y: (clientY - rect.top) * scaleY
+                };
+            }
+
+            /**
+             * Lepsze wybieranie szerokich pułków: sprawdza też bliskość pojedynczych żołnierzy.
+             */
+            _pickOwnRegiment(worldX, worldY, armyId) {
+                const byCenter = this.ctrl.findRegimentAt(worldX, worldY, armyId, 38);
+                if (byCenter) return byCenter;
+                let bestReg = null;
+                let bestD = 20;
+                for (const r of this.engine.regiments) {
+                    if (r.armyId !== armyId || (r.aliveCount <= 0 && r.unitType !== 'cannon')) continue;
+                    for (const s of r.soldiers) {
+                        if (!s.alive) continue;
+                        const d = Math.hypot(s.x - worldX, s.y - worldY);
+                        if (d < bestD) {
+                            bestD = d;
+                            bestReg = r;
+                        }
+                    }
+                }
+                return bestReg;
+            }
+
+            _bindInputs() {
+                // Mysz na planszy
+                this.canvas.addEventListener('mousemove', (e) => {
+                    const w = this._screenToWorld(e.clientX, e.clientY);
+                    if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                        this.ctrl.updateAimFromPoint(w.x, w.y);
+                    } else if (this.ctrl.activePlayer) {
+                        const hovered = this._pickOwnRegiment(w.x, w.y, this.ctrl.activePlayer);
+                        this.hoverRegimentId = hovered ? hovered.id : null;
+                    } else {
+                        this.hoverRegimentId = null;
+                    }
+                });
+
+                this.canvas.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return;
+                    if (!this.ctrl.activePlayer) return;
+                    const w = this._screenToWorld(e.clientX, e.clientY);
+
+                    if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                        this.ctrl.handleLeftClick(w.x, w.y);
+                        return;
+                    }
+
+                    const reg = this._pickOwnRegiment(w.x, w.y, this.ctrl.activePlayer);
+                    if (reg) {
+                        this.ctrl.handleLeftClick(reg.cx, reg.cy);
+                    }
+                });
+
+                this.canvas.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    if (!this.ctrl.activePlayer) return;
+                    const w = this._screenToWorld(e.clientX, e.clientY);
+
+                    // Jeśli kliknięto PPM bezpośrednio w żołnierza na skraju własnego pułku, zaznacz go
+                    const ownReg = this._pickOwnRegiment(w.x, w.y, this.ctrl.activePlayer);
+                    if (ownReg && !ownReg.panicked) {
+                        this.ctrl.selectedRegimentId = ownReg.id;
+                    }
+
+                    const items = this.ctrl.handleRightClick(w.x, w.y, e.clientX, e.clientY);
+                    if (items.length > 0) {
+                        this._showContextMenu(items, e.clientX, e.clientY);
+                    }
+                });
+
+                // Zamknięcie menu kontekstowego przy kliknięciu poza nim
+                document.addEventListener('mousedown', (e) => {
+                    if (this.contextMenu.style.display === 'block' && !this.contextMenu.contains(e.target) && e.target !== this.canvas) {
+                        this.contextMenu.style.display = 'none';
+                        if (this.ctrl.state === global.PAUSE_STATES.PAUSED_MENU) {
+                            this.ctrl.cancelPause();
+                        }
+                    }
+                });
+
+                // Klawiatura: dwie niezależne strefy (Gracz 1 lewa, Gracz 2 prawa)
+                document.addEventListener('keydown', (e) => {
+                    if (this.summaryModal.open || this.controlsModal.open) return;
+                    const tag = e.target.tagName;
+                    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+
+                    const code = e.code;
+
+                    // Wspólne: Spacja = pauza techniczna, +/- = prędkość
+                    if (code === 'Space') {
+                        e.preventDefault();
+                        this.ctrl.toggleTechPause();
+                        return;
+                    }
+                    if (code === 'Equal' || code === 'NumpadAdd') {
+                        this._stepSpeed(1);
+                        return;
+                    }
+                    if (code === 'Minus' || code === 'NumpadSubtract') {
+                        this._stepSpeed(-1);
+                        return;
+                    }
+
+                    // --- GRACZ 1 (Lewa strona klawiatury) ---
+                    if (code === 'KeyQ') {
+                        e.preventDefault();
+                        if (this.ctrl.activePlayer === 1) {
+                            if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                                this.ctrl.confirmAimedOrder();
+                            } else if (this.ctrl.state === global.PAUSE_STATES.PAUSED_SELECT) {
+                                this._openMenuAtCursor();
+                            }
+                        } else {
+                            this.ctrl.requestPause(1);
+                        }
+                        return;
+                    }
+                    if (this.ctrl.activePlayer === 1) {
+                        if (code === 'Digit1' || code === 'KeyZ') { this.ctrl.cycleRegiment(-1); return; }
+                        if (code === 'Digit2' || code === 'KeyX') { this.ctrl.cycleRegiment(1); return; }
+                        if (code === 'Tab' || code === 'Escape') { e.preventDefault(); this.ctrl.cancelPause(); return; }
+
+                        if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                            if (code === 'KeyA') { this.ctrl.rotateAimByStep(-Math.PI / 12); return; }
+                            if (code === 'KeyD') { this.ctrl.rotateAimByStep(Math.PI / 12); return; }
+                            if (code === 'KeyW' || code === 'KeyS') { this.ctrl.confirmAimedOrder(); return; }
+                        } else {
+                            const step = 28;
+                            if (code === 'KeyW') { this.ctrl.moveCursor(0, -step); return; }
+                            if (code === 'KeyS') { this.ctrl.moveCursor(0, step); return; }
+                            if (code === 'KeyA') { this.ctrl.moveCursor(-step, 0); return; }
+                            if (code === 'KeyD') { this.ctrl.moveCursor(step, 0); return; }
+                            if (code === 'KeyE') { this._keyboardAttackAtCursor(1); return; }
+                            if (code === 'KeyR') {
+                                this.ctrl.beginAimDirection(global.COMMANDS.MOVE_TO, this.ctrl.cursorPos.x, this.ctrl.cursorPos.y);
+                                return;
+                            }
+                            if (code === 'KeyF') {
+                                this.ctrl.beginAimDirection(global.COMMANDS.REGROUP_FORMATION, this.ctrl.cursorPos.x, this.ctrl.cursorPos.y);
+                                return;
+                            }
+                            if (code === 'KeyC') { this._keyboardSwitchTactic(); return; }
+                        }
+                    }
+
+                    // --- GRACZ 2 (Prawa strona klawiatury) ---
+                    if (code === 'KeyP') {
+                        e.preventDefault();
+                        if (this.ctrl.activePlayer === 2) {
+                            if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                                this.ctrl.confirmAimedOrder();
+                            } else if (this.ctrl.state === global.PAUSE_STATES.PAUSED_SELECT) {
+                                this._openMenuAtCursor();
+                            }
+                        } else {
+                            this.ctrl.requestPause(2);
+                        }
+                        return;
+                    }
+                    if (this.ctrl.activePlayer === 2) {
+                        if (code === 'Comma' || code === 'BracketLeft') { this.ctrl.cycleRegiment(-1); return; }
+                        if (code === 'Period' || code === 'BracketRight') { this.ctrl.cycleRegiment(1); return; }
+                        if (code === 'Backspace' || code === 'Escape') { e.preventDefault(); this.ctrl.cancelPause(); return; }
+
+                        if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                            if (code === 'ArrowLeft') { e.preventDefault(); this.ctrl.rotateAimByStep(-Math.PI / 12); return; }
+                            if (code === 'ArrowRight') { e.preventDefault(); this.ctrl.rotateAimByStep(Math.PI / 12); return; }
+                            if (code === 'ArrowUp' || code === 'ArrowDown') { e.preventDefault(); this.ctrl.confirmAimedOrder(); return; }
+                        } else {
+                            const step = 28;
+                            if (code === 'ArrowUp') { e.preventDefault(); this.ctrl.moveCursor(0, -step); return; }
+                            if (code === 'ArrowDown') { e.preventDefault(); this.ctrl.moveCursor(0, step); return; }
+                            if (code === 'ArrowLeft') { e.preventDefault(); this.ctrl.moveCursor(-step, 0); return; }
+                            if (code === 'ArrowRight') { e.preventDefault(); this.ctrl.moveCursor(step, 0); return; }
+                            if (code === 'KeyO' || code === 'Numpad1') { this._keyboardAttackAtCursor(2); return; }
+                            if (code === 'KeyL' || code === 'Numpad2') {
+                                this.ctrl.beginAimDirection(global.COMMANDS.MOVE_TO, this.ctrl.cursorPos.x, this.ctrl.cursorPos.y);
+                                return;
+                            }
+                            if (code === 'Semicolon' || code === 'Numpad3') {
+                                this.ctrl.beginAimDirection(global.COMMANDS.REGROUP_FORMATION, this.ctrl.cursorPos.x, this.ctrl.cursorPos.y);
+                                return;
+                            }
+                            if (code === 'Slash' || code === 'Numpad4') { this._keyboardSwitchTactic(); return; }
+                        }
+                    }
+                });
+            }
+
+            _stepSpeed(delta) {
+                const speeds = [0.05, 0.1, 0.2, 0.5, 1, 2, 4];
+                const idx = speeds.indexOf(this.speedMult);
+                const next = speeds[Math.max(0, Math.min(speeds.length - 1, idx + delta))];
+                this.speedMult = next;
+                document.getElementById('speed-select').value = String(next);
+            }
+
+            _openMenuAtCursor() {
+                const rect = this.canvas.getBoundingClientRect();
+                const sx = rect.left + (this.ctrl.cursorPos.x / this.canvas.width) * rect.width;
+                const sy = rect.top + (this.ctrl.cursorPos.y / this.canvas.height) * rect.height;
+                const items = this.ctrl.handleRightClick(this.ctrl.cursorPos.x, this.ctrl.cursorPos.y, sx, sy);
+                if (items.length > 0) this._showContextMenu(items, sx, sy);
+            }
+
+            _keyboardAttackAtCursor(playerId) {
+                const enemyId = playerId === 1 ? 2 : 1;
+                const target = this.ctrl.findRegimentAt(this.ctrl.cursorPos.x, this.ctrl.cursorPos.y, enemyId, 160);
+                const reg = this.engine.getRegimentById(this.ctrl.selectedRegimentId);
+                if (reg && reg.unitType === 'cannon') {
+                    this.ctrl.issueImmediateOrder({
+                        type: global.COMMANDS.ATTACK_REGIMENT,
+                        targetRegimentId: target ? target.id : null,
+                        targetCoords: { x: this.ctrl.cursorPos.x, y: this.ctrl.cursorPos.y }
+                    });
+                } else if (target) {
+                    this.ctrl.issueImmediateOrder({
+                        type: global.COMMANDS.ATTACK_REGIMENT,
+                        targetRegimentId: target.id
+                    });
+                }
+            }
+
+            _keyboardSwitchTactic() {
+                const reg = this.engine.getRegimentById(this.ctrl.selectedRegimentId);
+                if (!reg || reg.params.availableTactics.length <= 1) return;
+                const nextTactic = reg.params.availableTactics.find(t => t !== reg.tactic);
+                if (nextTactic) {
+                    this.ctrl.issueImmediateOrder({ type: 'SET_TACTIC', tactic: nextTactic });
+                }
+            }
+
+            _showContextMenu(items, clientX, clientY) {
+                const reg = this.engine.getRegimentById(this.ctrl.selectedRegimentId);
+                const header = reg ? `<div class="ctx-header">${reg.name} (${reg.aliveCount})</div>` : '';
+                this.contextMenu.innerHTML = header + items.map((it, idx) =>
+                    `<button class="ctx-item" type="button" data-idx="${idx}" role="menuitem">${it.label}</button>`
+                ).join('');
+
+                this.contextMenu.style.display = 'block';
+                const mw = this.contextMenu.offsetWidth || 240;
+                const mh = this.contextMenu.offsetHeight || 220;
+                const x = Math.min(window.innerWidth - mw - 8, Math.max(8, clientX));
+                const y = Math.min(window.innerHeight - mh - 8, Math.max(8, clientY));
+                this.contextMenu.style.left = `${x}px`;
+                this.contextMenu.style.top = `${y}px`;
+
+                this.contextMenu.querySelectorAll('.ctx-item').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.getAttribute('data-idx'), 10);
+                        this.contextMenu.style.display = 'none';
+                        items[idx].action();
+                    });
+                });
+            }
+
+            _onPauseStateChange(snap) {
+                this.wrap.classList.remove('paused-p1', 'paused-p2');
+                if (snap.state !== global.PAUSE_STATES.PAUSED_MENU) {
+                    this.contextMenu.style.display = 'none';
+                }
+
+                const playBtn = document.getElementById('btn-play-pause');
+                playBtn.classList.remove('start-btn');
+                if (snap.state === global.PAUSE_STATES.TECH_PAUSE) {
+                    if (!snap.battleStarted) {
+                        playBtn.classList.add('start-btn');
+                        playBtn.textContent = '▶ Start bitwy (Spacja)';
+                        this.pauseBanner.style.display = 'block';
+                        this.pauseBanner.style.background = '#15803d';
+                        this.pauseBanner.textContent = 'PRZED BITWĄ — oddziały stoją w bezruchu. Wydaj rozkazy (Q / P) lub kliknij ▶ Start bitwy';
+                    } else {
+                        playBtn.textContent = '▶ Wznów (Spacja)';
+                        this.pauseBanner.style.display = 'block';
+                        this.pauseBanner.style.background = '#1f2937';
+                        this.pauseBanner.textContent = 'PAUZA TECHNICZNA — naciśnij Spację lub Q / P, aby przejąć ruch';
+                    }
+                } else if (snap.activePlayer === 1 || snap.activePlayer === 2) {
+                    playBtn.textContent = '▶ Pauza aktywna';
+                    const isP1 = snap.activePlayer === 1;
+                    this.wrap.classList.add(isP1 ? 'paused-p1' : 'paused-p2');
+                    this.pauseBanner.style.display = 'block';
+                    this.pauseBanner.style.background = isP1 ? this.currentScenario.army1Color : this.currentScenario.army2Color;
+                    const pName = isP1 ? 'GRACZ 1' : 'GRACZ 2';
+                    if (snap.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                        this.pauseBanner.textContent = `${pName}: Wskaż strzałką kierunek formacji (LPM / Q lub P zatwierdza, PPM cofa)`;
+                    } else {
+                        this.pauseBanner.textContent = `${pName}: Wskaż swój pułk (LPM) i kliknij PPM po menu rozkazów`;
+                    }
+                } else {
+                    playBtn.textContent = '⏸ Pauza (Spacja)';
+                    this.pauseBanner.style.display = 'none';
+                }
+
+                this.updateHud();
+            }
+
+            _startLoop() {
+                const tick = (now) => {
+                    const dt = Math.min(0.1, (now - this.lastTickTime) / 1000);
+                    this.lastTickTime = now;
+
+                    if (this.ctrl.state === global.PAUSE_STATES.RUNNING && !this.engine.finished) {
+                        this.roundAccumulator += dt * this.roundsPerSec * this.speedMult;
+                        let steps = 0;
+                        while (this.roundAccumulator >= 1 && steps < 4 && !this.engine.finished) {
+                            this.roundAccumulator -= 1;
+                            const ev = this.engine.stepRound();
+                            this.ctrl.onRoundAdvanced();
+                            this._ingestEvents(ev, now);
+                            steps++;
+                        }
+                        if (steps > 0) this.updateHud();
+                    }
+
+                    if (this.engine.finished && !this.summaryShown) {
+                        this.summaryShown = true;
+                        this._openSummaryModal();
+                    }
+
+                    this.render(now);
+                    requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+            }
+
+            _ingestEvents(ev, now) {
+                for (const s of ev.shots) {
+                    this.effects.push({ kind: 'shot', ...s, expires: now + (s.isCannon ? 420 : 240) });
+                }
+                for (const ex of ev.explosions) {
+                    this.effects.push({ kind: 'explosion', ...ex, expires: now + 450 });
+                }
+                for (const ch of ev.charges) {
+                    this.effects.push({ kind: 'charge', ...ch, expires: now + 220 });
+                }
+            }
+
+            render(now) {
+                const ctx = this.ctx;
+                const W = this.engine.width;
+                const H = this.engine.height;
+
+                // 1. Białe tło "papier naukowy" + delikatna siatka kartograficzna
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, W, H);
+
+                ctx.strokeStyle = 'rgba(17, 24, 39, 0.045)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let x = 100; x < W; x += 100) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+                for (let y = 100; y < H; y += 100) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+                ctx.stroke();
+
+                const snap = this.ctrl.getSnapshot();
+                const isLargeScale = this.engine.soldiers.length > 2000;
+                const unitSize = isLargeScale ? 2.6 : 5.2;
+
+                // 2. Zasięgi i obwódki zaznaczonych pułków
+                for (const reg of this.engine.regiments) {
+                    if (reg.aliveCount <= 0 && reg.unitType !== 'cannon') continue;
+                    const isSelected = snap.selectedRegimentId === reg.id;
+                    const isHovered = this.hoverRegimentId === reg.id;
+
+                    if ((this.showRanges || isSelected) && reg.params.range > 10) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(reg.cx, reg.cy, reg.params.range, 0, Math.PI * 2);
+                        ctx.fillStyle = reg.armyId === 1 ? 'rgba(214,40,40,0.04)' : 'rgba(29,78,216,0.04)';
+                        ctx.fill();
+                        ctx.setLineDash([4, 4]);
+                        ctx.strokeStyle = reg.color;
+                        ctx.globalAlpha = isSelected ? 0.55 : 0.22;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    if (isSelected || isHovered) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(reg.cx, reg.cy, isLargeScale ? 38 : 28, 0, Math.PI * 2);
+                        ctx.setLineDash([5, 4]);
+                        ctx.lineWidth = isSelected ? 2 : 1.2;
+                        ctx.strokeStyle = reg.color;
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Przerywany wektor aktualnego rozkazu gracza
+                    if (reg.playerOrder && !reg.panicked) {
+                        ctx.save();
+                        ctx.setLineDash([4, 4]);
+                        ctx.strokeStyle = reg.color;
+                        ctx.globalAlpha = 0.5;
+                        ctx.lineWidth = 1.4;
+                        if (reg.playerOrder.type === global.COMMANDS.ATTACK_REGIMENT) {
+                            const tgt = reg.playerOrder.targetRegimentId ? this.engine.getRegimentById(reg.playerOrder.targetRegimentId) : null;
+                            const tx = reg.playerOrder.targetCoords ? reg.playerOrder.targetCoords.x : (tgt ? tgt.cx : null);
+                            const ty = reg.playerOrder.targetCoords ? reg.playerOrder.targetCoords.y : (tgt ? tgt.cy : null);
+                            if (tx !== null) {
+                                ctx.beginPath();
+                                ctx.moveTo(reg.cx, reg.cy);
+                                ctx.lineTo(tx, ty);
+                                ctx.stroke();
+                            }
+                        } else if (typeof reg.playerOrder.x === 'number') {
+                            ctx.beginPath();
+                            ctx.moveTo(reg.cx, reg.cy);
+                            ctx.lineTo(reg.playerOrder.x, reg.playerOrder.y);
+                            ctx.stroke();
+                        }
+                        ctx.restore();
+                    }
+                }
+
+                // 3. Efekty smug szarży i strzałów pod żołnierzami
+                this.effects = this.effects.filter(ef => ef.expires > now);
+                for (const ef of this.effects) {
+                    const alpha = Math.max(0, (ef.expires - now) / 350);
+                    ctx.save();
+                    ctx.globalAlpha = Math.min(0.85, alpha);
+                    if (ef.kind === 'shot') {
+                        ctx.strokeStyle = ef.isCannon ? '#111827' : (ef.armyId === 1 ? '#ef4444' : (ef.armyId === 2 ? '#3b82f6' : '#16a34a'));
+                        ctx.lineWidth = ef.isCannon ? 1.8 : 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(ef.x1, ef.y1);
+                        ctx.lineTo(ef.x2, ef.y2);
+                        ctx.stroke();
+                    } else if (ef.kind === 'charge') {
+                        ctx.strokeStyle = 'rgba(214, 40, 40, 0.35)';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(ef.x1, ef.y1);
+                        ctx.lineTo(ef.x2, ef.y2);
+                        ctx.stroke();
+                    } else if (ef.kind === 'explosion') {
+                        ctx.setLineDash([3, 3]);
+                        ctx.strokeStyle = '#dc2626';
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(ef.x, ef.y, ef.radius, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // 4. Żołnierze jako wektorowe groty / trójkąty kierunkowe (Rys. 2-8)
+                for (const reg of this.engine.regiments) {
+                    const color = reg.color;
+                    for (let i = 0; i < reg.soldiers.length; i++) {
+                        const s = reg.soldiers[i];
+                        if (!s.alive) continue;
+
+                        if (s.type === 'cannon') {
+                            this._drawCannon(ctx, s, color);
+                            continue;
+                        }
+
+                        const cosA = Math.cos(s.angle);
+                        const sinA = Math.sin(s.angle);
+                        const len = s.type === 'hussar' ? unitSize * 1.45 : unitSize;
+                        const halfW = unitSize * 0.55;
+
+                        const tipX = s.x + cosA * len;
+                        const tipY = s.y + sinA * len;
+                        const baseX = s.x - cosA * (len * 0.55);
+                        const baseY = s.y - sinA * (len * 0.55);
+                        const perpX = -sinA * halfW;
+                        const perpY = cosA * halfW;
+
+                        ctx.beginPath();
+                        ctx.moveTo(tipX, tipY);
+                        ctx.lineTo(baseX + perpX, baseY + perpY);
+                        ctx.lineTo(baseX - perpX, baseY - perpY);
+                        ctx.closePath();
+
+                        if (reg.panicked) {
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                        } else if (!s.isReadyToAttack()) {
+                            ctx.fillStyle = color;
+                            ctx.globalAlpha = 0.35;
+                            ctx.fill();
+                            ctx.globalAlpha = 1;
+                        } else {
+                            ctx.fillStyle = color;
+                            ctx.fill();
+                        }
+                    }
+
+                    // Etykieta pułku
+                    if (this.showLabels && (reg.aliveCount > 0 || reg.unitType === 'cannon')) {
+                        ctx.save();
+                        ctx.font = '600 11px Segoe UI, sans-serif';
+                        ctx.textAlign = 'center';
+                        const labelY = reg.cy - (isLargeScale ? 26 : 22);
+                        const text = reg.panicked ? `${reg.name} [PANIKA!]` : `${reg.name} (${reg.aliveCount})`;
+                        ctx.fillStyle = 'rgba(255,255,255,0.82)';
+                        const tw = ctx.measureText(text).width + 6;
+                        ctx.fillRect(reg.cx - tw / 2, labelY - 10, tw, 13);
+                        ctx.fillStyle = reg.panicked ? '#dc2626' : '#111827';
+                        ctx.fillText(text, reg.cx, labelY);
+                        ctx.restore();
+                    }
+                }
+
+                // 5. Nakładka taktyczna w trybie pauzy gracza
+                if (snap.activePlayer) {
+                    const pColor = snap.activePlayer === 1 ? this.currentScenario.army1Color : this.currentScenario.army2Color;
+
+                    // Kursor taktyczny (dla klawiatury)
+                    if (snap.state === global.PAUSE_STATES.PAUSED_SELECT || snap.state === global.PAUSE_STATES.PAUSED_MENU) {
+                        const cx = snap.cursorPos.x;
+                        const cy = snap.cursorPos.y;
+                        ctx.save();
+                        ctx.strokeStyle = pColor;
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 10, cy); ctx.lineTo(cx + 10, cy);
+                        ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy + 10);
+                        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+
+                    // Duch obróconej formacji + wektorowa strzałka kierunku
+                    if (snap.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION && snap.formationPreview) {
+                        const fp = snap.formationPreview;
+                        const selectedReg = this.engine.getRegimentById(snap.selectedRegimentId);
+                        ctx.save();
+                        if (selectedReg) {
+                            ctx.setLineDash([4, 4]);
+                            ctx.strokeStyle = pColor;
+                            ctx.globalAlpha = 0.55;
+                            ctx.beginPath();
+                            ctx.moveTo(selectedReg.cx, selectedReg.cy);
+                            ctx.lineTo(fp.cx, fp.cy);
+                            ctx.stroke();
+                        }
+
+                        ctx.globalAlpha = 0.9;
+                        ctx.setLineDash([5, 3]);
+                        ctx.strokeStyle = pColor;
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(fp.corners[0].x, fp.corners[0].y);
+                        ctx.lineTo(fp.corners[1].x, fp.corners[1].y);
+                        ctx.lineTo(fp.corners[2].x, fp.corners[2].y);
+                        ctx.lineTo(fp.corners[3].x, fp.corners[3].y);
+                        ctx.closePath();
+                        ctx.fillStyle = snap.activePlayer === 1 ? 'rgba(214,40,40,0.08)' : 'rgba(29,78,216,0.08)';
+                        ctx.fill();
+                        ctx.stroke();
+
+                        // Strzałka kierunku frontu
+                        ctx.setLineDash([]);
+                        ctx.lineWidth = 3;
+                        const ar = fp.frontArrow;
+                        ctx.beginPath();
+                        ctx.moveTo(ar.x1, ar.y1);
+                        ctx.lineTo(ar.x2, ar.y2);
+                        ctx.stroke();
+
+                        const headAngle = Math.atan2(ar.y2 - ar.y1, ar.x2 - ar.x1);
+                        ctx.beginPath();
+                        ctx.moveTo(ar.x2, ar.y2);
+                        ctx.lineTo(ar.x2 - Math.cos(headAngle - 0.45) * 12, ar.y2 - Math.sin(headAngle - 0.45) * 12);
+                        ctx.lineTo(ar.x2 - Math.cos(headAngle + 0.45) * 12, ar.y2 - Math.sin(headAngle + 0.45) * 12);
+                        ctx.closePath();
+                        ctx.fillStyle = pColor;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            _drawCannon(ctx, cannon, color) {
+                ctx.save();
+                ctx.translate(cannon.x, cannon.y);
+                ctx.rotate(cannon.angle);
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(-4, -3, 7, 6);
+                ctx.fillRect(0, -1.5, 9, 3);
+                ctx.fillStyle = color;
+                ctx.fillRect(-4, -4, 3, 8);
+                ctx.restore();
+            }
+
+            updateHud() {
+                const stats = this.engine.getArmyStats();
+                const s1 = stats[1] || { beforeBattle: 0, alive: 0, routed: 0, died: 0 };
+                const s2 = stats[2] || { beforeBattle: 0, alive: 0, routed: 0, died: 0 };
+                const snap = this.ctrl.getSnapshot();
+
+                document.getElementById('round-counter').textContent = `Runda: ${this.engine.round}`;
+
+                const dot1 = this.currentScenario.army1Color === '#15803d' ? 'dot-green' : 'dot-red';
+                const dot2 = this.currentScenario.army2Color === '#15803d' ? 'dot-green' : 'dot-blue';
+
+                document.getElementById('stats-p1').innerHTML = `
+                    <span class="stat-pill"><span class="dot ${dot1}"></span> <strong>${this.currentScenario.army1Name}</strong></span>
+                    <span class="stat-pill">Żywi: <strong>${s1.alive}</strong> / ${s1.beforeBattle}</span>
+                    <span class="stat-pill">Polegli: ${s1.died}</span>
+                    <span class="stat-pill">Zbiegli: ${s1.routed}</span>
+                `;
+                document.getElementById('stats-p2').innerHTML = `
+                    <span class="stat-pill">Zbiegli: ${s2.routed}</span>
+                    <span class="stat-pill">Polegli: ${s2.died}</span>
+                    <span class="stat-pill">Żywi: <strong>${s2.alive}</strong> / ${s2.beforeBattle}</span>
+                    <span class="stat-pill"><span class="dot ${dot2}"></span> <strong>${this.currentScenario.army2Name}</strong></span>
+                `;
+
+                // Przyciski pauzy na pasku górnym
+                document.getElementById('btn-p1-pause').disabled = !this.ctrl.canPlayerPause(1);
+                document.getElementById('btn-p2-pause').disabled = !this.ctrl.canPlayerPause(2);
+
+                this._renderPlayerPanel('hud-left-content', 1, snap);
+                this._renderPlayerPanel('hud-right-content', 2, snap);
+            }
+
+            _renderPlayerPanel(containerId, playerId, snap) {
+                const regs = this.engine.regiments.filter(r => r.armyId === playerId);
+                const cd = snap.cooldowns[playerId];
+                const messengerStatus = cd > 0
+                    ? `<span>Goniec w drodze: <strong>${cd} r.</strong></span>`
+                    : `<span style="color:#15803d;font-weight:700;">Goniec gotowy</span>`;
+
+                const listHtml = regs.map(r => {
+                    const isSelected = snap.selectedRegimentId === r.id;
+                    const cls = [
+                        'reg-item',
+                        snap.activePlayer === playerId && !r.panicked && r.aliveCount > 0 ? 'clickable' : '',
+                        isSelected ? 'selected' : '',
+                        r.panicked ? 'panicked' : '',
+                        r.aliveCount === 0 && r.unitType !== 'cannon' ? 'dead' : ''
+                    ].filter(Boolean).join(' ');
+
+                    const readyPct = r.params.reload > 0 ? ` • Gotowość: ${Math.round(r.readyRatio * 100)}%` : '';
+                    const panicBadge = r.panicked ? '<span class="badge-panic">PANIKA</span>' : '';
+                    const haltText = (r.playerOrder && r.playerOrder.type === global.COMMANDS.DO_NOTHING && !r.panicked) ? ' • 🛑 Bezruch' : '';
+                    const holdText = r.holdFire ? ' • ✋ Wstrzymany ogień' : '';
+                    return `
+                        <div class="${cls}" data-reg-id="${r.id}" style="border-left-color:${r.color}">
+                            <div class="reg-top">
+                                <span>${r.name}</span>
+                                <span>${r.aliveCount}/${r.initialCount}</span>
+                            </div>
+                            <div class="reg-meta">
+                                <span>${TACTIC_NAMES[r.tactic] || r.tactic}${haltText}${readyPct}${holdText}</span>
+                                ${panicBadge}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                const keysHtml = playerId === 1
+                    ? `<div class="keys-hint">
+                        <strong>Sterowanie Gracz 1:</strong><br>
+                        <kbd>Q</kbd> Pauza / Menu / Zatwierdź • <kbd>1</kbd><kbd>2</kbd> Pułk<br>
+                        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Kursor / Obrót strzałki<br>
+                        <kbd>E</kbd> Atak • <kbd>R</kbd> Marsz • <kbd>F</kbd> Szyk • <kbd>C</kbd> Taktyka • <kbd>Esc</kbd> Anuluj
+                       </div>`
+                    : `<div class="keys-hint">
+                        <strong>Sterowanie Gracz 2:</strong><br>
+                        <kbd>P</kbd> Pauza / Menu / Zatwierdź • <kbd>,</kbd><kbd>.</kbd> Pułk<br>
+                        <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> Kursor / Obrót strzałki<br>
+                        <kbd>O</kbd> Atak • <kbd>L</kbd> Marsz • <kbd>;</kbd> Szyk • <kbd>/</kbd> Taktyka • <kbd>Bksp</kbd> Anuluj
+                       </div>`;
+
+                const el = document.getElementById(containerId);
+                el.innerHTML = `
+                    <div class="messenger-box">${messengerStatus}<span>Pauza: ${playerId === 1 ? '<kbd>Q</kbd>' : '<kbd>P</kbd>'}</span></div>
+                    <div class="regiment-list">${listHtml}</div>
+                    ${keysHtml}
+                `;
+
+                if (snap.activePlayer === playerId) {
+                    el.querySelectorAll('.reg-item.clickable').forEach(node => {
+                        node.addEventListener('click', () => {
+                            const id = parseInt(node.getAttribute('data-reg-id'), 10);
+                            const r = this.engine.getRegimentById(id);
+                            if (r) this.ctrl.handleLeftClick(r.cx, r.cy);
+                        });
+                    });
+                }
+            }
+
+            _openSummaryModal() {
+                const stats = this.engine.getArmyStats();
+                const s1 = stats[1] || { beforeBattle: 0, alive: 0, routed: 0, died: 0 };
+                const s2 = stats[2] || { beforeBattle: 0, alive: 0, routed: 0, died: 0 };
+                const winner = this.engine.winnerArmyId === 1
+                    ? this.currentScenario.army1Name
+                    : (this.engine.winnerArmyId === 2 ? this.currentScenario.army2Name : 'Remis (obie strony wybite/zbiegłe)');
+
+                this.summaryModal.innerHTML = `
+                    <h2>Bitwa zakończona (Runda ${this.engine.round})</h2>
+                    <p><strong>Zwycięzca:</strong> ${winner}</p>
+                    <table class="paper-table">
+                        <thead>
+                            <tr>
+                                <th>Strona / Wskaźnik</th>
+                                <th>${this.currentScenario.army1Name}</th>
+                                <th>${this.currentScenario.army2Name}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Przed bitwą (Before battle)</td><td>${s1.beforeBattle}</td><td>${s2.beforeBattle}</td></tr>
+                            <tr><td>Żywi po bitwie (Alive)</td><td><strong>${s1.alive}</strong></td><td><strong>${s2.alive}</strong></td></tr>
+                            <tr><td>Uciekli z pola (Run away)</td><td>${s1.routed}</td><td>${s2.routed}</td></tr>
+                            <tr><td>Polegli (Died)</td><td>${s1.died}</td><td>${s2.died}</td></tr>
+                        </tbody>
+                    </table>
+                    <p style="font-size:0.82rem;color:#4b5563;line-height:1.45;">${this.currentScenario.historicalNote}</p>
+                    <div class="dialog-actions">
+                        <button id="btn-summary-close" class="ctrl-btn" type="button">Obejrzyj planszę</button>
+                        <button id="btn-summary-replay" class="ctrl-btn primary" type="button">↺ Rozegraj ponownie</button>
+                    </div>
+                `;
+                this.summaryModal.showModal();
+                document.getElementById('btn-summary-close').addEventListener('click', () => this.summaryModal.close());
+                document.getElementById('btn-summary-replay').addEventListener('click', () => this.loadScenario(this.currentScenario.id));
+            }
+
+            _openControlsHelp() {
+                this.controlsModal.innerHTML = `
+                    <h2>Zasady gry i sterowanie (Hot-Seat 2P)</h2>
+                    <p style="font-size:0.86rem;line-height:1.5;margin-bottom:8px;">
+                        Gra opiera się na dwuwarstwowym modelu wieloagentowym <strong>Petro</strong>: pułki i pojedynczy żołnierze walczą autonomicznie, a dwaj gracze pełnią rolę naczelnych wodzów (3. warstwa).
+                    </p>
+                    <ul style="font-size:0.84rem;line-height:1.55;padding-left:18px;margin-bottom:10px;">
+                        <li><strong>Przejęcie pauzy:</strong> Gracz 1 naciska <kbd>Q</kbd>, Gracz 2 naciska <kbd>P</kbd>. Czas staje wyłącznie dla tego gracza na czas wydania 1 rozkazu (po czym rusza <em>cooldown</em> posłańca).</li>
+                        <li><strong>Sterowanie myszą podczas pauzy:</strong> Kliknij <strong>LPM</strong> na swój pułk (lub na liście bocznej), kliknij <strong>PPM</strong> w punkt/wroga, by otworzyć menu rozkazów, a przy ruchu/formacji nakieruj <strong>wektorową strzałkę</strong> i zatwierdź <strong>LPM</strong>.</li>
+                        <li><strong>Sterowanie klawiaturą (równoległe):</strong> Gracz 1 używa lewej strony (<kbd>Q</kbd>, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, <kbd>E</kbd>/<kbd>R</kbd>/<kbd>F</kbd>/<kbd>C</kbd>, <kbd>1</kbd><kbd>2</kbd>), a Gracz 2 prawej (<kbd>P</kbd>, <kbd>Strzałki</kbd>, <kbd>O</kbd>/<kbd>L</kbd>/<kbd>;</kbd>/<kbd>/</kbd>, <kbd>,</kbd><kbd>.</kbd>).</li>
+                        <li><strong>Panika i ucieczka:</strong> Pułk, który straci &gt;50% żołnierzy blisko wroga, wpada w panikę i biegnie za krawędź planszy.</li>
+                    </ul>
+                    <div class="dialog-actions">
+                        <button id="btn-help-close" class="ctrl-btn primary" type="button">Zamknij</button>
+                    </div>
+                `;
+                this.controlsModal.showModal();
+                document.getElementById('btn-help-close').addEventListener('click', () => this.controlsModal.close());
+            }
+        }
+
+        global.BattleApp = new BattleApp();
+    })(window);
+    </script>
+</body>
+</html>

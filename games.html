@@ -361,6 +361,25 @@
             transform: translateY(-2px);
         }
 
+        .card-multiagent {
+            color: #f43f5e;
+            border: 2px solid rgba(244, 63, 94, 0.35);
+        }
+
+        .card-multiagent:hover {
+            border-color: #f43f5e;
+        }
+
+        .card-multiagent .btn-play-primary {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+        }
+
+        .card-multiagent .btn-play-primary:hover {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+            box-shadow: 0 6px 20px rgba(244, 63, 94, 0.5);
+            transform: translateY(-2px);
+        }
+
         /* Stopka */
         .footer-nav {
             display: flex;
@@ -507,6 +526,33 @@
                 <div class="card-actions-box">
                     <a href="geografia/odkrycia_ameryka_3d.html" class="btn-play-primary">
                         <span>🧭 Uruchom Odkrycia 3D & Quiz</span>
+                        <span>→</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Podsekcja 5: Symulacje bitew multiagent -->
+            <div class="game-card card-multiagent">
+                <div>
+                    <div class="card-top">
+                        <span class="game-icon">⚔️</span>
+                        <h2 class="game-title">Symulacje bitew multiagent</h2>
+                    </div>
+                    <p class="game-desc">
+                        Taktyczna gra bitewna dla dwóch graczy przy jednym komputerze oparta na wieloagentowym modelu Petro (XVII w., m.in. Bitwa pod Kokenhausen 1601). Zatrzymuj czas, wydawaj rozkazy pułkom husarii, rajtarii, piechoty i artylerii oraz obserwuj autonomiczne starcia tysięcy żołnierzy!
+                    </p>
+                    <div class="tags-container">
+                        <span class="tag">👥 2 Graczy (Hot-Seat)</span>
+                        <span class="tag">⏸️ Aktywna Pauza</span>
+                        <span class="tag">Model Multiagent Petro</span>
+                        <span class="tag">Kokenhausen 1601</span>
+                        <span class="tag">Husaria & Rajtaria</span>
+                    </div>
+                </div>
+
+                <div class="card-actions-box">
+                    <a href="bitwy_multiagent.html" class="btn-play-primary">
+                        <span>⚔️ Uruchom Symulację Bitew</span>
                         <span>→</span>
                     </a>
                 </div>
