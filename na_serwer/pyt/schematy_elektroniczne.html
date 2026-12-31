@@ -599,20 +599,42 @@
       <button class="btn-action btn-audio" id="btnAudioToggle" onclick="toggleAudio()">
         🔊 Dźwięk Toru Audio (OFF)
       </button>
-      <button class="btn-action active" id="btnAnimToggle" onclick="toggleElectronAnimation()">
-        ⚡ Animacja Ładunków (ON)
-      </button>
-      <button class="btn-action active" id="btnFlowDirToggle" onclick="toggleCurrentDirection()" title="Zmień kierunek animacji prądu">
-        ⚡ Kierunek: Umowny (+&rarr;-)
-      </button>
-      <button class="btn-action active" id="btnGridToggle" onclick="toggleGrid()">
-        📐 Siatka Snap (ON)
+      <button class="btn-action" id="btnSettings" onclick="openSettingsModal()" title="Ustawienia symulatora">
+        ⚙️ Ustawienia
       </button>
       <button class="btn-action" onclick="clearCircuit()">
         🗑️ Wyczyść wszystko
       </button>
     </div>
   </header>
+
+  <!-- MODAL USTAWIEŃ -->
+  <div id="settingsModal" onclick="if(event.target === this) closeSettingsModal()" style="display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.75); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center;">
+    <div style="background: var(--bg-panel); border: 1px solid var(--border-color); border-radius: 10px; width: 340px; max-width: 92vw; padding: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+        <span style="font-weight: 700; font-size: 0.95rem; color: #f8fafc;">⚙️ Ustawienia</span>
+        <button class="tool-btn" onclick="closeSettingsModal()" style="padding: 2px 8px;">✕</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <button class="btn-action active" id="btnAnimToggle" onclick="toggleElectronAnimation()" style="width: 100%; justify-content: flex-start;">
+          ⚡ Animacja Ładunków (ON)
+        </button>
+        <button class="btn-action active" id="btnFlowDirToggle" onclick="toggleCurrentDirection()" title="Zmień kierunek animacji prądu" style="width: 100%; justify-content: flex-start;">
+          ⚡ Kierunek: Umowny (+&rarr;-)
+        </button>
+        <button class="btn-action active" id="btnGridToggle" onclick="toggleGrid()" style="width: 100%; justify-content: flex-start;">
+          📐 Siatka Snap (ON)
+        </button>
+        <div style="height: 1px; background: var(--border-color); margin: 2px 0;"></div>
+        <button class="btn-action" id="btnSpiceToggle" onclick="toggleSpiceMode()" title="Przełącz między prostym solverem a pełnym solverem SPICE (adaptacyjny krok dt, metoda trapezów, model Ebers-Molla)" style="width: 100%; justify-content: flex-start;">
+          🔬 Pełny model SPICE (OFF)
+        </button>
+        <div style="font-size: 0.7rem; color: var(--text-muted); line-height: 1.35; padding: 0 2px;">
+          Tryb SPICE używa metody trapezów, pełnego jakobianu Ebers-Molla (BJT) oraz adaptacyjnego kroku czasowego &Delta;t (wymagane np. dla multiwibratora).
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- GŁÓWNA STRUKTURA -->
   <div class="app-body">
@@ -787,6 +809,7 @@
           <!-- Pływające menu narzędziowe -->
           <div class="floating-toolbar">
             <button class="tool-btn" onclick="rotateSelected()" title="Obróć zaznaczony symbol (Klawisz R)">🔄 Obróć (R)</button>
+            <button class="tool-btn" onclick="toggleMirrorSelected()" title="Odbij lustrzanie tranzystor (Klawisz M)">🪞 Odbij (M)</button>
             <button class="tool-btn" onclick="deleteSelected()" title="Usuń zaznaczony element lub przewód">🗑️ Usuń</button>
             <button class="tool-btn" onclick="centerView()" title="Wyśrodkuj widok na schemacie (Klawisz C)">🎯 Centruj widok</button>
             <button class="tool-btn" onclick="squareUpCircuit()" title="Wyrównaj i ukwadratuj wszystkie przewody schematu (Klawisz S)">🔲 Ukwadratuj schemat</button>
@@ -837,7 +860,10 @@
       <div class="right-section">
         <div class="section-header">
           <span>📟 Multimetr Laboratoryjny</span>
-          <span style="font-size: 0.7rem; color: var(--accent-green);">ON-LINE</span>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button class="tool-btn" id="btnMeterMode" onclick="toggleMeterMode()" title="Przełącz tryb pomiaru DC / AC (RMS)" style="padding: 2px 8px; font-size: 0.68rem;">DC</button>
+            <span style="font-size: 0.7rem; color: var(--accent-green);">ON-LINE</span>
+          </div>
         </div>
         
         <div class="meter-display">
@@ -864,7 +890,7 @@
       <div class="right-section">
         <div class="section-header">
           <span>📈 Przebieg Sygnału (Oscyloskop)</span>
-          <span style="font-size: 0.7rem; color: var(--accent-yellow);">10 ms / div</span>
+          <span id="scopeProbeLabel" style="font-size: 0.7rem; color: var(--accent-green); cursor: pointer;" onclick="clearScopeProbe()" title="Kliknij, aby wrócić do trybu globalnego">Globalny</span>
         </div>
         <div class="scope-box">
           <canvas id="scopeCanvas"></canvas>
@@ -951,6 +977,11 @@
       gridSize: 20,
       showElectrons: true,
       currentFlowMode: 'conventional', // 'conventional' (+ -> -) lub 'electrons' (- -> +)
+      meterMode: 'DC', // 'DC' lub 'AC'
+      meterSamplesV: [],
+      meterSamplesI: [],
+      meterFreqSamples: [],
+      meterLastTargetId: null,
       pinPotentials: new Map(),
       wireCurrents: new Map(),
       electronOffset: 0,
@@ -963,7 +994,13 @@
       current: 0,
       power: 0,
       freq: 0,
-      scopeData: new Array(100).fill(0)
+      scopeWire: null,
+      scopeData: new Array(100).fill(0),
+      spiceMode: false,
+      spiceTime: 0,
+      spiceDt: 0.001,
+      spicePrevV: null,
+      spiceTopologyKey: ''
     };
 
     let canvas, ctx, container;
@@ -983,6 +1020,7 @@
       window.addEventListener('resize', resizeCanvas);
 
       setupInteractions();
+      loadSettings();
 
       // Wczytaj domyślny preset dydaktyczny
       loadPreset('ohm_law');
@@ -1386,6 +1424,8 @@
         }
         if (e.key === 'r' || e.key === 'R') {
           rotateSelected();
+        } else if (e.key === 'm' || e.key === 'M') {
+          toggleMirrorSelected();
         } else if (e.key === 's' || e.key === 'S') {
           squareUpCircuit();
         } else if (e.key === ' ' || e.code === 'Space') {
@@ -1495,6 +1535,9 @@
       ctx.save();
       ctx.translate(elem.x, elem.y);
       ctx.rotate((elem.rotation * Math.PI) / 180);
+      if (elem.mirrored) {
+        ctx.scale(-1, 1);
+      }
 
       const isSelected = circuitState.selectedElement === elem;
       ctx.strokeStyle = isSelected ? '#38bdf8' : '#f8fafc';
@@ -1772,7 +1815,17 @@
 
           ctx.font = 'bold 9px sans-serif';
           ctx.fillStyle = '#94a3b8';
-          ctx.fillText('B', -20, -5); ctx.fillText('C', 18, -16); ctx.fillText('E', 18, 20);
+          const drawNpnLabel = (text, x, y) => {
+            if (elem.mirrored) {
+              ctx.save();
+              ctx.scale(-1, 1);
+              ctx.fillText(text, -x - 6, y);
+              ctx.restore();
+            } else {
+              ctx.fillText(text, x, y);
+            }
+          };
+          drawNpnLabel('B', -20, -5); drawNpnLabel('C', 18, -16); drawNpnLabel('E', 18, 20);
           break;
 
         case 'pnp': // Tranzystor BJT PNP (E ze strzałką do środka, B, C)
@@ -1804,7 +1857,17 @@
 
           ctx.font = 'bold 9px sans-serif';
           ctx.fillStyle = '#94a3b8';
-          ctx.fillText('B', -20, -5); ctx.fillText('E', 18, -16); ctx.fillText('C', 18, 20);
+          const drawPnpLabel = (text, x, y) => {
+            if (elem.mirrored) {
+              ctx.save();
+              ctx.scale(-1, 1);
+              ctx.fillText(text, -x - 6, y);
+              ctx.restore();
+            } else {
+              ctx.fillText(text, x, y);
+            }
+          };
+          drawPnpLabel('B', -20, -5); drawPnpLabel('E', 18, -16); drawPnpLabel('C', 18, 20);
           break;
 
         case 'gnd': // Masa (3 kreski)
@@ -1912,11 +1975,12 @@
 
     // --- WYZNACZANIE KIERUNKU WYJŚCIA STYKU (PIN EXIT DIRECTION) ---
     function getPinExitDirection(elem, pin) {
+      const px = elem.mirrored ? -pin.x : pin.x;
       const rad = (elem.rotation * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-      const wx = pin.x * cos - pin.y * sin;
-      const wy = pin.x * sin + pin.y * cos;
+      const wx = px * cos - pin.y * sin;
+      const wy = px * sin + pin.y * cos;
       if (Math.abs(wx) >= Math.abs(wy)) {
         return wx >= 0 ? 'RIGHT' : 'LEFT';
       } else {
@@ -1929,7 +1993,14 @@
       const p1 = getPinWorldPos(wire.fromElem, wire.fromPin);
       const p2 = getPinWorldPos(wire.toElem, wire.toPin);
 
-      // A. Własne punkty pośrednie (Waypoints dodane przez użytkownika)
+      const mode = wire.routeMode || wire.routeType || 'auto';
+
+      // A. Wymuszona linia skośna (Direct) - łączy punkty bezpośrednio bez załamywania pod kątem prostym
+      if (mode === 'direct') {
+        return [p1, p2];
+      }
+
+      // B. Własne punkty pośrednie (Waypoints dodane przez użytkownika) - prowadzenie ortogonalne
       if (wire.waypoints && wire.waypoints.length > 0) {
         const pts = [p1];
         let prev = p1;
@@ -1941,19 +2012,12 @@
         return simplifyPoints(pts);
       }
 
-      const mode = wire.routeMode || 'auto';
-
-      // B. Punkty współliniowe (na tej samej osi X lub Y) -> linia prosta
+      // C. Punkty współliniowe (na tej samej osi X lub Y) -> linia prosta
       if (Math.abs(p1.x - p2.x) < 2) {
         return [{ x: p1.x, y: p1.y }, { x: p1.x, y: p2.y }];
       }
       if (Math.abs(p1.y - p2.y) < 2) {
         return [{ x: p1.x, y: p1.y }, { x: p2.x, y: p1.y }];
-      }
-
-      // C. Wymuszona linia skośna (Direct)
-      if (mode === 'direct') {
-        return [p1, p2];
       }
 
       // D. Tryby 2-odcinkowe L-kształtne
@@ -2198,12 +2262,13 @@
     }
 
     function getPinWorldPos(elem, pin) {
+      const px = elem.mirrored ? -pin.x : pin.x;
       const rad = (elem.rotation * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
       return {
-        x: Math.round(elem.x + pin.x * cos - pin.y * sin),
-        y: Math.round(elem.y + pin.x * sin + pin.y * cos)
+        x: Math.round(elem.x + px * cos - pin.y * sin),
+        y: Math.round(elem.y + px * sin + pin.y * cos)
       };
     }
 
@@ -2400,12 +2465,13 @@
           <div style="margin-top: 6px;">
             <label style="font-size: 0.72rem; color: var(--text-muted); display: block; margin-bottom: 4px;">Prowadzenie linii:</label>
             <select onchange="setWireRouteType(this.value)" style="width: 100%; background: var(--bg-dark); color: #fff; border: 1px solid var(--border-color); padding: 4px 8px; border-radius: 4px; font-size: 0.78rem;">
-              <option value="auto" ${wire.routeType === 'auto' || !wire.routeType ? 'selected' : ''}>Inteligentne (Auto 90°)</option>
-              <option value="hv" ${wire.routeType === 'hv' ? 'selected' : ''}>Kąt 90° (Poziomo &rarr; Pionowo)</option>
-              <option value="vh" ${wire.routeType === 'vh' ? 'selected' : ''}>Kąt 90° (Pionowo &rarr; Poziomo)</option>
-              <option value="direct" ${wire.routeType === 'direct' ? 'selected' : ''}>Linia prosta (Skośna)</option>
+              <option value="auto" ${(wire.routeMode || wire.routeType) === 'auto' || !(wire.routeMode || wire.routeType) ? 'selected' : ''}>Inteligentne (Auto 90°)</option>
+              <option value="hv" ${(wire.routeMode || wire.routeType) === 'hv' ? 'selected' : ''}>Kąt 90° (Poziomo &rarr; Pionowo)</option>
+              <option value="vh" ${(wire.routeMode || wire.routeType) === 'vh' ? 'selected' : ''}>Kąt 90° (Pionowo &rarr; Poziomo)</option>
+              <option value="direct" ${(wire.routeMode || wire.routeType) === 'direct' ? 'selected' : ''}>Linia prosta (Skośna)</option>
             </select>
           </div>
+          <button class="tool-btn ${circuitState.scopeWire === wire ? 'active' : ''}" onclick="toggleSelectedWireScopeProbe()" style="margin-top: 4px; width: 100%;">📈 ${circuitState.scopeWire === wire ? 'Odłącz sondę oscyloskopu' : 'Podłącz sondę oscyloskopu'}</button>
           <button class="tool-btn" onclick="toggleSelectedWireRoute()" style="margin-top: 4px; width: 100%;">🔀 Przełącz załamanie (Spacja)</button>
           <button class="tool-btn" onclick="deleteSelected()" style="margin-top: 4px; width: 100%; color: var(--accent-red); border-color: rgba(248,113,113,0.3);">🗑️ Usuń ten przewód</button>
         </div>
@@ -2428,6 +2494,45 @@
       }
     }
 
+    function toggleMirrorSelected() {
+      const elem = circuitState.selectedElement;
+      if (!elem) return;
+      if (elem.type !== 'npn' && elem.type !== 'pnp') {
+        showToast('Odbicie lustrzane jest dostępne tylko dla tranzystorów (NPN / PNP)');
+        return;
+      }
+      elem.mirrored = !elem.mirrored;
+      selectElement(elem);
+      showToast(`Odbito lustrzanie: ${elem.name}`);
+    }
+
+    function toggleSelectedWireScopeProbe() {
+      const wire = circuitState.selectedWire;
+      if (!wire) return;
+      if (circuitState.scopeWire === wire) {
+        clearScopeProbe();
+      } else {
+        circuitState.scopeWire = wire;
+        const label = document.getElementById('scopeProbeLabel');
+        if (label) {
+          label.textContent = `Sonda: ${wire.fromElem.name || wire.fromElem.type} ✕`;
+        }
+        selectWire(wire);
+        showToast('📈 Podłączono sondę oscyloskopu do przewodu');
+      }
+    }
+
+    function clearScopeProbe() {
+      circuitState.scopeWire = null;
+      const label = document.getElementById('scopeProbeLabel');
+      if (label) {
+        label.textContent = 'Globalny';
+      }
+      if (circuitState.selectedWire) {
+        selectWire(circuitState.selectedWire);
+      }
+    }
+
     function deleteSelected() {
       if (circuitState.selectedElement) {
         const elem = circuitState.selectedElement;
@@ -2438,6 +2543,9 @@
         showToast(`🗑️ Usunięto: ${elem.name}`);
       } else if (circuitState.selectedWire) {
         const wire = circuitState.selectedWire;
+        if (circuitState.scopeWire === wire) {
+          clearScopeProbe();
+        }
         circuitState.wires = circuitState.wires.filter(w => w !== wire);
         deselectAll();
         showToast('✂️ Usunięto przewód');
@@ -2447,6 +2555,10 @@
     function clearCircuit() {
       circuitState.elements = [];
       circuitState.wires = [];
+      circuitState.scopeWire = null;
+      resetSpiceState();
+      const scopeLabel = document.getElementById('scopeProbeLabel');
+      if (scopeLabel) scopeLabel.textContent = 'Globalny';
       cancelWireConnection();
       deselectAll();
       showToast('Wyczyszczono cały schemat.');
@@ -2572,8 +2684,9 @@
       }
 
       html += `
-        <div style="display: flex; gap: 6px; margin-top: 8px;">
+        <div style="display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap;">
           <button class="tool-btn" style="flex:1" onclick="rotateSelected()">🔄 Obróć (90&deg;)</button>
+          ${(elem.type === 'npn' || elem.type === 'pnp') ? `<button class="tool-btn ${elem.mirrored ? 'active' : ''}" style="flex:1" onclick="toggleMirrorSelected()">🪞 Odbij (Lustro)</button>` : ''}
           <button class="tool-btn" style="flex:1; background: #dc2626; color:#fff;" onclick="deleteSelected()">🗑️ Usuń</button>
         </div>
       `;
@@ -2613,6 +2726,9 @@
 
     // --- SYMULACJA FIZYCZNA OBWODU (SOLVER MNA / ANALIZA WĘZŁOWA Z METODĄ NEWTONA-RAPHSONA) ---
     function simulateCircuit() {
+      if (circuitState.spiceMode) {
+        return simulateCircuitSpice();
+      }
       if (!circuitState.elements || circuitState.elements.length === 0) {
         circuitState.voltage = 0;
         circuitState.current = 0;
@@ -2623,12 +2739,40 @@
       }
 
       // 1. Unikalne indeksy węzłów dla każdego styku
-      const pinToNode = new Map();
-      let nodeCount = 0;
+      // 1. Redukcja styków połączonych przewodami do węzłów elektrycznych (Union-Find)
+      const pinKeys = [];
+      const pinIdxMap = new Map();
       circuitState.elements.forEach(el => {
         el.pins.forEach(p => {
-          pinToNode.set(`${el.id}:${p.id}`, nodeCount++);
+          const k = `${el.id}:${p.id}`;
+          pinIdxMap.set(k, pinKeys.length);
+          pinKeys.push(k);
         });
+      });
+      const ufParent = pinKeys.map((_, i) => i);
+      function ufFind(x) {
+        while (ufParent[x] !== x) {
+          ufParent[x] = ufParent[ufParent[x]];
+          x = ufParent[x];
+        }
+        return x;
+      }
+      circuitState.wires.forEach(w => {
+        const a = pinIdxMap.get(`${w.fromElem.id}:${w.fromPin.id}`);
+        const b = pinIdxMap.get(`${w.toElem.id}:${w.toPin.id}`);
+        if (a !== undefined && b !== undefined) {
+          const ra = ufFind(a), rb = ufFind(b);
+          if (ra !== rb) ufParent[ra] = rb;
+        }
+      });
+
+      const rootToNode = new Map();
+      const pinToNode = new Map();
+      let nodeCount = 0;
+      pinKeys.forEach((k, i) => {
+        const r = ufFind(i);
+        if (!rootToNode.has(r)) rootToNode.set(r, nodeCount++);
+        pinToNode.set(k, rootToNode.get(r));
       });
 
       // 2. Wybór węzła odniesienia (GND / 0V)
@@ -2754,8 +2898,12 @@
               const n1 = pinToNode.get(`${el.id}:1`);
               const n2 = pinToNode.get(`${el.id}:2`);
               const capUf = el.capacitance || 100;
-              const xc = 1 / (2 * Math.PI * 1000 * (capUf * 1e-6) + 1e-9);
-              addG(n1, n2, 1 / xc);
+              const C = capUf * 1e-6;
+              const dt = 0.005; // Krok czasowy symulacji RC (5 ms na klatkę dla czytelnej obserwacji ładowania)
+              const G_eq = C / dt;
+              const vCap = el.vCap || 0;
+              addG(n1, n2, G_eq);
+              addI(n1, n2, -G_eq * vCap);
               break;
             }
             case 'inductor': {
@@ -2809,7 +2957,8 @@
               const vbe = V[nb] - V[ne];
 
               // Model Shockleya złącza Baza-Emiter dla BC547 (Is = 15 fA, n = 1.05, Vt = 26 mV, Rb = 10 Ohm)
-              const Is = 1.5e-14;
+              if (!el._mismatch) el._mismatch = 0.98 + Math.random() * 0.04;
+              const Is = 1.5e-14 * el._mismatch;
               const nVt = 1.05 * 0.026; // ~0.0273 V
               const Rb = 10;
               const V_trans = 0.65;
@@ -2857,7 +3006,8 @@
               const veb = V[ne] - V[nb];
 
               // Model Shockleya złącza Emiter-Baza dla BC557 (Is = 15 fA, n = 1.05, Vt = 26 mV, Rb = 10 Ohm)
-              const Is = 1.5e-14;
+              if (!el._mismatch) el._mismatch = 0.98 + Math.random() * 0.04;
+              const Is = 1.5e-14 * el._mismatch;
               const nVt = 1.05 * 0.026;
               const Rb = 10;
               const V_trans = 0.65;
@@ -2956,7 +3106,771 @@
         }
       }
 
-      // Sprawdzanie przeciążenia LED na stanie ustalonym
+      finalizeSimulationOutputs(pinToNode, V, gWire, false);
+    }
+
+    // --- POMOCNICZE FUNKCJE PEŁNEGO SOLVERA SPICE ---
+    function resetSpiceState() {
+      circuitState.spiceTime = 0;
+      circuitState.spiceDt = 0.001;
+      circuitState.spicePrevV = null;
+      circuitState.spiceTopologyKey = '';
+      circuitState.scopeData = new Array(100).fill(0);
+      if (circuitState.elements) {
+        circuitState.elements.forEach(el => {
+          el.vCap = 0;
+          el.iCap = 0;
+          el.vInd = 0;
+          el.iInd = 0;
+          el._vbe = 0;
+          el._ibe = 0;
+          el._vce = 0;
+          el._ice = 0;
+        });
+      }
+    }
+
+    function spiceExp(x) {
+      if (x <= 30) return Math.exp(x);
+      const e30 = Math.exp(30);
+      return e30 * (1 + (x - 30));
+    }
+
+    function spiceExpDeriv(x, invNVt) {
+      if (x <= 30) return Math.exp(x) * invNVt;
+      return Math.exp(30) * invNVt;
+    }
+
+    function spicePnjLim(vNew, vOld, nVt, vCrit) {
+      if (vNew > vCrit && Math.abs(vNew - vOld) > 2 * nVt) {
+        if (vOld > 0) {
+          const arg = 1 + (vNew - vOld) / nVt;
+          vNew = arg > 0 ? vOld + nVt * Math.log(arg) : vCrit;
+        } else {
+          vNew = nVt * Math.log(Math.max(1e-12, vNew / nVt));
+        }
+      }
+      return vNew;
+    }
+
+    function spiceEvalDiodeWithRs(vD, vf, nVt, rs) {
+      // Rozwiązuje v_j + Rs * Id(v_j) = vD z przesunięciem wykładnika względem vf (zero przy v_j=0, 5mA przy v_j=vf)
+      const Iref = 0.005;
+      const xZero = Math.max(-60, -vf / nVt);
+      const eZero = Math.exp(xZero);
+      if (vD <= 0) {
+        const x = Math.max(-60, (vD - vf) / nVt);
+        const e = Math.exp(x);
+        const I = Iref * (e - eZero) + 1e-9 * vD;
+        const g = (Iref * e) / nVt + 1e-9;
+        return { I, g, Ieq: I - g * vD };
+      }
+      // Dokładne rozwiązanie przez funkcję W Lamberta / start z równania liniowego przy dużym vD
+      let vj = vD <= vf ? vD : vf + nVt * Math.log(Math.max(1, (vD - vf) / (rs * Iref)));
+      vj = Math.min(vj, vf + nVt * 20);
+      for (let k = 0; k < 15; k++) {
+        const x = Math.max(-60, (vj - vf) / nVt);
+        const e = spiceExp(x);
+        const Id = Iref * (e - eZero);
+        const gd = Iref * spiceExpDeriv(x, 1 / nVt);
+        const f = vj + rs * Id - vD;
+        const df = 1 + rs * gd;
+        const step = f / df;
+        vj -= step;
+        if (Math.abs(step) < 1e-8) break;
+      }
+      const x = Math.max(-60, (vj - vf) / nVt);
+      const Id = Iref * (spiceExp(x) - eZero);
+      const gd = Iref * spiceExpDeriv(x, 1 / nVt) + 1e-9;
+      const gTot = gd / (1 + rs * gd);
+      const ITot = Id + 1e-9 * vD;
+      return { I: ITot, g: gTot, Ieq: ITot - gTot * vD };
+    }
+
+    function spiceSolveLinear(G, RHS, dim) {
+      const M = Array.from({ length: dim }, (_, i) => [...G[i], RHS[i]]);
+      for (let i = 0; i < dim; i++) {
+        let maxRow = i;
+        for (let k = i + 1; k < dim; k++) {
+          if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        }
+        const pivot = M[maxRow][i];
+        if (Math.abs(pivot) <= 1e-14) return null;
+        if (maxRow !== i) {
+          const tmp = M[i]; M[i] = M[maxRow]; M[maxRow] = tmp;
+        }
+        for (let j = i; j <= dim; j++) M[i][j] /= pivot;
+        for (let k = 0; k < dim; k++) {
+          if (k !== i) {
+            const factor = M[k][i];
+            if (factor !== 0) {
+              for (let j = i; j <= dim; j++) M[k][j] -= factor * M[i][j];
+            }
+          }
+        }
+      }
+      const x = new Array(dim);
+      for (let i = 0; i < dim; i++) {
+        if (isNaN(M[i][dim]) || !isFinite(M[i][dim])) return null;
+        x[i] = M[i][dim];
+      }
+      return x;
+    }
+
+    function spiceStampJunctionPair(G, RHS, mapNode, nb, nc, ne, vbe, vbc, isNpn, Is, nVt, betaF, betaR) {
+      // Pełny model Ebers-Molla z jawnym jakobianem 3x3 (B, C, E) i stabilnym ograniczeniem kroku
+      const xbe = Math.max(-40, vbe / nVt);
+      const xbc = Math.max(-40, vbc / nVt);
+      const ebe = spiceExp(xbe);
+      const ebc = spiceExp(xbc);
+      const Ibe = Is * (ebe - 1);
+      const Ibc = Is * (ebc - 1);
+      const gbeF = Is * spiceExpDeriv(xbe, 1 / nVt) + 1e-11;
+      const gbcR = Is * spiceExpDeriv(xbc, 1 / nVt) + 1e-11;
+
+      const s = isNpn ? 1 : -1;
+      // Prądy wychodzące z wyprowadzeń (NPN: s=+1; PNP: s=-1)
+      const Ib = s * (Ibe / betaF + Ibc / betaR);
+      const Ic = s * ((Ibe - Ibc) - Ibc / betaR);
+      const Ie = -(Ib + Ic);
+
+      // Pochodne cząstkowe d(Ib, Ic, Ie) / d(Vb, Vc, Ve)
+      // Dla NPN: vbe = Vb - Ve, vbc = Vb - Vc; dla PNP: vbe = Ve - Vb, vbc = Vc - Vb -> znak s*s = +1!
+      const g_be = gbeF / betaF;
+      const g_bc = gbcR / betaR;
+      const gm_f = gbeF;
+      const gm_r = gbcR;
+
+      const Jbb = g_be + g_bc;
+      const Jbc = -g_bc;
+      const Jbe = -g_be;
+
+      const Jcb = gm_f - gm_r - g_bc;
+      const Jcc = gm_r + g_bc;
+      const Jce = -gm_f;
+
+      const Jeb = -(Jbb + Jcb);
+      const Jec = -(Jbc + Jcc);
+      const Jee = -(Jbe + Jce);
+
+      const jv0 = s * (g_be * vbe + g_bc * vbc);
+      const jv1 = s * (gm_f * vbe - (gm_r + g_bc) * vbc);
+      const jv2 = -(jv0 + jv1);
+
+      const nodes = [nb, nc, ne];
+      const mIdx = nodes.map(n => (n !== undefined ? mapNode(n) : -1));
+      return { Ib, Ic, Ie, jv: [jv0, jv1, jv2], J: [[Jbb, Jbc, Jbe], [Jcb, Jcc, Jce], [Jeb, Jec, Jee]], mIdx };
+    }
+
+    // --- PEŁNY SOLVER SPICE (MNA + TRAPEZOWY KROK CZASOWY + ADAPTACYJNE DT + EBERS-MOLL) ---
+    function simulateCircuitSpice() {
+      if (!circuitState.elements || circuitState.elements.length === 0) {
+        circuitState.voltage = 0;
+        circuitState.current = 0;
+        circuitState.power = 0;
+        circuitState.pinPotentials.clear();
+        if (circuitState.wireCurrents) circuitState.wireCurrents.clear();
+        return;
+      }
+
+      // 1. Redukcja styków połączonych przewodami do węzłów elektrycznych (Union-Find)
+      const pinKeys = [];
+      const pinIdxMap = new Map();
+      circuitState.elements.forEach(el => {
+        el.pins.forEach(p => {
+          const k = `${el.id}:${p.id}`;
+          pinIdxMap.set(k, pinKeys.length);
+          pinKeys.push(k);
+        });
+      });
+      const ufParent = pinKeys.map((_, i) => i);
+      function ufFind(x) {
+        while (ufParent[x] !== x) {
+          ufParent[x] = ufParent[ufParent[x]];
+          x = ufParent[x];
+        }
+        return x;
+      }
+      circuitState.wires.forEach(w => {
+        const a = pinIdxMap.get(`${w.fromElem.id}:${w.fromPin.id}`);
+        const b = pinIdxMap.get(`${w.toElem.id}:${w.toPin.id}`);
+        if (a !== undefined && b !== undefined) {
+          const ra = ufFind(a), rb = ufFind(b);
+          if (ra !== rb) ufParent[ra] = rb;
+        }
+      });
+
+      const rootToNode = new Map();
+      const pinToNode = new Map();
+      let nodeCount = 0;
+      pinKeys.forEach((k, i) => {
+        const r = ufFind(i);
+        if (!rootToNode.has(r)) rootToNode.set(r, nodeCount++);
+        pinToNode.set(k, rootToNode.get(r));
+      });
+
+      let gndNode = -1;
+      const gndEl = circuitState.elements.find(e => e.type === 'gnd');
+      if (gndEl) {
+        gndNode = pinToNode.get(`${gndEl.id}:${gndEl.pins[0].id}`);
+      } else {
+        const bat = circuitState.elements.find(e => e.type === 'battery' || e.type === 'generator');
+        if (bat) gndNode = pinToNode.get(`${bat.id}:m`);
+        else gndNode = 0;
+      }
+      if (gndNode === undefined || gndNode < 0) gndNode = 0;
+
+      const transformers = circuitState.elements.filter(e => e.type === 'transformer');
+      const nodeDim = nodeCount - 1;
+      const dim = nodeDim + transformers.length;
+      if (nodeDim <= 0) {
+        circuitState.voltage = 0;
+        circuitState.current = 0;
+        circuitState.power = 0;
+        return;
+      }
+
+      function mapNode(idx) {
+        if (idx === gndNode) return -1;
+        return idx < gndNode ? idx : idx - 1;
+      }
+      function unmapNode(matIdx) {
+        return matIdx < gndNode ? matIdx : matIdx + 1;
+      }
+
+      // Wykrycie zmiany topologii lub przełączenia wyłączników (1 krok Eulera wstecznego przeciw oscylacjom trapezowym)
+      const topoKey = circuitState.elements.map(e => `${e.id}:${e.type}:${e.closed ? 1 : 0}:${e.isBurned ? 1 : 0}`).join('|') +
+        '#' + circuitState.wires.length;
+      const topoChanged = topoKey !== circuitState.spiceTopologyKey;
+      circuitState.spiceTopologyKey = topoKey;
+
+      let V = (circuitState.spicePrevV && circuitState.spicePrevV.length === nodeCount)
+        ? [...circuitState.spicePrevV]
+        : new Array(nodeCount).fill(0);
+
+      if (!circuitState.spicePrevV || circuitState.spicePrevV.length !== nodeCount) {
+        circuitState.elements.forEach(el => {
+          if (el.type === 'battery') {
+            const np = pinToNode.get(`${el.id}:p`);
+            if (np !== undefined) V[np] = el.voltage || 9.0;
+          }
+        });
+      }
+
+      const gWire = 200;
+      const hasAcSource = circuitState.elements.some(e => e.type === 'generator' || e.type === 'microphone');
+      const frameTargetDt = hasAcSource ? 0.00015 : 0.016;
+      const maxDt = hasAcSource ? 0.00005 : 0.002;
+      let dt = Math.min(circuitState.spiceDt || maxDt, frameTargetDt);
+      if (topoChanged) dt = Math.min(dt, maxDt * 0.25);
+
+      let tAdvanced = 0;
+      let subSteps = 0;
+      const maxSubSteps = 80;
+      let forceBE = false;
+
+      while (tAdvanced < frameTargetDt - 1e-9 && subSteps < maxSubSteps) {
+        subSteps++;
+        if (tAdvanced + dt > frameTargetDt) dt = frameTargetDt - tAdvanced;
+
+        // Zapis stanu przed podkrokiem (do ewentualnego cofnięcia przy zmniejszaniu dt)
+        const capSnap = new Map();
+        const indSnap = new Map();
+        circuitState.elements.forEach(el => {
+          if (el.type === 'capacitor') capSnap.set(el.id, { v: el.vCap || 0, i: el.iCap || 0 });
+          if (el.type === 'inductor') indSnap.set(el.id, { v: el.vInd || 0, i: el.iInd || 0 });
+          if (el.type === 'npn' || el.type === 'pnp') {
+            capSnap.set(el.id + '_bjt', { vbe: el._vbe || 0, ibe: el._ibe || 0, vce: el._vce || 0, ice: el._ice || 0 });
+          }
+        });
+        const vSnap = [...V];
+        const useBE = (topoChanged && subSteps === 1) || forceBE || dt <= 2e-5;
+        forceBE = false;
+        const tEval = circuitState.spiceTime + dt;
+
+        let vTrial = [...V];
+        let converged = false;
+        let nrIter = 0;
+        let minMaxDiff = Infinity;
+        let bestV = vTrial;
+        const maxNR = 30;
+
+        for (nrIter = 0; nrIter < maxNR; nrIter++) {
+          const G = Array.from({ length: dim }, () => new Array(dim).fill(0));
+          const RHS = new Array(dim).fill(0);
+
+          function addG(n1, n2, g) {
+            if (n1 === undefined || n2 === undefined) return;
+            const m1 = mapNode(n1);
+            const m2 = mapNode(n2);
+            if (m1 >= 0) G[m1][m1] += g;
+            if (m2 >= 0) G[m2][m2] += g;
+            if (m1 >= 0 && m2 >= 0) {
+              G[m1][m2] -= g;
+              G[m2][m1] -= g;
+            }
+          }
+          function addI(n1, n2, ieq) {
+            if (n1 === undefined || n2 === undefined) return;
+            const m1 = mapNode(n1);
+            const m2 = mapNode(n2);
+            if (m1 >= 0) RHS[m1] -= ieq;
+            if (m2 >= 0) RHS[m2] += ieq;
+          }
+
+          // Usunięto sztuczne gWire z macierzy — węzły połączone przewodami są już scalone przez Union-Find
+
+          circuitState.elements.forEach(el => {
+            switch (el.type) {
+              case 'battery': {
+                const np = pinToNode.get(`${el.id}:p`);
+                const nm = pinToNode.get(`${el.id}:m`);
+                const vBat = el.voltage || 9.0;
+                const gBat = 100;
+                addG(np, nm, gBat);
+                addI(np, nm, -vBat * gBat);
+                break;
+              }
+              case 'generator': {
+                const np = pinToNode.get(`${el.id}:p`);
+                const nm = pinToNode.get(`${el.id}:m`);
+                const vGen = (el.voltage || 5.0) * Math.sin(2 * Math.PI * 1000 * tEval);
+                const gGen = 100;
+                addG(np, nm, gGen);
+                addI(np, nm, -vGen * gGen);
+                break;
+              }
+              case 'resistor': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                addG(n1, n2, 1 / Math.max(0.1, el.resistance || 1000));
+                break;
+              }
+              case 'potentiometer': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const nw = pinToNode.get(`${el.id}:wiper`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                const rTot = Math.max(1, (el.resistance || 10) * 1000);
+                const pos = el.wiperPos !== undefined ? el.wiperPos : 0.5;
+                addG(n1, nw, 1 / Math.max(0.1, rTot * pos));
+                addG(nw, n2, 1 / Math.max(0.1, rTot * (1 - pos)));
+                break;
+              }
+              case 'switch': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                addG(n1, n2, el.closed ? 200 : 1e-8);
+                break;
+              }
+              case 'capacitor': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                const C = (el.capacitance || 100) * 1e-6;
+                const snap = capSnap.get(el.id) || { v: 0, i: 0 };
+                if (useBE) {
+                  const Geq = C / dt;
+                  addG(n1, n2, Geq + 1e-9);
+                  addI(n1, n2, -Geq * snap.v);
+                } else {
+                  const Geq = (2 * C) / dt;
+                  addG(n1, n2, Geq + 1e-9);
+                  addI(n1, n2, -(Geq * snap.v + snap.i));
+                }
+                break;
+              }
+              case 'inductor': {
+                const n1 = pinToNode.get(`${el.id}:1`);
+                const n2 = pinToNode.get(`${el.id}:2`);
+                const L = (el.inductance || 10) * 1e-3;
+                const snap = indSnap.get(el.id) || { v: 0, i: 0 };
+                if (useBE) {
+                  const Geq = dt / L;
+                  addG(n1, n2, Geq);
+                  addI(n1, n2, snap.i);
+                } else {
+                  const Geq = dt / (2 * L);
+                  addG(n1, n2, Geq);
+                  addI(n1, n2, snap.i + Geq * snap.v);
+                }
+                break;
+              }
+              case 'led':
+              case 'diode': {
+                const na = pinToNode.get(`${el.id}:a`);
+                const nk = pinToNode.get(`${el.id}:k`);
+                if (na === undefined || nk === undefined) break;
+                if (el.isBurned) {
+                  addG(na, nk, 1e-9);
+                  break;
+                }
+                const vf = el.vf !== undefined ? el.vf : (el.type === 'led' ? 1.95 : 0.70);
+                const rs = el.rs !== undefined ? el.rs : (el.type === 'led' ? 15 : 1.5);
+                const nVt = el.type === 'led' ? 0.052 : 0.035;
+                const vD = vTrial[na] - vTrial[nk];
+                const d = spiceEvalDiodeWithRs(vD, vf, nVt, rs);
+                addG(na, nk, d.g);
+                addI(na, nk, d.Ieq);
+                break;
+              }
+              case 'npn':
+              case 'pnp': {
+                const nb = pinToNode.get(`${el.id}:b`);
+                const nc = pinToNode.get(`${el.id}:c`);
+                const ne = pinToNode.get(`${el.id}:e`);
+                if (nb === undefined || nc === undefined || ne === undefined) break;
+                if (!el._mismatch) el._mismatch = 0.96 + Math.random() * 0.08;
+                const isNpn = el.type === 'npn';
+                const Is = 1.5e-14 * el._mismatch;
+                const nVt = 0.026;
+                const betaF = 200;
+                const betaR = 2;
+
+                const Vb = vTrial[nb];
+                const Vc = vTrial[nc];
+                const Ve = vTrial[ne];
+                const vbe = isNpn ? (Vb - Ve) : (Ve - Vb);
+                const vbc = isNpn ? (Vb - Vc) : (Vc - Vb);
+
+                const stamp = spiceStampJunctionPair(G, RHS, mapNode, nb, nc, ne, vbe, vbc, isNpn, Is, nVt, betaF, betaR);
+                const iVec = [stamp.Ib, stamp.Ic, stamp.Ie];
+
+                for (let r = 0; r < 3; r++) {
+                  const mr = stamp.mIdx[r];
+                  if (mr < 0) continue;
+                  for (let c = 0; c < 3; c++) {
+                    const mc = stamp.mIdx[c];
+                    if (mc >= 0) G[mr][mc] += stamp.J[r][c];
+                  }
+                  RHS[mr] += stamp.jv[r] - iVec[r];
+                }
+                // Pasożytnicze pojemności złączowe C_be / C_ce (150 nF) stabilizujące jakobian przy przełączaniu
+                const Cj = 150e-9;
+                const Gj = useBE ? Cj / dt : (2 * Cj) / dt;
+                const snapBjt = capSnap.get(el.id + '_bjt') || { vbe: 0, ibe: 0, vce: 0, ice: 0 };
+                addG(nb, ne, Gj);
+                addI(nb, ne, useBE ? -Gj * snapBjt.vbe : -(Gj * snapBjt.vbe + snapBjt.ibe));
+                addG(nc, ne, Gj);
+                addI(nc, ne, useBE ? -Gj * snapBjt.vce : -(Gj * snapBjt.vce + snapBjt.ice));
+                // Mała rezystancja upływu C-E przeciw pływaniu
+                addG(nc, ne, 1e-9);
+                break;
+              }
+              case 'voltmeter': {
+                addG(pinToNode.get(`${el.id}:p`), pinToNode.get(`${el.id}:m`), 1e-7);
+                break;
+              }
+              case 'ammeter': {
+                addG(pinToNode.get(`${el.id}:p`), pinToNode.get(`${el.id}:m`), 1000);
+                break;
+              }
+              case 'speaker': {
+                addG(pinToNode.get(`${el.id}:in`), pinToNode.get(`${el.id}:gnd`), 1 / 8);
+                break;
+              }
+              case 'microphone': {
+                const n1 = pinToNode.get(`${el.id}:out`);
+                const n2 = pinToNode.get(`${el.id}:gnd`);
+                const vMic = 0.1 * Math.sin(2 * Math.PI * 1000 * tEval);
+                const gMic = 1 / 600;
+                addG(n1, n2, gMic);
+                addI(n1, n2, -vMic * gMic);
+                break;
+              }
+            }
+          });
+
+          // Transformatory (dodatkowe równania MNA gałęzi wtórnej)
+          transformers.forEach((el, tIdx) => {
+            const np1 = pinToNode.get(`${el.id}:p1`);
+            const np2 = pinToNode.get(`${el.id}:p2`);
+            const ns1 = pinToNode.get(`${el.id}:s1`);
+            const ns2 = pinToNode.get(`${el.id}:s2`);
+            const n = el.ratio || 1.0;
+            const rw = 0.5;
+            addG(np1, np2, 1e-4);
+            addG(ns1, ns2, 1e-4);
+            const k = nodeDim + tIdx;
+            const mp1 = mapNode(np1), mp2 = mapNode(np2), ms1 = mapNode(ns1), ms2 = mapNode(ns2);
+            if (ms1 >= 0) { G[ms1][k] += 1; G[k][ms1] += 1; }
+            if (ms2 >= 0) { G[ms2][k] -= 1; G[k][ms2] -= 1; }
+            if (mp1 >= 0) { G[mp1][k] -= n; G[k][mp1] -= n; }
+            if (mp2 >= 0) { G[mp2][k] += n; G[k][mp2] += n; }
+            G[k][k] -= rw;
+          });
+
+          for (let i = 0; i < nodeDim; i++) G[i][i] += 1e-9;
+
+          const sol = spiceSolveLinear(G, RHS, dim);
+          if (!sol) {
+            converged = false;
+            break;
+          }
+
+          const Vnext = new Array(nodeCount).fill(0);
+          for (let i = 0; i < nodeDim; i++) Vnext[unmapNode(i)] = sol[i];
+
+          let maxDiff = 0;
+          for (let i = 0; i < nodeCount; i++) {
+            const diff = Math.abs(Vnext[i] - vTrial[i]);
+            if (diff > maxDiff) maxDiff = diff;
+          }
+
+          if (maxDiff < minMaxDiff) {
+            minMaxDiff = maxDiff;
+            bestV = vTrial;
+          }
+          if (nrIter >= 6 && maxDiff > 5.0 && dt > 5e-6) {
+            break;
+          }
+          const cap = nrIter >= 10 ? 0.05 : 0.8;
+          const alpha = maxDiff > cap ? cap / maxDiff : (nrIter >= 10 ? 0.25 : 1.0);
+          if (alpha < 1.0) {
+            for (let i = 0; i < nodeCount; i++) {
+              vTrial[i] = vTrial[i] + alpha * (Vnext[i] - vTrial[i]);
+            }
+          } else {
+            vTrial = Vnext;
+          }
+
+          if (maxDiff < 2e-3) {
+            converged = true;
+            nrIter++;
+            break;
+          }
+        }
+
+        if (!converged) {
+          if (dt > 5e-6) {
+            V = vSnap;
+            dt *= 0.5;
+            if (dt <= 2e-5) forceBE = true;
+            continue;
+          }
+          if (!useBE) {
+            V = vSnap;
+            forceBE = true;
+            continue;
+          }
+          if (minMaxDiff > 0.2) {
+            V = vSnap;
+            break;
+          }
+          vTrial = bestV;
+        }
+
+        let maxStepDv = 0;
+        for (let i = 0; i < nodeCount; i++) {
+          const dv = Math.abs(vTrial[i] - vSnap[i]);
+          if (dv > maxStepDv) maxStepDv = dv;
+        }
+        if (!useBE && maxStepDv > 1.2 && dt > 5e-5) {
+          V = vSnap;
+          dt *= 0.5;
+          continue;
+        }
+
+        // Akceptacja podkroku i aktualizacja pamięci C oraz L
+        V = vTrial;
+        tAdvanced += dt;
+        circuitState.spiceTime += dt;
+
+        circuitState.elements.forEach(el => {
+          if (el.type === 'capacitor') {
+            const n1 = pinToNode.get(`${el.id}:1`);
+            const n2 = pinToNode.get(`${el.id}:2`);
+            const vNew = (n1 !== undefined ? V[n1] : 0) - (n2 !== undefined ? V[n2] : 0);
+            const C = (el.capacitance || 100) * 1e-6;
+            const snap = capSnap.get(el.id) || { v: 0, i: 0 };
+            el.iCap = useBE ? (C / dt) * (vNew - snap.v) : ((2 * C) / dt) * (vNew - snap.v) - snap.i;
+            el.vCap = vNew;
+          } else if (el.type === 'npn' || el.type === 'pnp') {
+            const nb = pinToNode.get(`${el.id}:b`);
+            const nc = pinToNode.get(`${el.id}:c`);
+            const ne = pinToNode.get(`${el.id}:e`);
+            if (nb !== undefined && nc !== undefined && ne !== undefined) {
+              const vbeNew = V[nb] - V[ne];
+              const vceNew = V[nc] - V[ne];
+              const Cj = 150e-9;
+              const snapBjt = capSnap.get(el.id + '_bjt') || { vbe: 0, ibe: 0, vce: 0, ice: 0 };
+              el._ibe = useBE ? (Cj / dt) * (vbeNew - snapBjt.vbe) : ((2 * Cj) / dt) * (vbeNew - snapBjt.vbe) - snapBjt.ibe;
+              el._ice = useBE ? (Cj / dt) * (vceNew - snapBjt.vce) : ((2 * Cj) / dt) * (vceNew - snapBjt.vce) - snapBjt.ice;
+              el._vbe = vbeNew;
+              el._vce = vceNew;
+            }
+          } else if (el.type === 'inductor') {
+            const n1 = pinToNode.get(`${el.id}:1`);
+            const n2 = pinToNode.get(`${el.id}:2`);
+            const vNew = (n1 !== undefined ? V[n1] : 0) - (n2 !== undefined ? V[n2] : 0);
+            const L = (el.inductance || 10) * 1e-3;
+            const snap = indSnap.get(el.id) || { v: 0, i: 0 };
+            el.iInd = useBE ? snap.i + (dt / L) * vNew : snap.i + (dt / (2 * L)) * (vNew + snap.v);
+            el.vInd = vNew;
+          }
+        });
+
+        // Adaptacja kolejnego dt
+        if (nrIter <= 14 && maxStepDv < 0.25) {
+          dt = Math.min(maxDt, dt * 1.5);
+        } else if (nrIter > 22 || maxStepDv > 0.6) {
+          dt = Math.max(5e-6, dt * 0.7);
+        }
+      }
+
+      circuitState.spicePrevV = V;
+      circuitState.spiceDt = Math.max(dt, 5e-5);
+
+      // Obliczenie dokładnych prądów na każdym pinie do animacji przewodów (po scaleniu węzłów)
+      const spiceWireCurrents = spiceComputeWireCurrents(pinToNode, V, transformers);
+      finalizeSimulationOutputs(pinToNode, V, gWire, true, spiceWireCurrents);
+    }
+
+    function spiceComputeWireCurrents(pinToNode, V, transformers) {
+      const pinInflow = new Map();
+      const addFlow = (elId, pFrom, pTo, iFromTo) => {
+        const kf = `${elId}:${pFrom}`, kt = `${elId}:${pTo}`;
+        pinInflow.set(kf, (pinInflow.get(kf) || 0) - iFromTo);
+        pinInflow.set(kt, (pinInflow.get(kt) || 0) + iFromTo);
+      };
+      const tEval = circuitState.spiceTime;
+      circuitState.elements.forEach(el => {
+        switch (el.type) {
+          case 'battery': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', ((V[np] - V[nm]) - (el.voltage || 9.0)) * 100);
+            break;
+          }
+          case 'generator': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            const vGen = (el.voltage || 5.0) * Math.sin(2 * Math.PI * 1000 * tEval);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', ((V[np] - V[nm]) - vGen) * 100);
+            break;
+          }
+          case 'resistor': {
+            const n1 = pinToNode.get(`${el.id}:1`), n2 = pinToNode.get(`${el.id}:2`);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, '1', '2', (V[n1] - V[n2]) / Math.max(0.1, el.resistance || 1000));
+            break;
+          }
+          case 'potentiometer': {
+            const n1 = pinToNode.get(`${el.id}:1`), nw = pinToNode.get(`${el.id}:wiper`), n2 = pinToNode.get(`${el.id}:2`);
+            const rTot = Math.max(1, (el.resistance || 10) * 1000);
+            const pos = el.wiperPos !== undefined ? el.wiperPos : 0.5;
+            if (n1 !== undefined && nw !== undefined) addFlow(el.id, '1', 'wiper', (V[n1] - V[nw]) / Math.max(0.1, rTot * pos));
+            if (nw !== undefined && n2 !== undefined) addFlow(el.id, 'wiper', '2', (V[nw] - V[n2]) / Math.max(0.1, rTot * (1 - pos)));
+            break;
+          }
+          case 'switch': {
+            const n1 = pinToNode.get(`${el.id}:1`), n2 = pinToNode.get(`${el.id}:2`);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, '1', '2', (V[n1] - V[n2]) * (el.closed ? 200 : 1e-8));
+            break;
+          }
+          case 'capacitor': {
+            addFlow(el.id, '1', '2', el.iCap || 0);
+            break;
+          }
+          case 'inductor': {
+            addFlow(el.id, '1', '2', el.iInd || 0);
+            break;
+          }
+          case 'led':
+          case 'diode': {
+            const na = pinToNode.get(`${el.id}:a`), nk = pinToNode.get(`${el.id}:k`);
+            if (na === undefined || nk === undefined) break;
+            if (el.isBurned) { addFlow(el.id, 'a', 'k', (V[na] - V[nk]) * 1e-9); break; }
+            const vf = el.vf !== undefined ? el.vf : (el.type === 'led' ? 1.95 : 0.70);
+            const rs = el.rs !== undefined ? el.rs : (el.type === 'led' ? 15 : 1.5);
+            const nVt = el.type === 'led' ? 0.052 : 0.035;
+            addFlow(el.id, 'a', 'k', spiceEvalDiodeWithRs(V[na] - V[nk], vf, nVt, rs).I);
+            break;
+          }
+          case 'npn':
+          case 'pnp': {
+            const nb = pinToNode.get(`${el.id}:b`), nc = pinToNode.get(`${el.id}:c`), ne = pinToNode.get(`${el.id}:e`);
+            if (nb === undefined || nc === undefined || ne === undefined) break;
+            const isNpn = el.type === 'npn';
+            const Is = 1.5e-14 * (el._mismatch || 1), nVt = 0.026, betaF = 200, betaR = 2;
+            const vbe = isNpn ? (V[nb] - V[ne]) : (V[ne] - V[nb]);
+            const vbc = isNpn ? (V[nb] - V[nc]) : (V[nc] - V[nb]);
+            const Ibe = Is * (spiceExp(Math.max(-40, vbe / nVt)) - 1);
+            const Ibc = Is * (spiceExp(Math.max(-40, vbc / nVt)) - 1);
+            const s = isNpn ? 1 : -1;
+            const Ib = s * (Ibe / betaF + Ibc / betaR);
+            const Ic = s * ((Ibe - Ibc) - Ibc / betaR);
+            const Ie = -(Ib + Ic);
+            pinInflow.set(`${el.id}:b`, (pinInflow.get(`${el.id}:b`) || 0) - Ib);
+            pinInflow.set(`${el.id}:c`, (pinInflow.get(`${el.id}:c`) || 0) - Ic);
+            pinInflow.set(`${el.id}:e`, (pinInflow.get(`${el.id}:e`) || 0) - Ie);
+            break;
+          }
+          case 'voltmeter': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', (V[np] - V[nm]) * 1e-7);
+            break;
+          }
+          case 'ammeter': {
+            const np = pinToNode.get(`${el.id}:p`), nm = pinToNode.get(`${el.id}:m`);
+            if (np !== undefined && nm !== undefined) addFlow(el.id, 'p', 'm', (V[np] - V[nm]) * 1000);
+            break;
+          }
+          case 'speaker': {
+            const n1 = pinToNode.get(`${el.id}:in`), n2 = pinToNode.get(`${el.id}:gnd`);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, 'in', 'gnd', (V[n1] - V[n2]) / 8);
+            break;
+          }
+          case 'microphone': {
+            const n1 = pinToNode.get(`${el.id}:out`), n2 = pinToNode.get(`${el.id}:gnd`);
+            const vMic = 0.1 * Math.sin(2 * Math.PI * 1000 * tEval);
+            if (n1 !== undefined && n2 !== undefined) addFlow(el.id, 'out', 'gnd', ((V[n1] - V[n2]) - vMic) / 600);
+            break;
+          }
+        }
+      });
+
+      // Rozprowadzenie prądów po drzewie rozpinającym każdego węzła (KCL)
+      const adj = new Map();
+      circuitState.wires.forEach(w => {
+        const k1 = `${w.fromElem.id}:${w.fromPin.id}`;
+        const k2 = `${w.toElem.id}:${w.toPin.id}`;
+        if (!adj.has(k1)) adj.set(k1, []);
+        if (!adj.has(k2)) adj.set(k2, []);
+        adj.get(k1).push({ to: k2, wire: w, dir: 1 });
+        adj.get(k2).push({ to: k1, wire: w, dir: -1 });
+      });
+
+      const wireCurrents = new Map();
+      circuitState.wires.forEach(w => wireCurrents.set(w, 0));
+      const visited = new Set();
+      adj.forEach((_, startKey) => {
+        if (visited.has(startKey)) return;
+        const order = [];
+        const parentEdge = new Map();
+        const queue = [startKey];
+        visited.add(startKey);
+        while (queue.length > 0) {
+          const u = queue.shift();
+          order.push(u);
+          (adj.get(u) || []).forEach(edge => {
+            if (!visited.has(edge.to)) {
+              visited.add(edge.to);
+              parentEdge.set(edge.to, { parent: u, wire: edge.wire, dir: edge.dir });
+              queue.push(edge.to);
+            }
+          });
+        }
+        const net = new Map();
+        order.forEach(k => net.set(k, pinInflow.get(k) || 0));
+        for (let i = order.length - 1; i >= 1; i--) {
+          const u = order[i];
+          const pe = parentEdge.get(u);
+          const flowOutToParent = net.get(u); // A (dodatnie = u -> parent)
+          // dir === 1 oznacza parent -> u, więc prąd wzdłuż wire (from -> to) = -flowOutToParent * dir
+          wireCurrents.set(pe.wire, (-flowOutToParent * pe.dir) * 1000);
+          net.set(pe.parent, net.get(pe.parent) + flowOutToParent);
+        }
+      });
+      return wireCurrents;
+    }
+
+    function finalizeSimulationOutputs(pinToNode, V, gWire, isSpice, precomputedWireCurrents) {
       circuitState.elements.forEach(el => {
         if (el.type === 'led' && !el.isBurned) {
           const na = pinToNode.get(`${el.id}:a`);
@@ -2966,7 +3880,9 @@
             const vf = el.vf !== undefined ? el.vf : 1.95;
             const rs = el.rs !== undefined ? el.rs : 15;
             if (vD > vf) {
-              const I_mA = (vD - vf) / rs * 1000;
+              const I_mA = isSpice
+                ? spiceEvalDiodeWithRs(vD, vf, 0.052, rs).I * 1000
+                : (vD - vf) / rs * 1000;
               const imax = el.imax || 35;
               if (I_mA > imax * 1.5) {
                 el.isBurned = true;
@@ -2988,19 +3904,40 @@
       circuitState.wireCurrents.clear();
       let maxCurrent = 0;
 
-      circuitState.wires.forEach(w => {
-        const n1 = pinToNode.get(`${w.fromElem.id}:${w.fromPin.id}`);
-        const n2 = pinToNode.get(`${w.toElem.id}:${w.toPin.id}`);
-        if (n1 !== undefined && n2 !== undefined) {
-          const I = (V[n1] - V[n2]) * gWire * 1000; // mA
+      if (precomputedWireCurrents) {
+        circuitState.wires.forEach(w => {
+          const I = precomputedWireCurrents.get(w) || 0;
           circuitState.wireCurrents.set(w, I);
           if (Math.abs(I) > maxCurrent) maxCurrent = Math.abs(I);
-        } else {
-          circuitState.wireCurrents.set(w, 0);
-        }
-      });
+        });
+      } else {
+        circuitState.wires.forEach(w => {
+          const n1 = pinToNode.get(`${w.fromElem.id}:${w.fromPin.id}`);
+          const n2 = pinToNode.get(`${w.toElem.id}:${w.toPin.id}`);
+          if (n1 !== undefined && n2 !== undefined) {
+            const I = (V[n1] - V[n2]) * gWire * 1000; // mA
+            circuitState.wireCurrents.set(w, I);
+            if (Math.abs(I) > maxCurrent) maxCurrent = Math.abs(I);
+          } else {
+            circuitState.wireCurrents.set(w, 0);
+          }
+        });
+      }
 
       // Odczyty mierników na schemacie
+      // Aktualizacja napięcia na kondensatorach (model RC w dziedzinie czasu) dla trybu uproszczonego
+      if (!isSpice) {
+        circuitState.elements.forEach(el => {
+          if (el.type === 'capacitor') {
+            const n1 = pinToNode.get(`${el.id}:1`);
+            const n2 = pinToNode.get(`${el.id}:2`);
+            const v1 = n1 !== undefined ? (V[n1] || 0) : 0;
+            const v2 = n2 !== undefined ? (V[n2] || 0) : 0;
+            el.vCap = v1 - v2;
+          }
+        });
+      }
+
       circuitState.elements.forEach(el => {
         if (el.type === 'voltmeter') {
           const np = pinToNode.get(`${el.id}:p`);
@@ -3032,15 +3969,126 @@
         }
       }
 
-      document.getElementById('dispVoltage').textContent = circuitState.voltage.toFixed(2) + ' V';
-      document.getElementById('dispCurrent').textContent = circuitState.current.toFixed(1) + ' mA';
-      document.getElementById('dispPower').textContent = circuitState.power.toFixed(1) + ' mW';
-      document.getElementById('dispFreq').textContent = circuitState.activeAudio ? '1000 Hz' : '0 Hz';
+      let meterV = circuitState.voltage;
+      let meterI = circuitState.current;
+      let meterP = circuitState.power;
+
+      if (circuitState.selectedElement) {
+        const sel = circuitState.selectedElement;
+        if (sel.pins && sel.pins.length >= 2) {
+          const v0 = circuitState.pinPotentials.get(`${sel.id}:${sel.pins[0].id}`) || 0;
+          const v1 = circuitState.pinPotentials.get(`${sel.id}:${sel.pins[1].id}`) || 0;
+          meterV = Math.abs(v0 - v1);
+        } else if (sel.pins && sel.pins.length === 1) {
+          meterV = Math.abs(circuitState.pinPotentials.get(`${sel.id}:${sel.pins[0].id}`) || 0);
+        } else {
+          meterV = 0;
+        }
+
+        let pinCurrent = 0;
+        if (sel.pins && sel.pins.length > 0) {
+          for (const pin of sel.pins) {
+            let sum = 0;
+            let hasWire = false;
+            circuitState.wires.forEach(w => {
+              if ((w.fromElem === sel && w.fromPin === pin) || (w.toElem === sel && w.toPin === pin)) {
+                hasWire = true;
+                sum += Math.abs(circuitState.wireCurrents.get(w) || 0);
+              }
+            });
+            if (hasWire) {
+              pinCurrent = sum;
+              break;
+            }
+          }
+        }
+        meterI = pinCurrent;
+        meterP = meterV * meterI;
+      }
+
+      const targetId = circuitState.selectedElement ? circuitState.selectedElement.id : null;
+      if (circuitState.meterLastTargetId !== targetId) {
+        circuitState.meterLastTargetId = targetId;
+        circuitState.meterSamplesV = [];
+        circuitState.meterSamplesI = [];
+        circuitState.meterFreqSamples = [];
+      }
+
+      const rawMeterV = meterV;
+      const nowSec = performance.now() / 1000;
+      circuitState.meterFreqSamples.push({ t: nowSec, v: rawMeterV });
+      if (circuitState.meterFreqSamples.length > 120) circuitState.meterFreqSamples.shift();
+
+      let measuredFreq = 0;
+      if (circuitState.meterFreqSamples.length >= 10) {
+        let minV = Infinity, maxV = -Infinity;
+        for (const s of circuitState.meterFreqSamples) {
+          if (s.v < minV) minV = s.v;
+          if (s.v > maxV) maxV = s.v;
+        }
+        const span = maxV - minV;
+        if (span > 0.05) {
+          const mid = (minV + maxV) / 2;
+          const hyst = span * 0.05;
+          let state = circuitState.meterFreqSamples[0].v >= mid ? 1 : -1;
+          const crossings = [];
+          for (let i = 1; i < circuitState.meterFreqSamples.length; i++) {
+            const s = circuitState.meterFreqSamples[i];
+            if (state === -1 && s.v >= mid + hyst) {
+              state = 1;
+              crossings.push(s.t);
+            } else if (state === 1 && s.v <= mid - hyst) {
+              state = -1;
+            }
+          }
+          if (crossings.length >= 2) {
+            const dt = crossings[crossings.length - 1] - crossings[0];
+            if (dt > 0) {
+              measuredFreq = (crossings.length - 1) / dt;
+            }
+          }
+        }
+      }
+
+      if (circuitState.meterMode === 'AC') {
+        circuitState.meterSamplesV.push(meterV);
+        circuitState.meterSamplesI.push(meterI);
+        if (circuitState.meterSamplesV.length > 60) circuitState.meterSamplesV.shift();
+        if (circuitState.meterSamplesI.length > 60) circuitState.meterSamplesI.shift();
+
+        const calcAcRms = (arr) => {
+          if (arr.length === 0) return 0;
+          const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+          const sq = arr.reduce((a, b) => a + (b - mean) * (b - mean), 0) / arr.length;
+          return Math.sqrt(sq);
+        };
+
+        meterV = calcAcRms(circuitState.meterSamplesV);
+        meterI = calcAcRms(circuitState.meterSamplesI);
+        meterP = meterV * meterI;
+      }
+
+      document.getElementById('dispVoltage').textContent = meterV.toFixed(2) + ' V';
+      document.getElementById('dispCurrent').textContent = meterI.toFixed(1) + ' mA';
+      document.getElementById('dispPower').textContent = meterP.toFixed(1) + ' mW';
+      const freqText = measuredFreq >= 1000
+        ? (measuredFreq / 1000).toFixed(2) + ' kHz'
+        : (measuredFreq > 0 ? measuredFreq.toFixed(1) + ' Hz' : (circuitState.activeAudio ? '1000 Hz' : '0 Hz'));
+      document.getElementById('dispFreq').textContent = freqText;
 
       // Próbkowanie do oscyloskopu
+      let scopeVoltage = circuitState.voltage;
+      let isProbed = false;
+      if (circuitState.scopeWire && circuitState.wires.includes(circuitState.scopeWire)) {
+        const pw = circuitState.scopeWire;
+        const nFrom = pinToNode.get(`${pw.fromElem.id}:${pw.fromPin.id}`);
+        scopeVoltage = nFrom !== undefined ? (isSpice ? (V[nFrom] || 0) : Math.abs(V[nFrom] || 0)) : 0;
+        isProbed = true;
+      }
       circuitState.scopeData.shift();
-      const signal = circuitState.voltage > 0 ? 
-        (Math.sin(circuitState.time * 15) * (circuitState.voltage * 0.4) + circuitState.voltage * 0.5) : 0;
+      const signal = isProbed
+        ? scopeVoltage
+        : (circuitState.voltage > 0 ? (Math.sin(circuitState.time * 15) * (circuitState.voltage * 0.4) + circuitState.voltage * 0.5) : 0);
       circuitState.scopeData.push(signal);
     }
 
@@ -3062,6 +4110,22 @@
         scopeCtx.beginPath(); scopeCtx.moveTo(0, y); scopeCtx.lineTo(w, y); scopeCtx.stroke();
       }
 
+      let minVal = 0;
+      let maxVal = 12;
+      for (let i = 0; i < circuitState.scopeData.length; i++) {
+        if (circuitState.scopeData[i] < minVal) minVal = circuitState.scopeData[i];
+        if (circuitState.scopeData[i] > maxVal) maxVal = circuitState.scopeData[i];
+      }
+      const isBipolar = minVal < -0.2;
+      const yMin = isBipolar ? -Math.max(12, Math.ceil(Math.max(Math.abs(minVal), maxVal))) : 0;
+      const yMax = isBipolar ? -yMin : Math.max(12, Math.ceil(maxVal));
+
+      if (isBipolar) {
+        const yZero = h - ((0 - yMin) / (yMax - yMin)) * h;
+        scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        scopeCtx.beginPath(); scopeCtx.moveTo(0, yZero); scopeCtx.lineTo(w, yZero); scopeCtx.stroke();
+      }
+
       // Przebieg fali
       scopeCtx.strokeStyle = '#4ade80';
       scopeCtx.lineWidth = 2;
@@ -3071,7 +4135,7 @@
 
       for (let i = 0; i < circuitState.scopeData.length; i++) {
         const x = (i / (circuitState.scopeData.length - 1)) * w;
-        const y = h - (circuitState.scopeData[i] / 12) * h;
+        const y = h - ((circuitState.scopeData[i] - yMin) / (yMax - yMin)) * h;
         if (i === 0) scopeCtx.moveTo(x, y); else scopeCtx.lineTo(x, y);
       }
       scopeCtx.stroke();
@@ -3114,30 +4178,138 @@
       }
     }
 
+    function openSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function openSettingsModal_placeholder() {}
+
+    const SETTINGS_STORAGE_KEY = 'schematy_elektroniczne_settings_v1';
+
+    function saveSettings() {
+      try {
+        const data = {
+          showElectrons: circuitState.showElectrons,
+          currentFlowMode: circuitState.currentFlowMode,
+          gridSnap: circuitState.gridSnap,
+          spiceMode: !!circuitState.spiceMode,
+          meterMode: circuitState.meterMode
+        };
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        console.warn('Nie udało się zapisać ustawień:', e);
+      }
+    }
+
+    function applySettingsUI() {
+      const btnAnim = document.getElementById('btnAnimToggle');
+      if (btnAnim) {
+        btnAnim.classList.toggle('active', circuitState.showElectrons);
+        btnAnim.textContent = circuitState.showElectrons ? '⚡ Animacja Ładunków (ON)' : '⚡ Animacja Ładunków (OFF)';
+      }
+
+      const btnFlow = document.getElementById('btnFlowDirToggle');
+      if (btnFlow) {
+        if (circuitState.currentFlowMode === 'conventional') {
+          btnFlow.innerHTML = '⚡ Kierunek: Umowny (+&rarr;-)';
+        } else {
+          btnFlow.innerHTML = '⚡ Kierunek: Elektrony (-&rarr;+)';
+        }
+      }
+
+      const btnGrid = document.getElementById('btnGridToggle');
+      if (btnGrid) {
+        btnGrid.classList.toggle('active', circuitState.gridSnap);
+        btnGrid.textContent = circuitState.gridSnap ? '📐 Siatka Snap (ON)' : '📐 Siatka Snap (OFF)';
+      }
+
+      const btnSpice = document.getElementById('btnSpiceToggle');
+      if (btnSpice) {
+        btnSpice.classList.toggle('active', !!circuitState.spiceMode);
+        btnSpice.textContent = circuitState.spiceMode ? '🔬 Pełny model SPICE (ON)' : '🔬 Pełny model SPICE (OFF)';
+      }
+
+      const btnSettings = document.getElementById('btnSettings');
+      if (btnSettings) {
+        btnSettings.classList.toggle('active', !!circuitState.spiceMode);
+        btnSettings.textContent = circuitState.spiceMode ? '⚙️ Ustawienia (SPICE)' : '⚙️ Ustawienia';
+      }
+
+      const btnMeterMode = document.getElementById('btnMeterMode');
+      if (btnMeterMode) {
+        const isAc = circuitState.meterMode === 'AC';
+        btnMeterMode.classList.toggle('active', isAc);
+        btnMeterMode.textContent = isAc ? 'AC (RMS)' : 'DC';
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (typeof data.showElectrons === 'boolean') circuitState.showElectrons = data.showElectrons;
+          if (data.currentFlowMode === 'conventional' || data.currentFlowMode === 'electrons') {
+            circuitState.currentFlowMode = data.currentFlowMode;
+          }
+          if (typeof data.gridSnap === 'boolean') circuitState.gridSnap = data.gridSnap;
+          if (typeof data.spiceMode === 'boolean') circuitState.spiceMode = data.spiceMode;
+          if (data.meterMode === 'DC' || data.meterMode === 'AC') circuitState.meterMode = data.meterMode;
+        }
+      } catch (e) {
+        console.warn('Nie udało się wczytać ustawień:', e);
+      }
+      applySettingsUI();
+    }
+
+    function toggleSpiceMode() {
+      circuitState.spiceMode = !circuitState.spiceMode;
+      resetSpiceState();
+      applySettingsUI();
+      saveSettings();
+      showToast(circuitState.spiceMode
+        ? '🔬 Włączono pełny model SPICE (adaptacyjny krok dt, Ebers-Moll)'
+        : '⚡ Przełączono na tryb uproszczony symulatora');
+    }
+
     function toggleElectronAnimation() {
       circuitState.showElectrons = !circuitState.showElectrons;
-      const btn = document.getElementById('btnAnimToggle');
-      btn.classList.toggle('active', circuitState.showElectrons);
-      btn.textContent = circuitState.showElectrons ? '⚡ Animacja Ładunków (ON)' : '⚡ Animacja Ładunków (OFF)';
+      applySettingsUI();
+      saveSettings();
     }
 
     function toggleCurrentDirection() {
       circuitState.currentFlowMode = circuitState.currentFlowMode === 'conventional' ? 'electrons' : 'conventional';
-      const btn = document.getElementById('btnFlowDirToggle');
+      applySettingsUI();
+      saveSettings();
       if (circuitState.currentFlowMode === 'conventional') {
-        btn.innerHTML = '⚡ Kierunek: Umowny (+&rarr;-)';
         showToast('⚡ Ustawiono umowny kierunek prądu: od (+) do (-)');
       } else {
-        btn.innerHTML = '⚡ Kierunek: Elektrony (-&rarr;+)';
         showToast('⚡ Ustawiono fizyczny ruch elektronów: od (-) do (+)');
       }
     }
 
     function toggleGrid() {
       circuitState.gridSnap = !circuitState.gridSnap;
-      const btn = document.getElementById('btnGridToggle');
-      btn.classList.toggle('active', circuitState.gridSnap);
-      btn.textContent = circuitState.gridSnap ? '📐 Siatka Snap (ON)' : '📐 Siatka Snap (OFF)';
+      applySettingsUI();
+      saveSettings();
+    }
+
+    function toggleMeterMode() {
+      circuitState.meterMode = circuitState.meterMode === 'DC' ? 'AC' : 'DC';
+      circuitState.meterSamplesV = [];
+      circuitState.meterSamplesI = [];
+      applySettingsUI();
+      saveSettings();
+      showToast(circuitState.meterMode === 'AC'
+        ? '📟 Multimetr: Tryb AC (wartość skuteczna RMS)'
+        : '📟 Multimetr: Tryb DC (napięcie i prąd stały)');
     }
 
     // --- GOTOWE PRESETY EDUKACYJNE Z UKWADRATOWANYMI POŁĄCZENIAMI ---
@@ -3445,6 +4617,7 @@
           x: elem.x,
           y: elem.y,
           rotation: elem.rotation,
+          mirrored: !!elem.mirrored,
           voltage: elem.voltage,
           resistance: elem.resistance,
           capacitance: elem.capacitance,
@@ -3463,7 +4636,7 @@
           fromPinId: w.fromPin.id,
           toElemId: w.toElem.id,
           toPinId: w.toPin.id,
-          routeMode: w.routeMode || 'auto',
+          routeMode: w.routeMode || w.routeType || 'auto',
           splitPos: w.splitPos,
           waypoints: w.waypoints || []
         }))
@@ -3536,6 +4709,7 @@
               x: rawElem.x,
               y: rawElem.y,
               rotation: rawElem.rotation || 0,
+              mirrored: !!rawElem.mirrored,
               pins: rawElem.pins || [],
               voltage: rawElem.voltage,
               resistance: rawElem.resistance,
@@ -3567,7 +4741,7 @@
                     fromPin,
                     toElem,
                     toPin,
-                    routeMode: w.routeMode || 'auto',
+                    routeMode: w.routeMode || w.routeType || 'auto',
                     splitPos: w.splitPos,
                     waypoints: w.waypoints || []
                   });
