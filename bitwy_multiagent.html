@@ -498,7 +498,7 @@
                 id: 'gunner',
                 label: 'Kanonierzy',
                 endurance: 40,
-                speed: 1,
+                speed: 2.5,              // zsynchronizowane z przetaczaniem działa
                 accuracy: 0.5,
                 reload: 0,
                 range: 1,
@@ -513,18 +513,22 @@
                 id: 'cannon',
                 label: 'Działo',
                 endurance: Infinity,
-                speed: 4,
+                speed: 2.5,
                 accuracy: 1.0,
                 reload: 400,             // przeładowanie proporcjonalne do liczby żywych kanonierów
-                range: 100,
+                range: 550,              // kule pełne: skutecznie 400–800 m (1 jedn. ≈ 1 m)
+                canisterRange: 270,      // kartacze: 250–300 m
                 damage: 150,
+                canisterDamage: 55,
+                canisterHalfAngle: 0.24, // stożek rozrzutu kartaczy (~±14°)
+                ricochetDist: 42,        // strzał z odbicia (rykoszet kuli pełnej)
                 isCavalry: false,
                 isArtillery: true,
                 canMoveAndAttack: false,
-                scatterRadius: 16,       // losowy rozrzut pocisku wokół celu (Rozdz. IV-B)
-                splashRadius: 12,        // obszar rażenia kuli armatniej
-                defaultTactic: 'artillery_fire',
-                availableTactics: ['artillery_fire']
+                scatterRadius: 18,       // losowy rozrzut pocisku wokół celu (Rozdz. IV-B)
+                splashRadius: 11,        // obszar rażenia kuli armatniej
+                defaultTactic: 'artillery_round_shot',
+                availableTactics: ['artillery_round_shot', 'artillery_canister']
             })
         });
 
@@ -1017,8 +1021,9 @@
                     }
                 }
 
-                if (tx !== null && Math.hypot(tx - this.x, ty - this.y) <= this.params.range) {
-                    return { actor: this, type: ACTIONS.ATTACK_COORDS, tx, ty };
+                const effRange = regiment.getEffectiveRange();
+                if (tx !== null && Math.hypot(tx - this.x, ty - this.y) <= effRange) {
+                    return { actor: this, type: ACTIONS.ATTACK_COORDS, tx, ty, ammoType: regiment.tactic };
                 }
                 return { actor: this, type: ACTIONS.DO_NOTHING };
             }
@@ -1102,11 +1107,25 @@
                 return count;
             }
 
+            getEffectiveRange() {
+                if (this.unitType === 'cannon') {
+                    return this.tactic === 'artillery_canister' ? this.params.canisterRange : this.params.range;
+                }
+                return this.params.range;
+            }
+
             updateMetrics() {
                 let alive = 0, routed = 0, died = 0, sumX = 0, sumY = 0, ready = 0;
+                let cannonCount = 0, cannonReloadSum = 0;
                 for (let i = 0; i < this.soldiers.length; i++) {
                     const s = this.soldiers[i];
-                    if (s.isIndestructible) continue;
+                    if (s.isIndestructible) {
+                        if (s.alive && s.type === 'cannon') {
+                            cannonCount++;
+                            cannonReloadSum += Math.max(0, 1 - s.reloadTimer / s.params.reload);
+                        }
+                        continue;
+                    }
                     if (s.alive) {
                         alive++;
                         sumX += s.x;
@@ -1121,11 +1140,20 @@
                 this.aliveCount = alive;
                 this.routedCount = routed;
                 this.diedCount = died;
-                this.readyRatio = alive > 0 ? (ready / alive) : 0;
+                if (this.unitType === 'cannon') {
+                    this.readyRatio = (alive > 0 && cannonCount > 0) ? (cannonReloadSum / cannonCount) : 0;
+                } else {
+                    this.readyRatio = alive > 0 ? (ready / alive) : 0;
+                }
 
                 if (alive > 0) {
                     this.cx = sumX / alive;
                     this.cy = sumY / alive;
+                } else if (this.unitType === 'cannon') {
+                    // Gdy wszyscy kanonierzy polegli lub uciekli, porzucone działa zostają zniszczone/usunięte z planszy
+                    for (let i = 0; i < this.soldiers.length; i++) {
+                        this.soldiers[i].alive = false;
+                    }
                 }
             }
 
@@ -1313,8 +1341,21 @@
                     return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: angleToEnemy };
                 }
 
-                // 5. Artyleria
+                // 5. Artyleria (kule pełne 550 m / kartacze 270 m + automatyczne podtoczenie w zasięg)
                 if (this.unitType === 'cannon') {
+                    const tx = targetCoords ? targetCoords.x : targetReg.cx;
+                    const ty = targetCoords ? targetCoords.y : targetReg.cy;
+                    const dTarget = Math.hypot(tx - this.cx, ty - this.cy);
+                    const angTarget = Math.atan2(ty - this.cy, tx - this.cx);
+                    const effRange = this.getEffectiveRange();
+                    this.formation.angle = angTarget;
+
+                    if (dTarget > effRange * 0.94) {
+                        const step = Math.max(16, this.params.speed * 4);
+                        this.formation.cx = clamp(this.cx + Math.cos(angTarget) * step, 30, engine.width - 30);
+                        this.formation.cy = clamp(this.cy + Math.sin(angTarget) * step, 30, engine.height - 30);
+                        return { type: COMMANDS.MOVE_TO, x: this.formation.cx, y: this.formation.cy, angle: angTarget };
+                    }
                     return { type: COMMANDS.ATTACK_REGIMENT, targetRegimentId: targetReg.id, targetCoords };
                 }
 
@@ -1349,9 +1390,11 @@
 
             addRegiment(spec) {
                 const regId = spec.id || this.nextRegimentId++;
+                const isArtillery = spec.unitType === 'cannon';
                 const count = spec.count || 20;
-                const rows = spec.rows || Math.max(1, Math.round(Math.sqrt(count * 0.45)));
-                const cols = spec.cols || Math.ceil(count / rows);
+                const cannons = isArtillery ? (spec.cannons || count) : 0;
+                const rows = isArtillery ? 2 : (spec.rows || Math.max(1, Math.round(Math.sqrt(count * 0.45))));
+                const cols = isArtillery ? cannons : (spec.cols || Math.ceil(count / rows));
 
                 const reg = new Regiment({
                     id: regId,
@@ -1689,7 +1732,7 @@
                         break;
 
                     case ACTIONS.ATTACK_COORDS:
-                        this._attackCoords(actor, action.tx, action.ty);
+                        this._attackCoords(actor, action.tx, action.ty, action.ammoType);
                         break;
 
                     case ACTIONS.RELOAD:
@@ -1760,29 +1803,70 @@
                 }
             }
 
-            _attackCoords(cannon, tx, ty) {
-                cannon.angle = Math.atan2(ty - cannon.y, tx - cannon.x);
+            _attackCoords(cannon, tx, ty, ammoType) {
+                const shotAngle = Math.atan2(ty - cannon.y, tx - cannon.x);
+                cannon.angle = shotAngle;
                 cannon.reloadTimer = cannon.params.reload;
 
-                // Losowy punkt upadku kuli wokół celu (Rozdz. IV-B)
+                // Wariant 1: Kartacze (250–300 m, szeroki stożek rażenia jak wielka strzelba)
+                if (ammoType === 'artillery_canister') {
+                    const maxR = cannon.params.canisterRange;
+                    const halfCone = cannon.params.canisterHalfAngle;
+                    const rays = 5;
+                    for (let r = 0; r < rays; r++) {
+                        const a = shotAngle - halfCone + (2 * halfCone * r) / (rays - 1);
+                        this.lastRoundEvents.shots.push({
+                            x1: cannon.x, y1: cannon.y,
+                            x2: cannon.x + Math.cos(a) * maxR * 0.9,
+                            y2: cannon.y + Math.sin(a) * maxR * 0.9,
+                            armyId: cannon.armyId, isCannon: true
+                        });
+                    }
+                    const candidates = this.grid.findSoldiersInRadius(cannon.x, cannon.y, maxR, null);
+                    for (let i = 0; i < candidates.length; i++) {
+                        const v = candidates[i];
+                        if (v.armyId === cannon.armyId) continue;
+                        const angToV = Math.atan2(v.y - cannon.y, v.x - cannon.x);
+                        if (Math.abs(normalizeAngle(angToV - shotAngle)) <= halfCone) {
+                            const d = Math.hypot(v.x - cannon.x, v.y - cannon.y);
+                            const falloff = 1 - 0.45 * (d / maxR);
+                            v.endurance -= cannon.params.canisterDamage * falloff;
+                            if (v.endurance < 0) v.alive = false;
+                        }
+                    }
+                    return;
+                }
+
+                // Wariant 2: Kule pełne (400–800 m, płaski tor + rykoszet koszący głębszy szyk)
                 const scatterAngle = this.rng() * Math.PI * 2;
                 const scatterDist = this.rng() * cannon.params.scatterRadius;
                 const hitX = tx + Math.cos(scatterAngle) * scatterDist;
                 const hitY = ty + Math.sin(scatterAngle) * scatterDist;
+                const bounceX = hitX + Math.cos(shotAngle) * cannon.params.ricochetDist;
+                const bounceY = hitY + Math.sin(shotAngle) * cannon.params.ricochetDist;
 
                 this.lastRoundEvents.shots.push({
-                    x1: cannon.x, y1: cannon.y, x2: hitX, y2: hitY, armyId: cannon.armyId, isCannon: true
+                    x1: cannon.x, y1: cannon.y, x2: bounceX, y2: bounceY, armyId: cannon.armyId, isCannon: true
                 });
                 this.lastRoundEvents.explosions.push({
                     x: hitX, y: hitY, radius: cannon.params.splashRadius
                 });
 
-                const victims = this.grid.findSoldiersInRadius(hitX, hitY, cannon.params.splashRadius, null);
-                for (let i = 0; i < victims.length; i++) {
-                    const v = victims[i];
-                    if (v.armyId === cannon.armyId) continue;
-                    v.endurance -= cannon.params.damage;
-                    if (v.endurance < 0) v.alive = false;
+                const hitSet = new Set();
+                const points = [
+                    { x: hitX, y: hitY, r: cannon.params.splashRadius },
+                    { x: (hitX + bounceX) * 0.5, y: (hitY + bounceY) * 0.5, r: 7 },
+                    { x: bounceX, y: bounceY, r: 7 }
+                ];
+                for (const pt of points) {
+                    const victims = this.grid.findSoldiersInRadius(pt.x, pt.y, pt.r, null);
+                    for (let i = 0; i < victims.length; i++) {
+                        const v = victims[i];
+                        if (v.armyId === cannon.armyId || hitSet.has(v.id)) continue;
+                        hitSet.add(v.id);
+                        v.endurance -= cannon.params.damage;
+                        if (v.endurance < 0) v.alive = false;
+                    }
                 }
             }
 
@@ -1828,7 +1912,8 @@
             TECH_PAUSE: 'TECH_PAUSE',
             PAUSED_SELECT: 'PAUSED_SELECT',
             PAUSED_MENU: 'PAUSED_MENU',
-            PAUSED_AIM_DIRECTION: 'PAUSED_AIM_DIRECTION'
+            PAUSED_AIM_DIRECTION: 'PAUSED_AIM_DIRECTION',
+            PAUSED_AIM_TARGET: 'PAUSED_AIM_TARGET'
         });
 
         class PauseController {
@@ -1999,6 +2084,15 @@
                     return this.confirmAimedOrder();
                 }
 
+                if (this.state === PAUSE_STATES.PAUSED_AIM_TARGET) {
+                    const enemyReg = this.findRegimentAt(worldX, worldY, this.activePlayer === 1 ? 2 : 1, 46);
+                    return this.issueImmediateOrder({
+                        type: global.COMMANDS.ATTACK_REGIMENT,
+                        targetRegimentId: enemyReg ? enemyReg.id : null,
+                        targetCoords: { x: worldX, y: worldY }
+                    });
+                }
+
                 // Wybór własnego pułku
                 const reg = this.findRegimentAt(worldX, worldY, this.activePlayer);
                 if (reg && !reg.panicked) {
@@ -2016,8 +2110,8 @@
             handleRightClick(worldX, worldY, screenX, screenY) {
                 if (!this.activePlayer) return [];
 
-                if (this.state === PAUSE_STATES.PAUSED_AIM_DIRECTION) {
-                    // PPM w trakcie celowania strzałką cofa do wyboru bez utraty pauzy
+                if (this.state === PAUSE_STATES.PAUSED_AIM_DIRECTION || this.state === PAUSE_STATES.PAUSED_AIM_TARGET) {
+                    // PPM w trakcie celowania cofa do wyboru bez utraty pauzy
                     this.state = PAUSE_STATES.PAUSED_SELECT;
                     this.pendingAimCommand = null;
                     this.aimAnchor = null;
@@ -2025,10 +2119,12 @@
                     return [];
                 }
 
-                // Jeśli kliknięto PPM bezpośrednio na własnym pułku, od razu go zaznacz
-                const ownClicked = this.findRegimentAt(worldX, worldY, this.activePlayer);
-                if (ownClicked && !ownClicked.panicked) {
-                    this.selectedRegimentId = ownClicked.id;
+                // Przełącz na własny pułk przy PPM tylko wtedy, gdy żaden pułk nie był jeszcze zaznaczony
+                if (!this.selectedRegimentId) {
+                    const ownClicked = this.findRegimentAt(worldX, worldY, this.activePlayer);
+                    if (ownClicked && !ownClicked.panicked) {
+                        this.selectedRegimentId = ownClicked.id;
+                    }
                 }
 
                 if (!this.selectedRegimentId) return [];
@@ -2065,15 +2161,32 @@
                 }
 
                 if (reg.unitType === 'cannon') {
-                    items.push({
-                        id: 'artillery_coords',
-                        label: '💥 Ostrzał wskazanego punktu',
-                        action: () => this.issueImmediateOrder({
-                            type: global.COMMANDS.ATTACK_REGIMENT,
-                            targetRegimentId: enemyReg ? enemyReg.id : null,
-                            targetCoords: { x: wx, y: wy }
-                        })
-                    });
+                    const distToClick = Math.hypot(wx - reg.cx, wy - reg.cy);
+                    const effRange = reg.getEffectiveRange();
+                    if (distToClick <= 35) {
+                        // Kliknięto PPM na samej artylerii — przejdź w tryb wskazania celu na mapie (LPM)
+                        items.push({
+                            id: 'artillery_pick_target',
+                            label: '🎯 Wskaż cel ostrzału na mapie (LPM)',
+                            action: () => this.beginAimTarget()
+                        });
+                    } else {
+                        const rangeNote = distToClick > effRange ? ' (poza zasięgiem — podjedzie)' : ` (${Math.round(distToClick)} m)`;
+                        items.push({
+                            id: 'artillery_coords',
+                            label: `💥 Ostrzał tego punktu${rangeNote}`,
+                            action: () => this.issueImmediateOrder({
+                                type: global.COMMANDS.ATTACK_REGIMENT,
+                                targetRegimentId: enemyReg ? enemyReg.id : null,
+                                targetCoords: { x: wx, y: wy }
+                            })
+                        });
+                        items.push({
+                            id: 'artillery_pick_target',
+                            label: '🎯 Wskaż inny cel ostrzału (LPM)',
+                            action: () => this.beginAimTarget()
+                        });
+                    }
                 }
 
                 items.push({
@@ -2097,7 +2210,9 @@
                         hussar_charge: 'Szarża i przegrupowanie',
                         melee_hold: 'Walka wręcz bez odskoku',
                         line_volley: 'Salwa i marsz',
-                        hold_position: 'Utrzymaj pozycję'
+                        hold_position: 'Utrzymaj pozycję',
+                        artillery_round_shot: 'Kule pełne (550 m, rykoszet)',
+                        artillery_canister: 'Kartacze (270 m, stożek)'
                     };
                     items.push({
                         id: 'switch_tactic',
@@ -2128,11 +2243,20 @@
 
                 items.push({
                     id: 'cancel',
-                    label: '✖ Anuluj',
-                    action: () => this.cancelPause()
+                    label: '✖ Anuluj (wznów grę)',
+                    action: () => this._resetToRunning()
                 });
 
                 return items;
+            }
+
+            beginAimTarget() {
+                const reg = this.engine.getRegimentById(this.selectedRegimentId);
+                if (!reg) return;
+                this.state = PAUSE_STATES.PAUSED_AIM_TARGET;
+                this.menuScreenPos = null;
+                this.pendingAimCommand = 'ARTILLERY_TARGET';
+                this._emit();
             }
 
             beginAimDirection(commandType, anchorX, anchorY) {
@@ -2204,6 +2328,7 @@
             _resetToRunning() {
                 this.state = this.returnState;
                 this.activePlayer = null;
+                this.selectedRegimentId = null;
                 this.menuScreenPos = null;
                 this.menuWorldPos = null;
                 this.pendingAimCommand = null;
@@ -2451,7 +2576,9 @@
             line_volley: 'Ogień salwowy',
             hold_position: 'Utrzymaj szyk',
             artillery_crew: 'Obsługa dział',
-            artillery_fire: 'Ostrzał dział'
+            artillery_fire: 'Ostrzał dział',
+            artillery_round_shot: 'Kule pełne (550 m)',
+            artillery_canister: 'Kartacze (270 m)'
         };
 
         class BattleApp {
@@ -2646,6 +2773,8 @@
                     const w = this._screenToWorld(e.clientX, e.clientY);
                     if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
                         this.ctrl.updateAimFromPoint(w.x, w.y);
+                    } else if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_TARGET) {
+                        this.ctrl.cursorPos = { x: w.x, y: w.y };
                     } else if (this.ctrl.activePlayer) {
                         const hovered = this._pickOwnRegiment(w.x, w.y, this.ctrl.activePlayer);
                         this.hoverRegimentId = hovered ? hovered.id : null;
@@ -2659,7 +2788,7 @@
                     if (!this.ctrl.activePlayer) return;
                     const w = this._screenToWorld(e.clientX, e.clientY);
 
-                    if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
+                    if (this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION || this.ctrl.state === global.PAUSE_STATES.PAUSED_AIM_TARGET) {
                         this.ctrl.handleLeftClick(w.x, w.y);
                         return;
                     }
@@ -2675,10 +2804,12 @@
                     if (!this.ctrl.activePlayer) return;
                     const w = this._screenToWorld(e.clientX, e.clientY);
 
-                    // Jeśli kliknięto PPM bezpośrednio w żołnierza na skraju własnego pułku, zaznacz go
-                    const ownReg = this._pickOwnRegiment(w.x, w.y, this.ctrl.activePlayer);
-                    if (ownReg && !ownReg.panicked) {
-                        this.ctrl.selectedRegimentId = ownReg.id;
+                    // Jeśli żaden pułk nie jest jeszcze zaznaczony, PPM na własnym pułku może go zaznaczyć
+                    if (!this.ctrl.selectedRegimentId) {
+                        const ownReg = this._pickOwnRegiment(w.x, w.y, this.ctrl.activePlayer);
+                        if (ownReg && !ownReg.panicked) {
+                            this.ctrl.selectedRegimentId = ownReg.id;
+                        }
                     }
 
                     const items = this.ctrl.handleRightClick(w.x, w.y, e.clientX, e.clientY);
@@ -2903,6 +3034,8 @@
                     const pName = isP1 ? 'GRACZ 1' : 'GRACZ 2';
                     if (snap.state === global.PAUSE_STATES.PAUSED_AIM_DIRECTION) {
                         this.pauseBanner.textContent = `${pName}: Wskaż strzałką kierunek formacji (LPM / Q lub P zatwierdza, PPM cofa)`;
+                    } else if (snap.state === global.PAUSE_STATES.PAUSED_AIM_TARGET) {
+                        this.pauseBanner.textContent = `${pName}: Kliknij LPM na punkt lub oddział wroga, który ma ostrzelać artyleria (PPM cofa)`;
                     } else {
                         this.pauseBanner.textContent = `${pName}: Wskaż swój pułk (LPM) i kliknij PPM po menu rozkazów`;
                     }
@@ -2977,20 +3110,31 @@
 
                 // 2. Zasięgi i obwódki zaznaczonych pułków
                 for (const reg of this.engine.regiments) {
-                    if (reg.aliveCount <= 0 && reg.unitType !== 'cannon') continue;
+                    if (reg.aliveCount <= 0) continue;
                     const isSelected = snap.selectedRegimentId === reg.id;
                     const isHovered = this.hoverRegimentId === reg.id;
 
                     if ((this.showRanges || isSelected) && reg.params.range > 10) {
+                        const effRange = reg.getEffectiveRange();
                         ctx.save();
                         ctx.beginPath();
-                        ctx.arc(reg.cx, reg.cy, reg.params.range, 0, Math.PI * 2);
-                        ctx.fillStyle = reg.armyId === 1 ? 'rgba(214,40,40,0.04)' : 'rgba(29,78,216,0.04)';
+                        ctx.arc(reg.cx, reg.cy, effRange, 0, Math.PI * 2);
+                        ctx.fillStyle = reg.armyId === 1 ? 'rgba(214,40,40,0.035)' : 'rgba(29,78,216,0.035)';
                         ctx.fill();
-                        ctx.setLineDash([4, 4]);
+                        ctx.setLineDash([5, 4]);
                         ctx.strokeStyle = reg.color;
-                        ctx.globalAlpha = isSelected ? 0.55 : 0.22;
+                        ctx.globalAlpha = isSelected ? 0.6 : 0.22;
                         ctx.stroke();
+
+                        // Dla artylerii pokaż również drugą strefę (kartacze 270 m / kule pełne 550 m)
+                        if (reg.unitType === 'cannon') {
+                            const altRange = reg.tactic === 'artillery_canister' ? reg.params.range : reg.params.canisterRange;
+                            ctx.beginPath();
+                            ctx.arc(reg.cx, reg.cy, altRange, 0, Math.PI * 2);
+                            ctx.setLineDash([2, 4]);
+                            ctx.globalAlpha = isSelected ? 0.3 : 0.12;
+                            ctx.stroke();
+                        }
                         ctx.restore();
                     }
 
@@ -3021,6 +3165,16 @@
                                 ctx.moveTo(reg.cx, reg.cy);
                                 ctx.lineTo(tx, ty);
                                 ctx.stroke();
+                                // Wyraźny celownik ⊕ w punkcie ostrzału artyleryjskiego
+                                if (reg.unitType === 'cannon') {
+                                    ctx.setLineDash([]);
+                                    ctx.globalAlpha = 0.85;
+                                    ctx.beginPath();
+                                    ctx.arc(tx, ty, 9, 0, Math.PI * 2);
+                                    ctx.moveTo(tx - 13, ty); ctx.lineTo(tx + 13, ty);
+                                    ctx.moveTo(tx, ty - 13); ctx.lineTo(tx, ty + 13);
+                                    ctx.stroke();
+                                }
                             }
                         } else if (typeof reg.playerOrder.x === 'number') {
                             ctx.beginPath();
@@ -3109,7 +3263,7 @@
                     }
 
                     // Etykieta pułku
-                    if (this.showLabels && (reg.aliveCount > 0 || reg.unitType === 'cannon')) {
+                    if (this.showLabels && reg.aliveCount > 0) {
                         ctx.save();
                         ctx.font = '600 11px Segoe UI, sans-serif';
                         ctx.textAlign = 'center';
@@ -3141,6 +3295,35 @@
                         ctx.arc(cx, cy, 6, 0, Math.PI * 2);
                         ctx.stroke();
                         ctx.restore();
+                    }
+
+                    // Tryb celowania artylerii na mapie (PAUSED_AIM_TARGET)
+                    if (snap.state === global.PAUSE_STATES.PAUSED_AIM_TARGET) {
+                        const selectedReg = this.engine.getRegimentById(snap.selectedRegimentId);
+                        const tx = snap.cursorPos.x;
+                        const ty = snap.cursorPos.y;
+                        if (selectedReg) {
+                            const d = Math.hypot(tx - selectedReg.cx, ty - selectedReg.cy);
+                            const inRange = d <= selectedReg.getEffectiveRange();
+                            ctx.save();
+                            ctx.setLineDash([5, 4]);
+                            ctx.strokeStyle = inRange ? pColor : '#9ca3af';
+                            ctx.lineWidth = 2;
+                            ctx.beginPath();
+                            ctx.moveTo(selectedReg.cx, selectedReg.cy);
+                            ctx.lineTo(tx, ty);
+                            ctx.stroke();
+                            ctx.setLineDash([]);
+                            ctx.beginPath();
+                            ctx.arc(tx, ty, 11, 0, Math.PI * 2);
+                            ctx.moveTo(tx - 15, ty); ctx.lineTo(tx + 15, ty);
+                            ctx.moveTo(tx, ty - 15); ctx.lineTo(tx, ty + 15);
+                            ctx.stroke();
+                            ctx.font = '700 12px Segoe UI, sans-serif';
+                            ctx.fillStyle = inRange ? pColor : '#6b7280';
+                            ctx.fillText(inRange ? `${Math.round(d)} m (w zasięgu)` : `${Math.round(d)} m (podjedzie)`, tx + 16, ty - 10);
+                            ctx.restore();
+                        }
                     }
 
                     // Duch obróconej formacji + wektorowa strzałka kierunku
@@ -3258,7 +3441,7 @@
                         snap.activePlayer === playerId && !r.panicked && r.aliveCount > 0 ? 'clickable' : '',
                         isSelected ? 'selected' : '',
                         r.panicked ? 'panicked' : '',
-                        r.aliveCount === 0 && r.unitType !== 'cannon' ? 'dead' : ''
+                        r.aliveCount === 0 ? 'dead' : ''
                     ].filter(Boolean).join(' ');
 
                     const readyPct = r.params.reload > 0 ? ` • Gotowość: ${Math.round(r.readyRatio * 100)}%` : '';
