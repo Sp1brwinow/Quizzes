@@ -3201,7 +3201,7 @@
                 this.currentScenario = global.PETRO_SCENARIOS[0];
                 this.scale = '1:10';
                 this.speedMult = 1;
-                this.roundsPerSec = 4;
+                this.roundsPerSec = 0.8; // przeskalowane: dawne 0.2× (0.8 rundy/s) to teraz 1×
                 this.showLabels = true;
                 this.showRanges = false;
                 this.messengerDelay = 0;
@@ -3235,13 +3235,13 @@
                     <button id="btn-p1-pause" class="ctrl-btn p1-btn" type="button" title="Pauza Gracza 1 (Q)">P1: Pauza (Q)</button>
                     <button id="btn-p2-pause" class="ctrl-btn p2-btn" type="button" title="Pauza Gracza 2 (P)">P2: Pauza (P)</button>
                     <select id="speed-select" class="ctrl-select" aria-label="Prędkość symulacji">
-                        <option value="0.05">0.05×</option>
-                        <option value="0.1">0.1×</option>
-                        <option value="0.2">0.2×</option>
+                        <option value="0.25">0.25×</option>
                         <option value="0.5">0.5×</option>
                         <option value="1" selected>1×</option>
-                        <option value="2">2×</option>
-                        <option value="4">4×</option>
+                        <option value="2.5">2.5×</option>
+                        <option value="5">5×</option>
+                        <option value="10">10×</option>
+                        <option value="20">20×</option>
                     </select>
                     <label class="ctrl-label"><input id="chk-labels" type="checkbox" checked> Etykiety</label>
                     <label class="ctrl-label"><input id="chk-ranges" type="checkbox"> Zasięgi</label>
@@ -3545,7 +3545,7 @@
             }
 
             _stepSpeed(delta) {
-                const speeds = [0.05, 0.1, 0.2, 0.5, 1, 2, 4];
+                const speeds = [0.25, 0.5, 1, 2.5, 5, 10, 20];
                 const idx = speeds.indexOf(this.speedMult);
                 const next = speeds[Math.max(0, Math.min(speeds.length - 1, idx + delta))];
                 this.speedMult = next;
