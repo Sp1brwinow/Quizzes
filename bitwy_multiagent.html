@@ -654,11 +654,13 @@
             })
         });
 
-        // Rozkazy pułkowe (Rozdz. III-B1)
+        // Rozkazy pułkowe (Rozdz. III-B1) + rozkazy gracza (3. warstwa)
         const COMMANDS = Object.freeze({
             ATTACK_REGIMENT: 'ATTACK_REGIMENT',
             MOVE_TO: 'MOVE_TO',
+            FORCED_MOVE: 'FORCED_MOVE',
             REGROUP_FORMATION: 'REGROUP_FORMATION',
+            CIRCLE_DEFENSE: 'CIRCLE_DEFENSE',
             DO_NOTHING: 'DO_NOTHING'
         });
 
@@ -902,6 +904,49 @@
                     return { actor: this, type: ACTIONS.DO_NOTHING };
                 }
 
+                // 1c. Wymuszony kierunek (FORCED_MOVE): ignoruj prowokację wroga; jazda przebija się siłą
+                if (command.type === COMMANDS.FORCED_MOVE) {
+                    const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
+                    const dSlot = Math.hypot(slotPos.x - this.x, slotPos.y - this.y);
+                    const speedMult = (this.type === 'dragoon' && regiment.tactic === 'dragoon_dismounted')
+                        ? (this.params.dismountedSpeed / this.params.speed) : 1;
+                    if (this.params.isCavalry) {
+                        const blocker = engine.grid.findNearestEnemy(this, 8, null);
+                        if (blocker && dSlot > 4) {
+                            return { actor: this, type: ACTIONS.ATTACK_AND_MOVE, target: blocker.soldier, tx: slotPos.x, ty: slotPos.y, speedMult: 1.15, melee: true };
+                        }
+                    }
+                    if (dSlot > 4) {
+                        return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult };
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+
+                // 1d. Obrona w okrążeniu (360°): utrzymaj pozycję i walcz z najbliższym wrogiem z dowolnego kierunku
+                if (command.type === COMMANDS.CIRCLE_DEFENSE) {
+                    const closeMelee = engine.grid.findNearestEnemy(this, Math.max(8, this.params.range <= 10 ? this.params.range + 4 : 8), null);
+                    if (closeMelee) {
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: closeMelee.soldier, melee: true };
+                    }
+                    const effRange = regiment.getEffectiveRange(engine);
+                    if (effRange > 10 && !regiment.holdFire && this.isReadyToAttack()) {
+                        const inRange = engine.grid.findNearestEnemy(this, effRange, null);
+                        if (inRange) {
+                            return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: inRange.soldier };
+                        }
+                    }
+                    if (this.params.range <= 10) {
+                        // Jednostki wręcz (np. husaria/pikinierzy w okrążeniu) podchodzą do najbliższego wroga w promieniu 26 m
+                        const nearEncircled = engine.grid.findNearestEnemy(this, 26, null);
+                        if (nearEncircled) {
+                            return { actor: this, type: ACTIONS.ATTACK_AND_MOVE, target: nearEncircled.soldier, tx: nearEncircled.soldier.x, ty: nearEncircled.soldier.y, speedMult: 1.0, melee: true };
+                        }
+                    }
+                    if (!this.isReadyToAttack()) return { actor: this, type: ACTIONS.RELOAD };
+                    return { actor: this, type: ACTIONS.DO_NOTHING };
+                }
+
                 // 2. Artyleria: działo i kanonierzy
                 if (this.type === 'cannon') {
                     return this._chooseCannonAction(engine, regiment, command);
@@ -1006,16 +1051,26 @@
                 if (this.chargeCooldown > 0) this.chargeCooldown--;
                 this.isCharging = false;
 
+                // Samoobrona w okrążeniu: jeśli jakikolwiek wróg blokuje husarza tuż obok, tnij szablą!
+                const immediateBlocker = engine.grid.findNearestEnemy(this, this.params.range + 5, null);
+
                 if (command.type === COMMANDS.REGROUP_FORMATION || command.type === COMMANDS.MOVE_TO) {
                     const slotPos = FormationGeometry.getSlotPosition(regiment.formation, this.slotRow, this.slotCol);
                     const d = Math.hypot(slotPos.x - this.x, slotPos.y - this.y);
+                    if (immediateBlocker) {
+                        if (d > 4) {
+                            return { actor: this, type: ACTIONS.ATTACK_AND_MOVE, target: immediateBlocker.soldier, tx: slotPos.x, ty: slotPos.y, speedMult: 1, melee: true };
+                        }
+                        return { actor: this, type: ACTIONS.ATTACK_SOLDIER, target: immediateBlocker.soldier, melee: true };
+                    }
                     if (d <= 2) return { actor: this, type: ACTIONS.DO_NOTHING };
                     return { actor: this, type: ACTIONS.MOVE_TO, tx: slotPos.x, ty: slotPos.y, speedMult: 1 };
                 }
 
                 if (command.type === COMMANDS.ATTACK_REGIMENT) {
                     const targetRegId = command.targetRegimentId;
-                    let found = engine.grid.findNearestEnemy(this, 60, targetRegId);
+                    let found = immediateBlocker;
+                    if (!found) found = engine.grid.findNearestEnemy(this, 60, targetRegId);
                     if (!found) found = engine.findNearestEnemyInRegiment(this, targetRegId);
                     if (!found) found = engine.grid.findNearestEnemy(this, 120, null);
                     if (!found) return { actor: this, type: ACTIONS.DO_NOTHING };
@@ -1365,6 +1420,7 @@
                 // Liczniki wewnętrzne taktyk
                 this.meleeRounds = 0;
                 this.regroupingBehind = false;
+                this.regroupRounds = 0;
                 this.noAttackRounds = 0;
                 this.caracoleJustFired = false;
                 this.readyRatio = 1;
@@ -1511,6 +1567,15 @@
                             this.lastCommand = this._runTacticAgainstTarget(engine, targetReg, ord.targetCoords || null);
                             return this.lastCommand;
                         }
+                    } else if (ord.type === COMMANDS.FORCED_MOVE) {
+                        this.formation.cx = ord.x;
+                        this.formation.cy = ord.y;
+                        if (typeof ord.angle === 'number') this.formation.angle = ord.angle;
+                        this.lastCommand = { type: COMMANDS.FORCED_MOVE, x: ord.x, y: ord.y, angle: this.formation.angle };
+                        return this.lastCommand;
+                    } else if (ord.type === COMMANDS.CIRCLE_DEFENSE) {
+                        this.lastCommand = { type: COMMANDS.CIRCLE_DEFENSE };
+                        return this.lastCommand;
                     } else if (ord.type === COMMANDS.DO_NOTHING) {
                         this.lastCommand = { type: COMMANDS.DO_NOTHING, explicitHalt: true };
                         return this.lastCommand;
@@ -1542,8 +1607,11 @@
                 // 2. Husaria (Rozdz. III-C3): szarża -> po N rundach zwarcia przegrupowanie za wrogiem -> ponowna szarża
                 if (this.unitType === 'hussar') {
                     if (this.regroupingBehind) {
-                        if (this.isInFormation(16)) {
+                        this.regroupRounds++;
+                        // Limit 8 rund na odskok: zapobiega zablokowaniu husarii w okrążeniu!
+                        if (this.isInFormation(16) || this.regroupRounds > 8) {
                             this.regroupingBehind = false;
+                            this.regroupRounds = 0;
                             this.meleeRounds = 0;
                         } else {
                             return { type: COMMANDS.REGROUP_FORMATION, x: this.formation.cx, y: this.formation.cy, angle: this.formation.angle };
@@ -1554,6 +1622,7 @@
                         this.meleeRounds++;
                         if (this.tactic === 'hussar_charge' && this.meleeRounds > this.params.meleeRegroupRounds) {
                             this.regroupingBehind = true;
+                            this.regroupRounds = 0;
                             this.meleeRounds = 0;
                             const behindX = clamp(targetReg.cx + Math.cos(angleToEnemy) * this.params.regroupOffsetDist, 40, engine.width - 40);
                             const behindY = clamp(targetReg.cy + Math.sin(angleToEnemy) * this.params.regroupOffsetDist, 40, engine.height - 40);
@@ -1979,6 +2048,9 @@
                 // 5b. Lokalna separacja żołnierzy (zapobiega nakładaniu się oddziału w jeden piksel)
                 this._applySeparation();
 
+                // 5c. Rozbieranie przeszkód (np. płotów polowych pod Kłuszynem) przez pobliską piechotę/hajduków
+                this._updateDestructibleObstacles();
+
                 // 6. Usunięcie zbiegów poza polem bitwy + aktualizacja metryk i warunku zwycięstwa
                 for (let i = 0; i < this.soldiers.length; i++) {
                     const s = this.soldiers[i];
@@ -2005,6 +2077,34 @@
                 }
 
                 return this.lastRoundEvents;
+            }
+
+            _updateDestructibleObstacles() {
+                if (this.terrain.length === 0) return;
+                for (let i = this.terrain.length - 1; i >= 0; i--) {
+                    const t = this.terrain[i];
+                    if (t.type !== 'obstacle' || !t.destructible) continue;
+                    const pad = 26;
+                    const minX = (t.shape === 'rect' ? t.x : t.cx - (t.rx || 40)) - pad;
+                    const maxX = (t.shape === 'rect' ? t.x + t.w : t.cx + (t.rx || 40)) + pad;
+                    const minY = (t.shape === 'rect' ? t.y : t.cy - (t.ry || 40)) - pad;
+                    const maxY = (t.shape === 'rect' ? t.y + t.h : t.cy + (t.ry || 40)) + pad;
+
+                    let workers = 0;
+                    for (let j = 0; j < this.soldiers.length; j++) {
+                        const s = this.soldiers[j];
+                        if (!s.alive || s.isIndestructible || s.params.isCavalry) continue;
+                        if (s.x >= minX && s.x <= maxX && s.y >= minY && s.y <= maxY) {
+                            workers++;
+                        }
+                    }
+                    if (workers > 0) {
+                        t.hp -= Math.min(12, workers * 0.3);
+                        if (t.hp <= 0) {
+                            this.terrain.splice(i, 1); // Płot rozebrany!
+                        }
+                    }
+                }
             }
 
             _applySeparation() {
@@ -2609,9 +2709,21 @@
                 });
 
                 items.push({
+                    id: 'forced_move_with_direction',
+                    label: '⚡ Wymuszony kierunek (ignoruj walkę / rozbierz płot)',
+                    action: () => this.beginAimDirection(global.COMMANDS.FORCED_MOVE, wx, wy)
+                });
+
+                items.push({
                     id: 'regroup_with_direction',
                     label: '📐 Przegrupuj formację (wskaż front)',
                     action: () => this.beginAimDirection(global.COMMANDS.REGROUP_FORMATION, wx, wy)
+                });
+
+                items.push({
+                    id: 'circle_defense',
+                    label: '🛡️ Obrona w okrążeniu (360°)',
+                    action: () => this.issueImmediateOrder({ type: global.COMMANDS.CIRCLE_DEFENSE })
                 });
 
                 // Przełączanie taktyki (np. Rajtaria: Karakol <-> Harcowanie z Rozdz. V!)
@@ -2650,13 +2762,14 @@
                     action: () => this.issueImmediateOrder({ type: 'TOGGLE_HOLD_FIRE' })
                 });
 
-                if (reg.playerOrder && reg.playerOrder.type === global.COMMANDS.DO_NOTHING) {
+                if (reg.playerOrder && (reg.playerOrder.type === global.COMMANDS.DO_NOTHING || reg.playerOrder.type === global.COMMANDS.FORCED_MOVE || reg.playerOrder.type === global.COMMANDS.CIRCLE_DEFENSE)) {
                     items.push({
                         id: 'resume_autonomy',
                         label: '▶ Wznów działanie autonomiczne',
                         action: () => this.issueImmediateOrder({ type: 'RESUME_AUTONOMY' })
                     });
-                } else {
+                }
+                if (!reg.playerOrder || reg.playerOrder.type !== global.COMMANDS.DO_NOTHING) {
                     items.push({
                         id: 'halt_regiment',
                         label: '🛑 Zatrzymaj oddział (stój w miejscu)',
@@ -2933,8 +3046,8 @@
                     const sp = scale === '1:1' ? 3.0 : 6.2;
                     const eng = new global.PetroEngine({ width: 1200, height: 800 });
 
-                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 585, y: 110, w: 26, h: 240, label: 'Płoty polowe' });
-                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 585, y: 440, w: 26, h: 240, label: 'Płoty polowe' });
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 585, y: 110, w: 26, h: 240, label: 'Płoty polowe', destructible: true, hp: 100, maxHp: 100 });
+                    eng.addTerrain({ type: 'obstacle', shape: 'rect', x: 585, y: 440, w: 26, h: 240, label: 'Płoty polowe', destructible: true, hp: 100, maxHp: 100 });
                     eng.addTerrain({ type: 'forest', cx: 600, cy: 45, rx: 180, ry: 35, label: 'Las' });
                     eng.addTerrain({ type: 'forest', cx: 600, cy: 755, rx: 180, ry: 35, label: 'Las' });
 
@@ -4037,11 +4150,12 @@
                     if (t.label) {
                         const lx = t.shape === 'rect' ? t.x + t.w * 0.5 : t.cx;
                         const ly = t.shape === 'rect' ? t.y + 13 : t.cy + 4;
+                        const hpSuffix = (t.destructible && t.maxHp) ? ` (${Math.max(0, Math.round((t.hp / t.maxHp) * 100))}%)` : '';
                         ctx.setLineDash([]);
                         ctx.font = 'italic 600 11px Segoe UI, sans-serif';
                         ctx.textAlign = 'center';
                         ctx.fillStyle = 'rgba(55, 65, 81, 0.72)';
-                        ctx.fillText(t.label, lx, ly);
+                        ctx.fillText(t.label + hpSuffix, lx, ly);
                     }
                     ctx.restore();
                 }
@@ -4116,7 +4230,12 @@
 
                     const readyPct = r.params.reload > 0 ? ` • Gotowość: ${Math.round(r.readyRatio * 100)}%` : '';
                     const panicBadge = r.panicked ? '<span class="badge-panic">PANIKA</span>' : '';
-                    const haltText = (r.playerOrder && r.playerOrder.type === global.COMMANDS.DO_NOTHING && !r.panicked) ? ' • 🛑 Bezruch' : '';
+                    let orderBadge = '';
+                    if (r.playerOrder && !r.panicked) {
+                        if (r.playerOrder.type === global.COMMANDS.DO_NOTHING) orderBadge = ' • 🛑 Bezruch';
+                        else if (r.playerOrder.type === global.COMMANDS.FORCED_MOVE) orderBadge = ' • ⚡ Wymuszony';
+                        else if (r.playerOrder.type === global.COMMANDS.CIRCLE_DEFENSE) orderBadge = ' • 🛡️ Obrona 360°';
+                    }
                     const holdText = r.holdFire ? ' • ✋ Wstrzymany ogień' : '';
                     return `
                         <div class="${cls}" data-reg-id="${r.id}" style="border-left-color:${r.color}">
@@ -4125,7 +4244,7 @@
                                 <span>${r.aliveCount}/${r.initialCount}</span>
                             </div>
                             <div class="reg-meta">
-                                <span>${TACTIC_NAMES[r.tactic] || r.tactic}${haltText}${readyPct}${holdText}</span>
+                                <span>${TACTIC_NAMES[r.tactic] || r.tactic}${orderBadge}${readyPct}${holdText}</span>
                                 ${panicBadge}
                             </div>
                         </div>
